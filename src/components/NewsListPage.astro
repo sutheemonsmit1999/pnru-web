@@ -22,7 +22,11 @@ const category = categories.some((c) => c.slug === params.get("category")) ? par
 const q = (params.get("q") ?? "").trim().slice(0, 100);
 // ไม่ได้ค้นหา: หน้า 1 มีการ์ดใหญ่ 1 ใบ + การ์ดปกติ 12 ใบ (เต็มแถวทั้ง 3 และ 2 คอลัมน์)
 const lead = q ? 0 : 1;
-const { items, total, page, pages } = listNews({ category, q, page: params.get("page"), perPage: 12, lead });
+// โหมด GitHub Pages: ไม่มีเซิร์ฟเวอร์รับ ?category / ?q จึงใส่ข่าวทั้งหมดในหน้าเดียว แล้วกรองในเบราว์เซอร์ (สคริปต์ท้ายไฟล์)
+const STATIC = import.meta.env.STATIC_SITE;
+const { items, total, page, pages } = STATIC
+  ? listNews({ perPage: 100, lead: 900 })
+  : listNews({ category, q, page: params.get("page"), perPage: 12, lead });
 
 const base = pathIn(lang, "/news");
 /** ลิงก์หน้ารายการ โดยเก็บตัวกรองที่เลือกไว้ (ไม่ใส่ค่าที่ว่าง จะได้ลิงก์สั้น) */
@@ -95,7 +99,12 @@ const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
       <!-- จำนวนข่าว + การ์ด + เลขหน้า: กดหมวด/เลขหน้า/ค้นหา จะเปลี่ยนเฉพาะส่วนนี้ (src/scripts/news-list.js) -->
       <div class="results" id="news-results" data-swap="results">
         <div class="bar">
-          <p class="count" aria-live="polite">
+          <p
+            class="count"
+            aria-live="polite"
+            data-tpl={STATIC ? t(ui.count) : undefined}
+            data-tpl-q={STATIC ? t(ui.countQ) : undefined}
+          >
             {countText}
             {q && (
               <>
@@ -113,12 +122,29 @@ const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
 
         {items.length ? (
           <div class="grid">
-            {items.map((n, i) => (
-              <NewsCard news={n} big={bigFirst && i === 0} />
-            ))}
+            {items.map((n, i) =>
+              STATIC ? (
+                <div class="nitem" data-ncat={n.category_slug} data-ntext={`${n.title} ${n.excerpt ?? ""}`.toLowerCase()}>
+                  <NewsCard news={n} big={bigFirst && i === 0} />
+                </div>
+              ) : (
+                <NewsCard news={n} big={bigFirst && i === 0} />
+              ),
+            )}
           </div>
         ) : (
           <div class="empty">
+            <Icon name="search" />
+            <h2>{t(ui.empty)}</h2>
+            <p>{t(ui.emptyHint)}</p>
+            <a class="btn btn-line" href={base}>
+              {t(ui.all)}
+            </a>
+          </div>
+        )}
+
+        {STATIC && (
+          <div class="empty" id="news-empty" hidden>
             <Icon name="search" />
             <h2>{t(ui.empty)}</h2>
             <p>{t(ui.emptyHint)}</p>
@@ -136,4 +162,5 @@ const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
 
 <script>
   import "../scripts/news-list.js";
+  import "../scripts/news-filter-static.js";
 </script>

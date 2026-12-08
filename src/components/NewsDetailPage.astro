@@ -11,6 +11,7 @@ import { getRelated } from "../lib/news.js";
 import { textToHtml } from "../lib/text.js";
 import { getLang, useText, pathIn, formatDate } from "../i18n/index.js";
 import { UI } from "../i18n/ui.js";
+import { withBase } from "../lib/links.js";
 
 const lang = getLang(Astro);
 const t = useText(lang);
@@ -61,7 +62,7 @@ const title = news ? news.title : t(ui.notFound);
               {lang === "en" && <p class="note">{t(UI.news.thaiOnly)}</p>}
               {news.cover && (
                 <figure class="cover">
-                  <img src={news.cover} alt="" width="1200" height="800" decoding="async" />
+                  <img src={withBase(news.cover)} alt="" width="1200" height="800" decoding="async" />
                 </figure>
               )}
               {news.excerpt && (

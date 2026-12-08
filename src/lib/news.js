@@ -158,3 +158,12 @@ function shape(categories, rows, perCategory, source) {
   );
   return { categories, byCategory, source };
 }
+
+/**
+ * โหมด GitHub Pages: รายชื่อหน้าข่าวทั้งหมดที่ต้องสร้างเป็นไฟล์ (ใช้เป็น getStaticPaths ของหน้า /news/[slug])
+ * ข่าวสำรองที่ลิงก์ไปเว็บเดิม (มี url) ไม่ต้องสร้างหน้า
+ */
+export function newsStaticPaths() {
+  const { items } = listNews({ perPage: 100, lead: 900 });
+  return items.filter((n) => !n.url).map((n) => ({ params: { slug: String(n.slug ?? n.id) } }));
+}

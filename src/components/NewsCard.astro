@@ -6,7 +6,7 @@ import Icon from "./Icon.astro";
 import Link from "./Link.astro";
 import { getLang, useText, pathIn, formatDate } from "../i18n/index.js";
 import { UI } from "../i18n/ui.js";
-import { newsHref, isExternal } from "../lib/links.js";
+import { newsHref, isExternal, withBase } from "../lib/links.js";
 
 /**
  * Props
@@ -26,7 +26,7 @@ const cat = lang === "en" ? (UI.news.categories[n.category_slug] ?? n.category_n
     <div class="ph" data-cat={n.category_slug}>
       {n.cover ? (
         <img
-          src={n.cover}
+          src={withBase(n.cover)}
           alt=""
           loading={big ? "eager" : "lazy"}
           fetchpriority={big ? "high" : undefined}

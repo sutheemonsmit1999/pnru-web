@@ -2,9 +2,9 @@
 import Icon from "./Icon.astro";
 import Link from "./Link.astro";
 import { NAV, MENU } from "../data/site.js";
-import { getLang, useText, otherLang, pathIn } from "../i18n/index.js";
+import { getLang, useText, otherLang, pathIn, pagePath } from "../i18n/index.js";
 import { UI } from "../i18n/ui.js";
-import { isExternal } from "../lib/links.js";
+import { isExternal, withBase } from "../lib/links.js";
 
 const lang = getLang(Astro);
 const t = useText(lang);
@@ -12,7 +12,7 @@ const ui = UI.header;
 const other = otherLang(lang);
 
 // หน้าแรกลิงก์ไปที่ฉากด้วย #ฉาก ตรงๆ หน้าอื่น (เช่น /news) ต้องกลับไปหน้าแรกก่อน: /#ฉาก
-const path = pathIn("th", Astro.url.pathname);
+const path = pagePath(Astro.url.pathname);
 const isHome = path === "/";
 const homeUrl = pathIn(lang, "/");
 const toChapter = (id) => (isHome ? `#${id}` : `${homeUrl}#${id}`);
@@ -26,7 +26,7 @@ const currentCh = path.startsWith("/news") ? "news" : null;
   <div class="bar">
     <a href={toChapter("home")} class="brand" aria-label={t(ui.home)}>
       <!-- ตรามหาวิทยาลัย (ไฟล์จริงจาก www.pnru.ac.th) -->
-      <img class="logo" src="/img/pnru-logo.png" width="322" height="419" alt="" />
+      <img class="logo" src={withBase("/img/pnru-logo.png")} width="322" height="419" alt="" />
       <span>
         <b>PNRU</b>
         <small>{t(ui.uni)}</small>

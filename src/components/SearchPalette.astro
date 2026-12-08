@@ -5,7 +5,7 @@
 import Icon from "./Icon.astro";
 import { NAV, MENU, PERSONAS, FACULTIES, FAQ } from "../data/site.js";
 import { KEYWORDS } from "../data/search-keywords.js";
-import { getLang, useText, pathIn } from "../i18n/index.js";
+import { getLang, useText, pathIn, pagePath } from "../i18n/index.js";
 import { UI } from "../i18n/ui.js";
 
 const lang = getLang(Astro);
@@ -13,7 +13,7 @@ const t = useText(lang);
 const ui = UI.search;
 
 // หน้าอื่นนอกจากหน้าแรก: ลิงก์ #ฉาก ต้องกลับไปหน้าแรกก่อน (/#ฉาก)
-const isHome = pathIn("th", Astro.url.pathname) === "/";
+const isHome = pagePath(Astro.url.pathname) === "/";
 const fixHref = (u) => (!isHome && u.startsWith("#") ? `${pathIn(lang, "/")}${u}` : u);
 
 // ข้อความทั้ง 2 ภาษา (พิมพ์ภาษาไหนก็เจอ) + คำพ้องจาก search-keywords.js

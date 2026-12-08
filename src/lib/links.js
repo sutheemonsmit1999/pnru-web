@@ -2,6 +2,15 @@
 // ลิงก์ในเว็บเรา (#ฉาก, /news), tel: และ mailto: เปิดตามปกติ
 export const isExternal = (u) => /^https?:\/\//.test(u ?? "");
 
+// ที่อยู่ฐานของเว็บ: ปกติคือ "/" แต่เวอร์ชัน GitHub Pages อยู่ใต้ "/pnru-web/" (ตั้งใน astro.config.mjs)
+const BASE = (import.meta.env.BASE_URL ?? "/").replace(/\/$/, "");
+
+/** เติมที่อยู่ฐานหน้าลิงก์/รูปในเว็บเรา เช่น "/img/a.jpg" -> "/pnru-web/img/a.jpg" (ลิงก์ไปเว็บอื่นคืนค่าเดิม) */
+export const withBase = (p) => (typeof p === "string" && p.startsWith("/") && !p.startsWith("//") ? BASE + p : p);
+
+/** ตัดที่อยู่ฐานออก: "/pnru-web/news" -> "/news" */
+export const stripBase = (p) => (BASE && p.startsWith(BASE) ? p.slice(BASE.length) || "/" : p);
+
 /** attribute ของลิงก์ไปเว็บอื่น (newTabHint คือข้อความ "เปิดในแท็บใหม่" สำหรับโปรแกรมอ่านหน้าจอ อยู่ใน Layout.astro) */
 export const NEW_TAB = { target: "_blank", rel: "noopener", "aria-describedby": "newTabHint" };
 

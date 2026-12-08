@@ -4,7 +4,7 @@ import Icon from "../Icon.astro";
 import Link from "../Link.astro";
 import { getHomeNews } from "../../lib/news.js";
 import { ALBUMS, LINKS, OLD_SITE } from "../../data/site.js";
-import { newsHref } from "../../lib/links.js";
+import { newsHref, withBase } from "../../lib/links.js";
 import { getLang, useText, pathIn, formatDate } from "../../i18n/index.js";
 import { UI } from "../../i18n/ui.js";
 
@@ -65,7 +65,7 @@ const tabName = (c) => (c.slug === ACTIVITY ? t(ui.activity) : catName(c));
               {ALBUMS.map((a) => (
                 <Link href={`${OLD_SITE}/album/${a.album}`}>
                   <div class="ph">
-                    <img loading="lazy" src={`/img/${a.img}`} alt="" />
+                    <img loading="lazy" src={withBase(`/img/${a.img}`)} alt="" />
                   </div>
                   <div class="meta">{date(a.date)}</div>
                   <p class="clamp-2">{t(a.t)}</p>
@@ -86,7 +86,7 @@ const tabName = (c) => (c.slug === ACTIVITY ? t(ui.activity) : catName(c));
               <Link class:list={["feat", { noimg: !latest.cover }]} href={newsUrl(latest)}>
                 <div class="ph" data-cat={c.slug}>
                   {latest.cover ? (
-                    <img src={latest.cover} alt="" loading="lazy" decoding="async" />
+                    <img src={withBase(latest.cover)} alt="" loading="lazy" decoding="async" />
                   ) : (
                     <span class="ph-mark" aria-hidden="true">
                       PNRU

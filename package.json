@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:pages": "node scripts/build-pages.js",
     "preview": "astro preview",
     "start": "node ./dist/server/entry.mjs",
     "lint": "eslint .",

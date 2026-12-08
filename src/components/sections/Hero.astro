@@ -5,6 +5,7 @@ import Link from "../Link.astro";
 import { PERSONAS, OPEN_ROUND } from "../../data/site.js";
 import { getLang, useText } from "../../i18n/index.js";
 import { UI } from "../../i18n/ui.js";
+import { withBase } from "../../lib/links.js";
 
 const t = useText(getLang(Astro));
 const ui = UI.hero;
@@ -39,14 +40,14 @@ const ui = UI.hero;
     <div class="stage" id="stage" aria-hidden="true">
       <div class="stack" id="stack">
         <figure class="card c-main">
-          <img src="/img/campus.jpg" width="600" height="400" alt="" />
+          <img src={withBase("/img/campus.jpg")} width="600" height="400" alt="" />
           <figcaption>{t(ui.caption)}</figcaption>
         </figure>
         <figure class="card c-b">
-          <img src="/img/life3.jpg" width="450" height="300" alt="" />
+          <img src={withBase("/img/life3.jpg")} width="450" height="300" alt="" />
         </figure>
         <figure class="card c-a">
-          <img src="/img/life5.jpg" width="450" height="300" alt="" />
+          <img src={withBase("/img/life5.jpg")} width="450" height="300" alt="" />
         </figure>
         <div class="badge">
           <span class="n">134</span>

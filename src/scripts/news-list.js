@@ -7,7 +7,8 @@ const form = document.querySelector(".nsearch");
 const results = document.getElementById("news-results");
 const cats = document.getElementById("news-cats");
 
-if (root && results) {
+// โหมด GitHub Pages ใช้ news-filter-static.js แทน (ไม่มีเซิร์ฟเวอร์ให้ขอหน้าใหม่)
+if (root && results && !import.meta.env.STATIC_SITE) {
   let busy = null; // AbortController ของคำขอที่กำลังโหลด (กดรัวๆ จะยกเลิกอันเก่า)
 
   /** โหลดหน้า url แล้วสลับเนื้อหา (จอไม่เลื่อน อยู่ที่เดิม); push = เพิ่มประวัติให้ปุ่ม Back ใช้ได้ */

@@ -12,11 +12,14 @@ const t = useText(lang);
 const ui = UI.contact;
 const year = yearIn(lang, new Date().getFullYear() + 543);
 // ยอดผู้เข้าชม: ดึงจากฐานข้อมูลตอน render (ถ้าฐานข้อมูลใช้ไม่ได้ ซ่อนแถบนี้ไป)
+// เวอร์ชัน GitHub Pages ไม่มีเซิร์ฟเวอร์ให้นับ จึงไม่แสดง
 let visits = null;
-try {
-  visits = getVisitStats();
-} catch {
-  visits = null;
+if (!import.meta.env.STATIC_SITE) {
+  try {
+    visits = getVisitStats();
+  } catch {
+    visits = null;
+  }
 }
 const fmt = (n) => n.toLocaleString(lang === "en" ? "en-US" : "th-TH");
 const VISIT_KEYS = ["today", "month", "total"];

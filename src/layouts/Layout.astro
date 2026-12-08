@@ -5,6 +5,7 @@ import SearchPalette from "../components/SearchPalette.astro";
 import CookieBar from "../components/CookieBar.astro";
 import { getLang, useText, pathIn } from "../i18n/index.js";
 import { UI } from "../i18n/ui.js";
+import { withBase } from "../lib/links.js";
 // ฝังสคริปต์นี้ลงหน้าเว็บตรงๆ (ไม่รอโหลดไฟล์) เพื่อให้ทำงานก่อนหน้าเว็บแสดงผล
 import langRestore from "../scripts/lang-restore.js?raw";
 import textSizeInit from "../scripts/text-size-init.js?raw";
@@ -32,8 +33,8 @@ const alt = (l) => new URL(pathIn(l, Astro.url.pathname), Astro.url).href;
     <link rel="alternate" hreflang="th" href={alt("th")} />
     <link rel="alternate" hreflang="en" href={alt("en")} />
     <!-- ไอคอนบนแท็บ: ตรามหาวิทยาลัย (ไฟล์จริงจาก www.pnru.ac.th) -->
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href={withBase("/favicon-32x32.png")} />
+    <link rel="apple-touch-icon" href={withBase("/apple-touch-icon.png")} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

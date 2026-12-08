@@ -8,6 +8,7 @@ import Link from "../Link.astro";
 import { LIFE, LINKS } from "../../data/site.js";
 import { getLang, useText } from "../../i18n/index.js";
 import { UI } from "../../i18n/ui.js";
+import { withBase } from "../../lib/links.js";
 
 const t = useText(getLang(Astro));
 const ui = UI.life;
@@ -33,7 +34,7 @@ const ui = UI.life;
                 <span class="frame">
                   <span class="zoom">
                     <img
-                      src={`/img/life/${p.img}.jpg`}
+                      src={withBase(`/img/life/${p.img}.jpg`)}
                       alt=""
                       loading="lazy"
                       decoding="async"
