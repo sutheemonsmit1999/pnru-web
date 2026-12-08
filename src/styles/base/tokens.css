@@ -17,6 +17,9 @@
   --color-ink3: #66746c;
   --color-line: #dbe3de;
   --color-paper: #fbfaf6;
+  /* เทาอ่อนนุ่ม (พื้นฉากคณะ): อมเขียวนิดๆ ให้เข้ากับสีมหาวิทยาลัย ไม่เทาจืด */
+  --color-mist: #eef0ee;
+  --color-mist2: #e3e7e4;
   /* สีประจำคณะ: ใช้กับการ์ดคณะ (src/data/site.js) ภาพ 3D (FacultyObject.astro) และการ์ดข่าวที่ไม่มีรูป */
   /* ครุศาสตร์ (เขียว) */
   --color-fac-green-100: #cfe9db;

@@ -5,6 +5,11 @@
 .fac {
   position: relative;
   padding: clamp(88px, 12vh, 140px) 0 clamp(64px, 9vh, 110px);
+  /* พื้นเทาอ่อนนุ่ม ไล่แสงขาวจางๆ จากด้านบน ไม่แบนเป็นสีเดียว */
+  background:
+    radial-gradient(60% 50% at 15% 0%, rgba(255, 255, 255, 0.85), transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, var(--color-mist2), transparent 70%), var(--color-mist);
+  color: var(--color-ink);
 }
 .fac .head {
   display: flex;
@@ -20,15 +25,152 @@
   max-width: 44ch;
 }
 .fac .head .lead strong {
-  color: var(--color-gold2);
+  color: var(--color-g700);
 }
 
-/* ---------- การ์ดคณะ (หน้าหลัก 6 ใบ และการ์ดใหญ่ใน popup) ---------- */
+/* ---------- การ์ดคณะหน้าหลัก 6 ใบ: การ์ดขาวนวล ภาพจริงด้านบน ข้อความด้านล่าง ---------- */
 .fac .cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+  gap: 22px;
 }
+.fac .fc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border: 1px solid rgba(15, 26, 20, 0.06);
+  border-radius: 26px;
+  background: #fff;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    0 1px 2px rgba(15, 26, 20, 0.04),
+    0 18px 40px -24px rgba(15, 26, 20, 0.22);
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.35s;
+}
+.fac .fc:hover,
+.fac .fc:focus-visible {
+  transform: translateY(-6px);
+  box-shadow:
+    0 1px 2px rgba(15, 26, 20, 0.05),
+    0 28px 56px -24px rgba(15, 26, 20, 0.3);
+}
+.fac .fc:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 3px;
+}
+/* ภาพจริงของคณะ: มุมโค้งในกรอบ ขยายช้าๆ ตอนชี้เมาส์ */
+.fac .fc .ph {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+  background: var(--color-mist2);
+}
+.fac .fc .ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.fac .fc:hover .ph img {
+  transform: scale(1.05);
+}
+/* แสงสีประจำคณะบางๆ ที่ขอบล่างของภาพ ให้แต่ละใบมีสีของตัวเอง โดยไม่ทับภาพจนทึบ */
+.fac .fc .ph::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--c2) 35%, transparent), transparent 45%);
+  pointer-events: none;
+}
+/* ภาพ 3D ประจำคณะ: วงกลมสีอ่อนของคณะ เกยขอบภาพมุมขวาล่าง (อยู่ใน .body จึงวางจากขอบบนของข้อความ) */
+.fac .fc .badge {
+  position: absolute;
+  right: 12px;
+  top: -42px;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--c2) 22%, #fff));
+  box-shadow: 0 10px 24px -12px rgba(15, 26, 20, 0.35);
+  transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.fac .fc .badge > * {
+  width: 84%;
+  height: 84%;
+}
+.fac .fc:hover .badge {
+  transform: translateY(-4px) rotate(-6deg);
+}
+.fac .fc .body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px 14px 12px;
+}
+.fac .fc .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 84px; /* ไม่ให้ชนภาพ 3D */
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink3);
+}
+.fac .fc .tag::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c2);
+}
+.fac .fc .h {
+  margin: 8px 0 6px;
+  font-size: clamp(1.25rem, calc(1.6vw * var(--text-scale, 1)), 1.5rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-ink);
+}
+.fac .fc .d {
+  max-width: 36ch;
+  margin-bottom: 18px;
+  font-size: 0.9375rem;
+  color: var(--color-ink2);
+}
+.fac .fc .go {
+  margin-top: auto;
+  background: var(--color-mist);
+  color: var(--color-ink);
+  backdrop-filter: none;
+}
+.fac .fc .go .ico {
+  transition: transform 0.25s;
+}
+.fac .fc:hover .go,
+.fac .fc:focus-visible .go {
+  background: var(--c1);
+  color: #fff;
+}
+.fac .fc:hover .go .ico {
+  transform: translateX(3px);
+}
+
+/* ---------- การ์ดคณะใบใหญ่ใน popup ---------- */
 .fac .fcard {
   position: relative;
   isolation: isolate;
@@ -145,9 +287,28 @@ button.fcard:focus-visible .go,
   color: var(--color-ink);
 }
 .fac .src {
-  margin-top: 20px;
+  margin-top: 22px;
   font-size: 0.8125rem;
-  color: var(--color-on-dark3);
+  color: var(--color-ink3);
+}
+/* การ์ดใหญ่ใน popup: ภาพจริงเป็นพื้นหลัง ทับด้วยสีประจำคณะจากมุมซ้ายล่าง ให้ตัวอักษรขาวอ่านง่าย */
+.fac .fhero .ph {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.fac .fhero .ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fac .fhero .ph::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--c1) 92%, transparent) 18%, transparent 75%),
+    linear-gradient(to right, color-mix(in srgb, var(--c1) 45%, transparent), transparent 70%);
 }
 
 /* ---------- popup ---------- */
@@ -159,15 +320,16 @@ button.fcard:focus-visible .go,
   margin: auto;
   padding: 0;
   overflow: visible;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 28px;
-  background: var(--color-g950);
-  color: var(--color-on-dark);
-  box-shadow: 0 40px 120px -20px rgba(0, 0, 0, 0.8);
+  /* พื้นเทาอ่อนนุ่มแบบเดียวกับฉากคณะ */
+  background: radial-gradient(60% 40% at 0% 0%, rgba(255, 255, 255, 0.9), transparent 70%), var(--color-mist);
+  color: var(--color-ink);
+  box-shadow: 0 40px 120px -30px rgba(15, 26, 20, 0.45);
 }
 .fac .fdlg::backdrop {
-  background: rgba(6, 16, 11, 0.72);
-  backdrop-filter: blur(8px);
+  background: rgba(30, 40, 34, 0.42);
+  backdrop-filter: blur(10px);
 }
 .fac .fdlg[open] {
   animation: fdlg-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -211,7 +373,7 @@ html.fac-lock {
   width: 4px;
   overflow: hidden;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--color-mist2);
   pointer-events: none;
 }
 .fac .fdlg .rail[hidden] {
@@ -235,11 +397,11 @@ html.fac-lock {
   place-items: center;
   width: 46px;
   height: 46px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(15, 26, 20, 0.08);
   border-radius: 50%;
-  background: rgba(10, 24, 17, 0.7);
-  backdrop-filter: blur(10px);
-  color: #fff;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 8px 20px -10px rgba(15, 26, 20, 0.35);
   cursor: pointer;
   transition:
     background 0.2s,
@@ -248,8 +410,8 @@ html.fac-lock {
 }
 .fac .fdlg .x:hover,
 .fac .fdlg .x:focus-visible {
-  background: #fff;
-  color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
   transform: rotate(90deg);
 }
 .fac .fdlg .x svg {
@@ -287,21 +449,60 @@ html.fac-lock {
   font-size: clamp(1.5rem, calc(2.1vw * var(--text-scale, 1)), 1.875rem);
 }
 
-/* การ์ดสาขา (ไม่ใช่ลิงก์): ภาพล้นมุมขวาบน ชื่อสาขาซ้ายล่าง */
+/* การ์ดสาขา (ไม่ใช่ลิงก์): การ์ดขาว ภาพเส้นสีประจำคณะบนวงแสงจางๆ มุมขวาบน ชื่อสาขาซ้ายล่าง */
 .fac .prog {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   border-radius: 18px;
-  color: #fff;
-  /* ชั้นบนสุด = เงาด้านล่าง ให้ชื่อสาขาอ่านง่ายแม้ทับภาพ */
-  background:
-    linear-gradient(to top, rgba(0, 0, 0, 0.45), transparent 62%),
-    radial-gradient(90% 70% at var(--gx) 0%, color-mix(in srgb, var(--c2) 75%, #fff 5%), transparent 70%),
-    linear-gradient(170deg, color-mix(in srgb, var(--c1) 75%, var(--c2)), var(--c1));
+  color: var(--color-ink);
+  background: radial-gradient(70% 75% at 100% 0%, color-mix(in srgb, var(--c2) 20%, #fff), transparent 72%), #fff;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    inset 0 0 0 1px rgba(15, 26, 20, 0.06),
+    0 10px 24px -18px rgba(15, 26, 20, 0.3);
+}
+.fac .prog::after {
+  display: none; /* ไม่ใส่เม็ดเกรนบนการ์ดขาว */
+}
+/* ภาพจริงประกอบสาขา: เป็นตัวเด่นของการ์ด เห็นชัดเต็มสีด้านบน
+   ด้านล่างไล่เป็นขาวทึบตรงชื่อสาขาให้อ่านง่าย ภาพเส้นประจำสาขาย่อเป็นป้ายวงกลมเล็ก (ดูด้านล่าง) */
+.fac .prog .bg,
+.fac .pd-art .bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--color-mist);
+}
+.fac .prog .bg img,
+.fac .pd-art .bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.fac .prog .bg::after,
+.fac .pd-art .bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #fff 32%, rgba(255, 255, 255, 0.88) 42%, rgba(255, 255, 255, 0) 66%);
+}
+.fac .pd-art .bg::after {
+  background: linear-gradient(to top, #fff 4%, rgba(255, 255, 255, 0.75) 18%, rgba(255, 255, 255, 0) 40%);
+}
+.fac .prog:hover .bg img {
+  transform: scale(1.06);
+}
+/* ภาพเส้นประจำสาขาบนพื้นขาว: เงาเบาลง พื้นจาง (.s) และจุดขาว (.w) ใช้สีคณะแทน ไม่งั้นจะหายไปกับพื้นขาว */
+.fac .fdlg svg.part {
+  filter: drop-shadow(0 8px 14px rgba(15, 26, 20, 0.14));
+}
+.fac .fdlg svg.part .s {
+  fill: color-mix(in srgb, var(--c2) 18%, transparent);
+}
+.fac .fdlg svg.part .w {
+  fill: color-mix(in srgb, var(--c2) 55%, #fff);
 }
 .fac .prog .art {
   position: absolute;
@@ -309,7 +510,8 @@ html.fac-lock {
   right: -8%;
   width: 58%;
   aspect-ratio: 1;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--c1);
+  opacity: 0.9;
   transform: rotate(-8deg);
 }
 .fac .prog .no {
@@ -334,20 +536,65 @@ html.fac-lock {
   align-self: flex-start;
   padding: 2px 8px;
   border-radius: 99px;
-  background: rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(6px);
+  background: var(--color-mist);
   font-size: 0.6875rem;
   font-weight: 600;
+  color: var(--color-ink2);
 }
 .fac .prog .name {
   font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.3;
-  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
+  text-shadow:
+    0 0 12px #fff,
+    0 0 4px #fff; /* อ่านง่ายแม้เกยภาพเส้น */
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* การ์ดที่มีภาพจริง: ภาพเส้นย่อเป็นป้ายวงกลมขาวมุมขวาบน เลขลำดับอยู่ในป้ายขาว
+   ไม่ให้ภาพเส้นกับภาพจริงทับกันแย่งความเด่น */
+.fac .prog:has(.bg) .art,
+.fac .pd-art:has(.bg) .art {
+  inset: auto;
+  top: 10px;
+  right: 10px;
+  left: auto;
+  bottom: auto;
+  width: 46px;
+  height: 46px;
+  padding: 7px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 1;
+  transform: none;
+  box-shadow: 0 6px 16px -6px rgba(15, 26, 20, 0.35);
+}
+.fac .pd-art:has(.bg) .art {
+  top: 16px;
+  right: 16px;
+  width: 72px;
+  height: 72px;
+  padding: 11px;
+}
+.fac .fdlg .prog:has(.bg) svg.part,
+.fac .fdlg .pd-art:has(.bg) svg.part {
+  filter: none;
+  animation: none;
+}
+.fac .prog:has(.bg):hover .art {
+  transform: rotate(-8deg) scale(1.08);
+}
+.fac .prog:has(.bg) .no {
+  top: 12px;
+  left: 12px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.9);
+  opacity: 1;
+  color: var(--c1);
 }
 
 .fac .note {
@@ -358,9 +605,9 @@ html.fac-lock {
   align-items: flex-start;
   gap: 14px;
   padding: 24px 28px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.22);
+  border: 1.5px dashed var(--color-line-dark);
   border-radius: 22px;
-  color: var(--color-on-dark2);
+  color: var(--color-ink2);
 }
 
 /* ---------- อนิเมชันใน popup ---------- */
@@ -450,15 +697,15 @@ html.fac-lock {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%);
   transform: translateX(-110%);
   pointer-events: none;
 }
 .fac .prog:hover {
   transform: translateY(-5px);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.32),
-    0 18px 36px -16px rgba(0, 0, 0, 0.7);
+    inset 0 0 0 1px color-mix(in srgb, var(--c2) 45%, transparent),
+    0 18px 36px -18px rgba(15, 26, 20, 0.4);
 }
 .fac .prog:hover .art {
   transform: rotate(4deg) scale(1.12);
@@ -471,8 +718,8 @@ html.fac-lock {
   transition: background 0.3s;
 }
 .fac .prog:hover .deg {
-  background: color-mix(in srgb, var(--color-gold) 85%, transparent);
-  color: var(--color-ink);
+  background: var(--c1);
+  color: #fff;
 }
 
 /* การ์ดสาขาเป็นปุ่ม: ล้างหน้าตาปุ่มของเบราว์เซอร์ */
@@ -505,10 +752,10 @@ button.prog {
   gap: 8px;
   margin-bottom: 16px;
   padding: 9px 16px 9px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(15, 26, 20, 0.08);
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  background: #fff;
+  color: var(--color-ink);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -522,8 +769,8 @@ button.prog {
 }
 .fac .pdetail .back:hover,
 .fac .pdetail .back:focus-visible {
-  background: #fff;
-  color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
 }
 .fac .pd-grid {
   display: grid;
@@ -537,17 +784,16 @@ button.prog {
   overflow: hidden;
   aspect-ratio: 4 / 5;
   border-radius: 24px;
-  background:
-    radial-gradient(90% 70% at var(--gx) 0%, color-mix(in srgb, var(--c2) 80%, #fff 10%), transparent 70%),
-    linear-gradient(170deg, color-mix(in srgb, var(--c1) 75%, var(--c2)), var(--c1));
+  /* การ์ดขาว วงแสงสีประจำคณะจางๆ ภาพเส้นสีคณะ */
+  background: radial-gradient(90% 70% at var(--gx) 0%, color-mix(in srgb, var(--c2) 24%, #fff), transparent 72%), #fff;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    inset 0 0 0 1px rgba(15, 26, 20, 0.06),
+    0 18px 40px -26px rgba(15, 26, 20, 0.3);
 }
 .fac .pd-art .art {
   position: absolute;
   inset: 12% 10% 18%;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--c1);
   animation: art-pop 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s backwards;
 }
 .fac .pd-art .art svg {
@@ -560,7 +806,7 @@ button.prog {
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 800;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.9);
+  color: color-mix(in srgb, var(--c1) 85%, transparent);
 }
 .fac .pd-info {
   padding-top: 4px;
@@ -580,16 +826,16 @@ button.prog {
 .fac .pd-info .tag {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--color-gold2);
+  color: var(--c1);
 }
 .fac .pd-info h3 {
   margin: 6px 0 6px;
   font-size: clamp(1.75rem, calc(3vw * var(--text-scale, 1)), 2.5rem);
   line-height: 1.15;
-  color: #fff;
+  color: var(--color-ink);
 }
 .fac .pd-info .full {
-  color: var(--color-on-dark2);
+  color: var(--color-ink2);
 }
 .fac .facts {
   display: grid;
@@ -604,27 +850,27 @@ button.prog {
   flex-direction: column;
   gap: 2px;
   padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 26, 20, 0.06);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.04);
+  background: #fff;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-ink);
 }
 .fac .facts b {
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--color-on-dark3);
+  color: var(--color-ink3);
 }
 .fac .pd-info h4 {
   margin: 0 0 8px;
   font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: var(--color-gold2);
+  color: var(--c1);
 }
 .fac .pd-info .about {
   margin-bottom: 22px;
-  color: var(--color-on-dark);
+  color: var(--color-ink2);
 }
 .fac .jobs {
   display: flex;
@@ -637,10 +883,10 @@ button.prog {
 .fac .jobs li {
   padding: 7px 14px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--c2) 35%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c2) 60%, transparent);
+  background: color-mix(in srgb, var(--c2) 14%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c2) 35%, transparent);
   font-size: 0.875rem;
-  color: #fff;
+  color: var(--color-ink);
 }
 .fac .acts {
   display: flex;
@@ -648,19 +894,28 @@ button.prog {
   gap: 10px;
 }
 .fac .pd-ghost {
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: transparent;
-  color: #fff;
+  border: 1px solid rgba(15, 26, 20, 0.18);
+  background: #fff;
+  color: var(--color-ink);
 }
 .fac .pd-ghost:hover,
 .fac .pd-ghost:focus-visible {
-  background: #fff;
-  color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
 }
 .fac .pd-note {
   margin-top: 16px;
   font-size: 0.8125rem;
-  color: var(--color-on-dark3);
+  color: var(--color-ink3);
+}
+.fac .pd-credit {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--color-ink3);
+}
+.fac .pd-credit a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* แท็บเล็ต */
@@ -682,7 +937,21 @@ button.prog {
   }
   .fac .cards {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 16px;
+  }
+  .fac .fc {
+    border-radius: 22px;
+  }
+  .fac .fc .ph {
+    border-radius: 15px;
+  }
+  .fac .fc .badge {
+    width: 64px;
+    height: 64px;
+    top: -36px;
+  }
+  .fac .fc .tag {
+    padding-right: 70px;
   }
   .fac .fcard {
     min-height: 320px;
@@ -752,6 +1021,9 @@ button.prog {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fac .fc,
+  .fac .fc .ph img,
+  .fac .fc .badge,
   .fac .fcard,
   .fac .fcard .obj,
   .fac .fdlg[open],

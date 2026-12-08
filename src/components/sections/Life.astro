@@ -1,7 +1,7 @@
 ---
 // ชีวิตในรั้ว PNRU: ต่อจากฉากคณะ ก่อนฉากสมัครเรียน (ไม่มีเมนูของตัวเอง)
-// เลื่อนลงมาถึงแล้วจอค้างไว้ ภาพคอลาจเลื่อนไปทางซ้ายตามการเลื่อน (แบบฉากคณะ)
-// ระหว่างนั้นแต่ละคอลัมน์ขยับขึ้นลงไม่เท่ากัน และรูปในกรอบเลื่อนช้ากว่ากรอบ (parallax)
+// คอลาจภาพแนวตั้ง (masonry) เลื่อนลงตามปกติ ไม่ค้างจอ
+// ระหว่างเลื่อน แต่ละคอลัมน์ขยับขึ้นลงเร็วช้าไม่เท่ากัน และรูปในกรอบเลื่อนสวนทางเล็กน้อย (parallax)
 // ภาพ ขนาด และลิงก์แก้ที่ LIFE ใน src/data/site.js
 import Icon from "../Icon.astro";
 import Link from "../Link.astro";
@@ -12,49 +12,39 @@ import { withBase } from "../../lib/links.js";
 
 const t = useText(getLang(Astro));
 const ui = UI.life;
+// ภาพทั้งหมดเรียงตามลำดับใน site.js สคริปต์ด้านล่างแบ่งลงคอลัมน์ตามความกว้างจอ
+const shots = LIFE.flatMap((col) => col.items);
 ---
 
 <section class="life" id="life" aria-labelledby="lifeTitle">
-  <div class="scroller" id="lifeScroller">
-    <div class="pin">
-      <div class="wrap head">
-        <p class="eyebrow rv">{t(ui.eyebrow)}</p>
-        <h2 class="rv d1" id="lifeTitle">
-          {t(ui.title)}
-        </h2>
-        <p class="lead rv d2">{t(ui.lead)}</p>
-      </div>
+  <div class="wrap head">
+    <p class="eyebrow rv">{t(ui.eyebrow)}</p>
+    <h2 class="rv d1" id="lifeTitle">
+      {t(ui.title)}
+    </h2>
+    <p class="lead rv d2">{t(ui.lead)}</p>
+  </div>
 
-      <!-- แถวภาพ: แต่ละคอลัมน์เริ่มต่ำไม่เท่ากัน (--off) ภาพกว้าง/สูงตาม --w/--h ย่อตามจอด้วย --u ใน life.css -->
-      <div class="track" id="lifeTrack">
-        {LIFE.map((col, i) => (
-          <div class="col" style={`--off:${col.off}`} data-dir={i % 2 ? 1 : -1}>
-            {col.items.map((p) => (
-              <Link class="shot" href={p.u} style={`--w:${p.w};--h:${p.h}`}>
-                <span class="frame">
-                  <span class="zoom">
-                    <img
-                      src={withBase(`/img/life/${p.img}.jpg`)}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      style={p.pos ? `object-position:${p.pos}` : undefined}
-                    />
-                  </span>
-                </span>
-                <span class="cap">{t(p.t)}</span>
-              </Link>
-            ))}
-          </div>
-        ))}
-      </div>
-
-      <div class="wrap foot" aria-hidden="true">
-        <div class="bar">
-          <i id="lifeBar"></i>
-        </div>
-        <span>{t(ui.hint)}</span>
-      </div>
+  <!-- คอลาจภาพ: ถ้าสคริปต์ยังไม่ทำงาน ใช้ CSS columns เรียงให้ก่อน (life.css)
+       สัดส่วนภาพมาจาก w/h ใน site.js (--ar) ความกว้างเต็มคอลัมน์ -->
+  <div class="wrap">
+    <div class="grid" id="lifeGrid">
+      {shots.map((p) => (
+        <Link class="shot" href={p.u} style={`--ar:${p.w}/${p.h}`} data-ar={p.h / p.w}>
+          <span class="frame">
+            <span class="zoom">
+              <img
+                src={withBase(`/img/life/${p.img}.jpg`)}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                style={p.pos ? `object-position:${p.pos}` : undefined}
+              />
+            </span>
+          </span>
+          <span class="cap">{t(p.t)}</span>
+        </Link>
+      ))}
     </div>
   </div>
 
@@ -77,112 +67,78 @@ const ui = UI.life;
   import { ScrollTrigger } from "gsap/ScrollTrigger";
   gsap.registerPlugin(ScrollTrigger);
 
-  const scroller = document.getElementById("lifeScroller");
-  const track = document.getElementById("lifeTrack");
-  const bar = document.getElementById("lifeBar");
-  const cols = [...track.querySelectorAll(".col")];
-  const imgs = [...track.querySelectorAll(".frame img")];
-  const section = document.getElementById("life");
-  const pin = scroller.querySelector(".pin");
-  const head = pin.querySelector(".head");
-  const foot = pin.querySelector(".foot");
+  const grid = document.getElementById("lifeGrid");
+  const shots = [...grid.querySelectorAll(".shot")]; // ลำดับเดิมจาก site.js
 
-  // ขนาดภาพ (--u) ให้แถวภาพพอดีที่ว่างใต้หัวข้อเสมอ ไม่ว่าจอสูงเท่าไร ภาษาไหน หรือตัวอักษรขนาดไหน
-  // คอลัมน์ที่สูงที่สุดใน site.js สูงรวมประมาณ 660 หน่วย (ภาพ + ช่องไฟ + ระยะเลื่อนลง)
-  const TALLEST = 660;
-  function fit() {
-    const px = (v) => parseFloat(v) || 0;
-    const t = getComputedStyle(track);
-    const used =
-      px(getComputedStyle(pin).paddingTop) +
-      head.offsetHeight +
-      (foot.offsetParent ? foot.offsetHeight : 0) +
-      px(t.marginTop) +
-      px(t.paddingTop) +
-      px(t.paddingBottom) +
-      12; // กันชิดเกินไป
-    const avail = pin.clientHeight - used; // ที่ว่างสำหรับคอลัมน์ที่สูงที่สุด
-    const set = (u) => section.style.setProperty("--u", `${Math.max(0.14, Math.min(0.9, u))}px`);
-    const tallest = () => Math.max(...cols.map((c) => c.offsetHeight));
-    // เดาจากความสูงภาพก่อน (เผื่อคำบรรยาย 2 บรรทัด) แล้ววัดของจริง ถ้ายังล้น (คำบรรยายยาวหลายบรรทัด) ย่อลงอีก
-    section.classList.remove("nocap");
-    const capLine = px(getComputedStyle(track.querySelector(".cap")).lineHeight);
-    let u = (avail - 2 * (2 * capLine + 8)) / TALLEST;
-    // ภาพเล็กมาก (มือถือแนวนอน): ซ่อนคำบรรยาย (โปรแกรมอ่านหน้าจอยังอ่านได้) แล้วให้ภาพใหญ่ขึ้นแทน
-    if (u < 0.42) {
-      section.classList.add("nocap");
-      u = avail / TALLEST;
-    }
-    set(u);
-    for (let i = 0; i < 4; i++) {
-      const h = tallest();
-      if (h <= avail) break;
-      u *= (avail / h) * 0.98;
-      set(u);
-    }
-  }
-  fit();
-  // ScrollTrigger คำนวณใหม่ (เปลี่ยนขนาดจอ ฟอนต์โหลดเสร็จ) ปรับขนาดภาพก่อนทุกครั้ง
-  ScrollTrigger.addEventListener("refreshInit", fit);
-  // กดปุ่ม ก ก ก (เปลี่ยน data-text ที่ <html>): หัวข้อสูงขึ้น ต้องคำนวณใหม่
-  new MutationObserver(() => ScrollTrigger.refresh()).observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-text"],
-  });
-
-  // รูปตั้งเป็น lazy ไว้ (ไม่โหลดตอนเปิดหน้า) แต่รูปที่อยู่ทางขวานอกจอ เบราว์เซอร์ไม่รู้ว่าจะเลื่อนเข้ามา
-  // จึงสั่งโหลดทุกรูปตั้งแต่เลื่อนเข้าใกล้ฉากนี้ (ห่างอีกประมาณ 1 จอ) จะได้ไม่เห็นกรอบว่าง
-  ScrollTrigger.create({
-    trigger: scroller,
-    start: "top bottom+=100%",
-    once: true,
-    onEnter: () => imgs.forEach((img) => (img.loading = "eager")),
-  });
-
-  gsap.matchMedia().add("all", () => {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // ระยะเลื่อน = ความยาวแถวภาพ - ความกว้างจอ (ภาพสุดท้ายเว้นขอบขวาด้วย padding ของแถว)
-    const distance = () => Math.max(0, track.scrollWidth - innerWidth);
-
-    // parallax: ยิ่งคอลัมน์อยู่ห่างกลางจอ ยิ่งเลื่อนขึ้น/ลง (คอลัมน์คู่-คี่ทิศตรงข้าม)
-    // และรูปในกรอบเลื่อนสวนทางเล็กน้อย ให้ดูเหมือนรูปอยู่ลึกกว่ากรอบ
-    function parallax() {
-      const mid = innerWidth / 2;
-      const amp = Math.min(40, innerHeight * 0.05); // จอเตี้ยขยับน้อยลง ไม่ชนหัวข้อ
-      cols.forEach((c) => {
-        const r = c.getBoundingClientRect();
-        const n = (r.left + r.width / 2 - mid) / innerWidth; // ประมาณ -1 ถึง 1
-        gsap.set(c, { y: n * amp * Number(c.dataset.dir) });
-      });
-      imgs.forEach((img) => {
-        const r = img.closest(".frame").getBoundingClientRect();
-        const n = (r.left + r.width / 2 - mid) / innerWidth;
-        gsap.set(img, { xPercent: Math.max(-7, Math.min(7, n * -10)) });
-      });
-    }
-
-    const tween = gsap.to(track, {
-      x: () => -distance(),
-      ease: "none",
-      scrollTrigger: {
-        trigger: scroller,
-        start: "top top",
-        end: "bottom bottom",
-        scrub: reduce ? true : 1, // ตามการเลื่อนช้าลงนิด ให้ไหลนุ่ม
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          bar.style.width = `${self.progress * 100}%`;
-          if (!reduce) parallax();
-        },
-        onRefresh: () => {
-          if (!reduce) parallax();
-        },
-      },
+  // แบ่งภาพลงคอลัมน์: ใส่ภาพถัดไปในคอลัมน์ที่สั้นที่สุดเสมอ คอลัมน์จะยาวใกล้เคียงกัน
+  // ใช้สัดส่วนภาพจาก data-ar (สูง/กว้าง) ไม่ต้องวัดขนาดจริงบนจอ
+  const CAP = 0.14; // เผื่อความสูงคำบรรยาย (เทียบกับความกว้างคอลัมน์)
+  function build(n) {
+    const cols = Array.from({ length: n }, () => {
+      const c = document.createElement("div");
+      c.className = "col";
+      return c;
     });
-    return () => {
-      tween.scrollTrigger?.kill();
-      tween.kill();
-      gsap.set([track, ...cols, ...imgs], { clearProps: "transform" });
-    };
-  });
+    const h = new Array(n).fill(0);
+    // คอลัมน์คี่เริ่มต่ำลงหน่อย (ดู .col:nth-child(even) ใน life.css) นับเป็นความสูงที่ใช้ไปแล้ว
+    for (let i = 1; i < n; i += 2) h[i] = 0.25;
+    shots.forEach((s) => {
+      const i = h.indexOf(Math.min(...h));
+      cols[i].append(s);
+      h[i] += Number(s.dataset.ar) + CAP;
+    });
+    grid.replaceChildren(...cols);
+    grid.classList.add("js");
+    return cols;
+  }
+  function unbuild() {
+    grid.replaceChildren(...shots);
+    grid.classList.remove("js");
+  }
+
+  const mm = gsap.matchMedia();
+  mm.add(
+    {
+      phone: "(max-width: 639px)",
+      tablet: "(min-width: 640px) and (max-width: 1023px)",
+      desktop: "(min-width: 1024px)",
+      reduce: "(prefers-reduced-motion: reduce)",
+    },
+    (ctx) => {
+      const { phone, tablet, reduce } = ctx.conditions;
+      const cols = build(phone ? 2 : tablet ? 3 : 4);
+      if (reduce) return () => unbuild();
+
+      // parallax: แต่ละคอลัมน์เลื่อนขึ้นลงต่างระยะกัน (คู่-คี่ทิศตรงข้าม) จอเล็กขยับน้อยลง
+      // ทั้งหมดคำนวณจาก progress ของ ScrollTrigger อย่างเดียว ไม่อ่านตำแหน่งบนจอทุกเฟรม (ไม่กระตุก)
+      const amp = phone ? 36 : 64;
+      const speeds = cols.map((_, i) => (i % 2 ? 1 : -0.6) * (1 - (i % 3) * 0.2));
+      const setColY = cols.map((c) => gsap.quickSetter(c, "y", "px"));
+      const colImgs = cols.map((c) => [...c.querySelectorAll(".frame img")]);
+      const setImgY = colImgs.map((imgs) => imgs.map((img) => gsap.quickSetter(img, "yPercent")));
+
+      function parallax(p) {
+        const k = p * 2 - 1; // -1 (ภาพเพิ่งโผล่ล่างจอ) ถึง 1 (ภาพพ้นบนจอ)
+        for (let i = 0; i < cols.length; i++) {
+          setColY[i](-k * amp * speeds[i]);
+          for (const set of setImgY[i]) set(k * 6); // รูปในกรอบเลื่อนสวนทาง ดูลึกกว่ากรอบ
+        }
+      }
+
+      const st = ScrollTrigger.create({
+        trigger: grid,
+        start: "top bottom",
+        end: "bottom top",
+        // Lenis (smooth-scroll.js) ทำให้การเลื่อนนุ่มอยู่แล้ว จึงไม่หน่วงซ้ำ
+        onUpdate: (self) => parallax(self.progress),
+        onRefresh: (self) => parallax(self.progress),
+      });
+
+      return () => {
+        st.kill();
+        gsap.set([...cols, ...colImgs.flat()], { clearProps: "transform" });
+        unbuild();
+      };
+    },
+  );
 </script>

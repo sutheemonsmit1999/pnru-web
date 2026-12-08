@@ -9,9 +9,11 @@ import ProgramArt from "../ProgramArt.astro";
 import { FACULTIES } from "../../data/site.js";
 import { PROGRAMS } from "../../data/programs.js";
 import { PROGRAM_DETAILS, DEGREE_FULL } from "../../data/program-details.js";
+import { PROGRAM_PHOTOS } from "../../data/program-photos.js";
 import { ADMISSION_URL } from "../../data/site.js";
 import { getLang, useText } from "../../i18n/index.js";
 import { UI } from "../../i18n/ui.js";
+import { withBase } from "../../lib/links.js";
 
 const lang = getLang(Astro);
 const t = useText(lang);
@@ -27,9 +29,13 @@ const fullDegree = (p) => {
   return lang === "en" ? `${d.en} in ${p.name.en}` : `${d.th} สาขาวิชา${p.name.th}`;
 };
 const colors = (f) => `--c1:${f.c[0]};--c2:${f.c[1]};--c3:${f.c[2]}`;
+// ภาพจริงของแต่ละคณะ: public/img/faculty/<obj>.jpg (ภาพจากเว็บคณะและอัลบั้มกิจกรรมของมหาวิทยาลัย)
+const photo = (f) => withBase(`/img/faculty/${f.obj}.jpg`);
+// ภาพพื้นหลังการ์ดสาขา: public/img/programs/<art>.jpg (ภาพใช้ได้ฟรี CC0 / สาธารณสมบัติ / CC BY ดูเครดิตใน program-photos.js)
+const progPhoto = (art) => withBase(`/img/programs/${art}.jpg`);
 ---
 
-<section class="fac dark" id="faculty" data-dark>
+<section class="fac" id="faculty">
   <div class="wrap">
     <div class="head">
       <div>
@@ -37,22 +43,56 @@ const colors = (f) => `--c1:${f.c[0]};--c2:${f.c[1]};--c3:${f.c[2]}`;
         <h2>{t(ui.title)}</h2>
       </div>
       <p class="lead">
-        <strong>{total} {t(ui.programs)}</strong> · {t(ui.lead)}
+        <strong>
+          {total} {t(ui.programs)}
+        </strong>{" "}
+        · {t(ui.lead)}
       </p>
     </div>
 
     <div class="cards">
-      {
-        FACULTIES.map((f, i) => {
-          const n = PROGRAMS[f.obj].length;
-          return (
-            <button
-              type="button"
-              class="fcard"
-              data-open={`fac-dlg-${i}`}
-              aria-haspopup="dialog"
-              style={colors(f)}
-            >
+      {FACULTIES.map((f, i) => {
+        const n = PROGRAMS[f.obj].length;
+        return (
+          <button type="button" class="fc" data-open={`fac-dlg-${i}`} aria-haspopup="dialog" style={colors(f)}>
+            <span class="ph">
+              <img src={photo(f)} alt="" loading="lazy" decoding="async" />
+            </span>
+            <span class="body">
+              <span class="badge" aria-hidden="true">
+                <FacultyObject name={f.obj} />
+              </span>
+              <span class="tag">
+                {pad(i + 1)} · {other(f)}
+              </span>
+              <span class="h">{t(f.name)}</span>
+              <span class="d">{t(f.d)}</span>
+              <span class="go">
+                {n > 0 ? `${t(ui.open)} ${n} ${t(ui.programs)}` : t(ui.openInfo)} <Icon name="arrow" />
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+    <p class="src">{t(ui.source)}</p>
+  </div>
+
+  {FACULTIES.map((f, i) => {
+    const list = PROGRAMS[f.obj];
+    return (
+      <dialog class="fdlg" id={`fac-dlg-${i}`} aria-labelledby={`fac-dlg-h-${i}`} style={colors(f)}>
+        <button type="button" class="x" data-close aria-label={t(ui.close)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <div class="scroll" data-lenis-prevent>
+          <div class="panel">
+            <Link class="fcard fhero" href={f.u}>
+              <span class="ph" aria-hidden="true">
+                <img src={photo(f)} alt="" loading="lazy" decoding="async" />
+              </span>
               <span class="obj">
                 <FacultyObject name={f.obj} />
               </span>
@@ -60,149 +100,130 @@ const colors = (f) => `--c1:${f.c[0]};--c2:${f.c[1]};--c3:${f.c[2]}`;
                 <span class="tag">
                   {pad(i + 1)} · {other(f)}
                 </span>
-                <span class="h">{t(f.name)}</span>
+                <h3 class="h" id={`fac-dlg-h-${i}`}>
+                  {t(f.name)}
+                </h3>
                 <span class="d">{t(f.d)}</span>
                 <span class="go">
-                  {n > 0 ? `${t(ui.open)} ${n} ${t(ui.programs)}` : t(ui.openInfo)} <Icon name="arrow" />
+                  {t(ui.go)} <Icon name="arrow" />
                 </span>
               </span>
-            </button>
-          );
-        })
-      }
-    </div>
-    <p class="src">{t(ui.source)}</p>
-  </div>
+            </Link>
 
-  {
-    FACULTIES.map((f, i) => {
-      const list = PROGRAMS[f.obj];
-      return (
-        <dialog class="fdlg" id={`fac-dlg-${i}`} aria-labelledby={`fac-dlg-h-${i}`} style={colors(f)}>
-          <button type="button" class="x" data-close aria-label={t(ui.close)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
-          <div class="scroll" data-lenis-prevent>
-            <div class="panel">
-              <Link class="fcard fhero" href={f.u}>
-                <span class="obj">
-                  <FacultyObject name={f.obj} />
+            {list.map((p, j) => (
+              <button
+                type="button"
+                class="prog"
+                data-detail={`fac-pd-${i}-${j}`}
+                aria-haspopup="true"
+                style={`--gx:${(j * 37) % 100}%;--i:${j}`}
+              >
+                {PROGRAM_PHOTOS[p.art] && (
+                  <span class="bg" aria-hidden="true">
+                    <img src={progPhoto(p.art)} alt="" loading="lazy" decoding="async" />
+                  </span>
+                )}
+                <span class="art">
+                  <ProgramArt name={p.art} />
                 </span>
-                <span class="body">
-                  <span class="tag">
-                    {pad(i + 1)} · {other(f)}
+                <span class="no">{pad(j + 1)}</span>
+                <span class="info">
+                  <span class="deg">
+                    {t(p.d)} · {p.y} {t(ui.years)}
                   </span>
-                  <h3 class="h" id={`fac-dlg-h-${i}`}>
-                    {t(f.name)}
-                  </h3>
-                  <span class="d">{t(f.d)}</span>
-                  <span class="go">
-                    {t(ui.go)} <Icon name="arrow" />
-                  </span>
+                  <span class="name">{t(p.name)}</span>
                 </span>
-              </Link>
+              </button>
+            ))}
 
-              {list.map((p, j) => (
-                <button
-                  type="button"
-                  class="prog"
-                  data-detail={`fac-pd-${i}-${j}`}
-                  aria-haspopup="true"
-                  style={`--gx:${(j * 37) % 100}%;--i:${j}`}
-                >
-                  <span class="art">
-                    <ProgramArt name={p.art} />
-                  </span>
-                  <span class="no">{pad(j + 1)}</span>
-                  <span class="info">
-                    <span class="deg">
-                      {t(p.d)} · {p.y} {t(ui.years)}
-                    </span>
-                    <span class="name">{t(p.name)}</span>
-                  </span>
-                </button>
-              ))}
-
-              {list.length === 0 && (
-                <div class="note">
-                  <p>{t(ui.noList)}</p>
-                  <Link class="btn btn-gold" href={f.u}>
-                    {t(ui.go)} <Icon name="arrow" />
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {list.map((p, j) => {
-              const info = PROGRAM_DETAILS[p.art];
-              return (
-                <article class="pdetail" id={`fac-pd-${i}-${j}`} aria-labelledby={`fac-pd-h-${i}-${j}`} hidden>
-                  <button type="button" class="back" data-back>
-                    <Icon name="arrow" /> {t(ui.back)}
-                  </button>
-                  <div class="pd-grid">
-                    <div class="pd-art" style={`--gx:${(j * 37) % 100}%`}>
-                      <span class="art">
-                        <ProgramArt name={p.art} />
-                      </span>
-                      <span class="pd-deg">{t(p.d)}</span>
-                    </div>
-                    <div class="pd-info">
-                      <span class="tag">{t(f.name)}</span>
-                      <h3 id={`fac-pd-h-${i}-${j}`}>{t(p.name)}</h3>
-                      <p class="full">{fullDegree(p)}</p>
-                      <ul class="facts">
-                        <li>
-                          <b>{t(ui.degree)}</b>
-                          {t(p.d)}
-                        </li>
-                        <li>
-                          <b>{t(ui.duration)}</b>
-                          {p.y} {t(ui.yearsLong)}
-                          {p.y === 2 ? ` (${t(ui.continuing)})` : ""}
-                        </li>
-                        <li>
-                          <b>{t(ui.level)}</b>
-                          {t(ui.bachelor)}
-                        </li>
-                      </ul>
-                      {info && (
-                        <>
-                          <h4>{t(ui.study)}</h4>
-                          <p class="about">{t(info.about)}</p>
-                          <h4>{t(ui.jobs)}</h4>
-                          <ul class="jobs">
-                            {info.jobs[lang === "en" ? "en" : "th"].map((jb) => (
-                              <li>{jb}</li>
-                            ))}
-                          </ul>
-                        </>
-                      )}
-                      <div class="acts">
-                        <Link class="btn btn-gold" href={ADMISSION_URL}>
-                          {t(ui.apply)} <Icon name="arrow" />
-                        </Link>
-                        <Link class="btn pd-ghost" href={f.u}>
-                          {t(ui.go)} <Icon name="arrow" />
-                        </Link>
-                      </div>
-                      <p class="pd-note">{t(ui.pdNote)}</p>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {list.length === 0 && (
+              <div class="note">
+                <p>{t(ui.noList)}</p>
+                <Link class="btn btn-gold" href={f.u}>
+                  {t(ui.go)} <Icon name="arrow" />
+                </Link>
+              </div>
+            )}
           </div>
-          {/* แถบเลื่อนสีทองด้านขวา (แทนแถบเลื่อนของเบราว์เซอร์) */}
-          <span class="rail" aria-hidden="true">
-            <i />
-          </span>
-        </dialog>
-      );
-    })
-  }
+
+          {list.map((p, j) => {
+            const info = PROGRAM_DETAILS[p.art];
+            return (
+              <article class="pdetail" id={`fac-pd-${i}-${j}`} aria-labelledby={`fac-pd-h-${i}-${j}`} hidden>
+                <button type="button" class="back" data-back>
+                  <Icon name="arrow" /> {t(ui.back)}
+                </button>
+                <div class="pd-grid">
+                  <div class="pd-art" style={`--gx:${(j * 37) % 100}%`}>
+                    {PROGRAM_PHOTOS[p.art] && (
+                      <span class="bg" aria-hidden="true">
+                        <img src={progPhoto(p.art)} alt="" loading="lazy" decoding="async" />
+                      </span>
+                    )}
+                    <span class="art">
+                      <ProgramArt name={p.art} />
+                    </span>
+                    <span class="pd-deg">{t(p.d)}</span>
+                  </div>
+                  <div class="pd-info">
+                    <span class="tag">{t(f.name)}</span>
+                    <h3 id={`fac-pd-h-${i}-${j}`}>{t(p.name)}</h3>
+                    <p class="full">{fullDegree(p)}</p>
+                    <ul class="facts">
+                      <li>
+                        <b>{t(ui.degree)}</b>
+                        {t(p.d)}
+                      </li>
+                      <li>
+                        <b>{t(ui.duration)}</b>
+                        {p.y} {t(ui.yearsLong)}
+                        {p.y === 2 ? ` (${t(ui.continuing)})` : ""}
+                      </li>
+                      <li>
+                        <b>{t(ui.level)}</b>
+                        {t(ui.bachelor)}
+                      </li>
+                    </ul>
+                    {info && (
+                      <>
+                        <h4>{t(ui.study)}</h4>
+                        <p class="about">{t(info.about)}</p>
+                        <h4>{t(ui.jobs)}</h4>
+                        <ul class="jobs">
+                          {info.jobs[lang === "en" ? "en" : "th"].map((jb) => (
+                            <li>{jb}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    <div class="acts">
+                      <Link class="btn btn-gold" href={ADMISSION_URL}>
+                        {t(ui.apply)} <Icon name="arrow" />
+                      </Link>
+                      <Link class="btn pd-ghost" href={f.u}>
+                        {t(ui.go)} <Icon name="arrow" />
+                      </Link>
+                    </div>
+                    <p class="pd-note">{t(ui.pdNote)}</p>
+                    {PROGRAM_PHOTOS[p.art] && (
+                      <p class="pd-credit">
+                        {t(ui.photo)}: <Link href={PROGRAM_PHOTOS[p.art].page}>{PROGRAM_PHOTOS[p.art].by}</Link> ·{" "}
+                        {PROGRAM_PHOTOS[p.art].license} · {PROGRAM_PHOTOS[p.art].site}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+        {/* แถบเลื่อนสีทองด้านขวา (แทนแถบเลื่อนของเบราว์เซอร์) */}
+        <span class="rail" aria-hidden="true">
+          <i />
+        </span>
+      </dialog>
+    );
+  })}
 </section>
 
 <script>

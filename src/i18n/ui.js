@@ -101,6 +101,7 @@ export const UI = {
       th: "ข้อมูลสรุปเบื้องต้น รายวิชาและเงื่อนไขการรับสมัครดูได้ที่เว็บไซต์คณะและเว็บไซต์รับสมัคร",
       en: "A short summary. See the faculty and admission websites for courses and entry requirements.",
     },
+    photo: { th: "ภาพประกอบ", en: "Photo" },
     programs: { th: "สาขา", en: "programs" },
     years: { th: "ปี", en: "yrs" },
     noList: {
@@ -127,7 +128,6 @@ export const UI = {
       th: "กิจกรรม กีฬา ประเพณี และงานจิตอาสาตลอดปี ได้ทั้งเพื่อน ทักษะ และประสบการณ์จริง ระหว่างเรียนในมหาวิทยาลัยใจกลางกรุงเทพฯ",
       en: "Activities, sports, traditions and volunteering all year round: friends, skills and real experience while you study in the heart of Bangkok.",
     },
-    hint: { th: "เลื่อนลงเพื่อดูภาพต่อ", en: "Keep scrolling to see more" },
     activities: { th: "กิจกรรมนักศึกษา", en: "Student activities" },
     loan: { th: "ทุน กยศ.", en: "Student loans" },
     facebook: { th: "ดูบรรยากาศบน Facebook", en: "See campus life on Facebook" },
