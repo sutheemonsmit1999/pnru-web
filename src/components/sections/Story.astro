@@ -1,0 +1,146 @@
+---
+// ฉาก 3 · แนะนำ: ไทม์ไลน์ 134 ปี (ล็อกจอระหว่างเลื่อน) + วิสัยทัศน์ + ตัวเลข
+import Icon from "../Icon.astro";
+import Link from "../Link.astro";
+import { MILESTONES, STATS } from "../../data/site.js";
+import { getLang, useText, yearIn } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+
+const lang = getLang(Astro);
+const t = useText(lang);
+const ui = UI.story;
+---
+
+<section class="story" id="about">
+  <div class="pin">
+    <div class="left">
+      <p class="eyebrow">{t(ui.eyebrow)}</p>
+      <div class="year">
+        <span id="year">{yearIn(lang, MILESTONES[0].y)}</span>
+        <small>{t(ui.yearUnit)}</small>
+      </div>
+      <p class="lead">{t(ui.lead)}</p>
+      <div class="bar">
+        <i id="storyBar"></i>
+      </div>
+      <Link href="https://pnru.ac.th/article/1" class="btn btn-line">
+        {t(ui.history)} <Icon name="arrow" />
+      </Link>
+    </div>
+    <ol class="right" id="miles">
+      {MILESTONES.map((m) => (
+        <li class:list={["mile", { gold: m.gold }]} data-y={yearIn(lang, m.y)}>
+          <div class="mcard">
+            <span class="yr">{yearIn(lang, m.y)}</span>
+            <div>
+              <h3>{t(m.title)}</h3>
+              <p>{t(m.text)}</p>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="wrap">
+    <div class="vision">
+      <div class="rv">
+        <p class="eyebrow">{t(ui.vision)}</p>
+        <h2>
+          {t(ui.visionLine1)}
+          <br />
+          {t(ui.visionLine2)}
+        </h2>
+      </div>
+      <blockquote class="rv d2">{t(ui.quote)}</blockquote>
+    </div>
+    <div class="grid">
+      {STATS.map((s, i) => (
+        <div class:list={["stat rv", i && `d${i}`]}>
+          <div class="n" data-count={s.n}>
+            {s.n}
+          </div>
+          <p>{t(s.text)}</p>
+        </div>
+      ))}
+    </div>
+    <p class="src">{t(ui.source)}</p>
+  </div>
+</section>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+  gsap.registerPlugin(ScrollTrigger);
+
+  const section = document.getElementById("about");
+  const miles = [...section.querySelectorAll(".mile")];
+  const years = miles.map((m) => Number(m.dataset.y));
+  const yearEl = document.getElementById("year");
+  const bar = document.getElementById("storyBar");
+  const last = miles.length - 1;
+
+  // ให้การ์ดหยุดค้างช่วงกลางของแต่ละช่วง อ่านทันก่อนเปลี่ยน
+  const dwell = (raw) => {
+    const i = Math.min(last - 1, Math.floor(raw));
+    const f = Math.min(1, Math.max(0, (raw - i - 0.3) / 0.4));
+    return i + f * f * (3 - 2 * f);
+  };
+
+  function render(progress) {
+    const seg = dwell(progress * last);
+    const i = Math.floor(seg);
+    yearEl.textContent = String(i >= last ? years[last] : Math.round(years[i] + (years[i + 1] - years[i]) * (seg - i)));
+    bar.style.width = `${progress * 100}%`;
+    miles.forEach((m, k) => {
+      const d = k - seg;
+      const past = d < 0;
+      const opacity = past ? Math.max(0, 1 + d * 2.2) : Math.max(0, 1 - d * 1.15);
+      const ty = past ? d * 160 : d * 60;
+      const z = past ? 0 : -d * 520;
+      gsap.set(m, {
+        yPercent: -50,
+        y: ty,
+        z,
+        rotationX: past ? 0 : d * -8,
+        scale: past ? 1 + d * 0.08 : 1,
+        opacity,
+        zIndex: 100 - Math.round(Math.abs(d) * 10),
+        pointerEvents: Math.abs(d) < 0.5 ? "auto" : "none",
+      });
+    });
+  }
+
+  const mm = gsap.matchMedia();
+  // ทุกขนาดจอ (คอม แท็บเล็ต มือถือ) ใช้อนิเมชันเดียวกัน: ล็อกจอแล้วการ์ดลอยเข้ามาทีละใบ
+  mm.add("(prefers-reduced-motion: no-preference)", () => {
+    render(0);
+    const st = ScrollTrigger.create({
+      trigger: section,
+      start: "top top",
+      end: "bottom bottom",
+      scrub: 0.4,
+      onUpdate: (self) => render(self.progress),
+    });
+    return () => {
+      st.kill();
+      gsap.set(miles, { clearProps: "all" });
+    };
+  });
+  // ลดการเคลื่อนไหว: แสดงการ์ดตามตำแหน่งเลื่อนโดยไม่มีมิติ 3D
+  mm.add("(prefers-reduced-motion: reduce)", () => {
+    const st = ScrollTrigger.create({
+      trigger: section,
+      start: "top top",
+      end: "bottom bottom",
+      onUpdate: (self) => {
+        const k = Math.round(self.progress * last);
+        miles.forEach((m, j) => gsap.set(m, { yPercent: -50, opacity: j === k ? 1 : 0 }));
+        yearEl.textContent = String(years[k]);
+      },
+    });
+    return () => st.kill();
+  });
+</script>

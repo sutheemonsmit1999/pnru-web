@@ -1,0 +1,771 @@
+/* ฉาก 4 · คณะและสาขา
+   (มาจาก components/sections/Faculty.astro) */
+/* ทุกกฎขึ้นต้นด้วย .fac เพื่อไม่ให้ชนกับส่วนอื่น */
+
+.fac {
+  position: relative;
+  padding: clamp(88px, 12vh, 140px) 0 clamp(64px, 9vh, 110px);
+}
+.fac .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 40px;
+  margin-bottom: 36px;
+}
+.fac .head h2 {
+  margin-top: 14px;
+}
+.fac .head .lead {
+  max-width: 44ch;
+}
+.fac .head .lead strong {
+  color: var(--color-gold2);
+}
+
+/* ---------- การ์ดคณะ (หน้าหลัก 6 ใบ และการ์ดใหญ่ใน popup) ---------- */
+.fac .cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.fac .fcard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 380px;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  /* พื้นสดใส: แสงสีอ่อนมุมขวาบน + แสงสีรองมุมซ้ายล่าง + ไล่สีหลัก (ไม่ทึบเป็นสีเดียว) */
+  background:
+    radial-gradient(75% 65% at 88% 8%, color-mix(in srgb, var(--c2) 80%, #fff 20%), transparent 62%),
+    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--c2) 50%, transparent), transparent 70%),
+    linear-gradient(155deg, color-mix(in srgb, var(--c1) 70%, var(--c2)), var(--c1) 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 24px 50px -28px rgba(0, 0, 0, 0.7);
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.35s;
+}
+/* แสงเงาวาวบางๆ ด้านบนการ์ด */
+.fac .fcard::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 55% 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent);
+  pointer-events: none;
+}
+.fac .fcard::after,
+.fac .prog::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+button.fcard:hover,
+button.fcard:focus-visible {
+  transform: translateY(-6px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+    0 30px 60px -26px rgba(0, 0, 0, 0.8);
+}
+.fac .fcard .obj {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 46%;
+  aspect-ratio: 1;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+button.fcard:hover .obj {
+  transform: translateY(-6px) rotate(-4deg) scale(1.05);
+}
+.fac .fcard .body {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.fac .fcard .tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.fac .fcard .h {
+  margin: 8px 0 8px;
+  font-size: clamp(1.375rem, calc(1.9vw * var(--text-scale, 1)), 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+}
+.fac .fcard .d {
+  max-width: 34ch;
+  font-size: 0.9375rem;
+  opacity: 0.9;
+}
+.fac .go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 9px 16px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+button.fcard:hover .go,
+button.fcard:focus-visible .go,
+.fac .fhero:hover .go,
+.fac .fhero:focus-visible .go {
+  background: #fff;
+  color: var(--color-ink);
+}
+.fac .src {
+  margin-top: 20px;
+  font-size: 0.8125rem;
+  color: var(--color-on-dark3);
+}
+
+/* ---------- popup ---------- */
+/* กล่อง popup ไม่เลื่อนเอง (เพื่อให้ปุ่ม X อยู่นอกกล่องได้) เนื้อหาเลื่อนใน .scroll */
+.fac .fdlg {
+  width: min(1120px, calc(100vw - 150px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 28px;
+  background: var(--color-g950);
+  color: var(--color-on-dark);
+  box-shadow: 0 40px 120px -20px rgba(0, 0, 0, 0.8);
+}
+.fac .fdlg::backdrop {
+  background: rgba(6, 16, 11, 0.72);
+  backdrop-filter: blur(8px);
+}
+.fac .fdlg[open] {
+  animation: fdlg-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fac .fdlg[open]::backdrop {
+  animation: fdlg-fade 0.3s ease;
+}
+@keyframes fdlg-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+}
+@keyframes fdlg-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* ล็อกการเลื่อนหน้าหลักตอน popup เปิด */
+html.fac-lock {
+  overflow: hidden;
+}
+.fac .fdlg .scroll {
+  max-height: calc(100dvh - 64px);
+  padding: 20px 30px 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
+  scrollbar-width: none;
+}
+.fac .fdlg .scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* แถบเลื่อนสีทองด้านขวา */
+.fac .fdlg .rail {
+  position: absolute;
+  top: 24px;
+  bottom: 24px;
+  right: 10px;
+  width: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+.fac .fdlg .rail[hidden] {
+  display: none;
+}
+.fac .fdlg .rail i {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+  background: var(--color-gold);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-gold) 60%, transparent);
+}
+
+/* ปุ่ม X: อยู่นอกกล่องมุมขวาบน ไม่บังการ์ด */
+.fac .fdlg .x {
+  position: absolute;
+  top: 0;
+  right: -60px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  background: rgba(10, 24, 17, 0.7);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+.fac .fdlg .x:hover,
+.fac .fdlg .x:focus-visible {
+  background: #fff;
+  color: var(--color-ink);
+  transform: rotate(90deg);
+}
+.fac .fdlg .x svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+/* ตาราง bento ใน popup: การ์ดคณะกินที่ 2x2 การ์ดสาขาเล็กลง */
+.fac .panel {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-auto-rows: 150px;
+  gap: 12px;
+}
+.fac .fhero {
+  grid-column: span 2;
+  grid-row: span 2;
+  min-height: 0;
+  border-radius: 22px;
+  cursor: pointer;
+}
+.fac .fhero .obj {
+  width: 34%;
+}
+.fac .fhero .body {
+  left: 24px;
+  right: 24px;
+  bottom: 22px;
+}
+.fac .fhero .h {
+  font-size: clamp(1.5rem, calc(2.1vw * var(--text-scale, 1)), 1.875rem);
+}
+
+/* การ์ดสาขา (ไม่ใช่ลิงก์): ภาพล้นมุมขวาบน ชื่อสาขาซ้ายล่าง */
+.fac .prog {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  color: #fff;
+  /* ชั้นบนสุด = เงาด้านล่าง ให้ชื่อสาขาอ่านง่ายแม้ทับภาพ */
+  background:
+    linear-gradient(to top, rgba(0, 0, 0, 0.45), transparent 62%),
+    radial-gradient(90% 70% at var(--gx) 0%, color-mix(in srgb, var(--c2) 75%, #fff 5%), transparent 70%),
+    linear-gradient(170deg, color-mix(in srgb, var(--c1) 75%, var(--c2)), var(--c1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.fac .prog .art {
+  position: absolute;
+  top: -6%;
+  right: -8%;
+  width: 58%;
+  aspect-ratio: 1;
+  color: rgba(255, 255, 255, 0.9);
+  transform: rotate(-8deg);
+}
+.fac .prog .no {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  opacity: 0.6;
+}
+.fac .prog .info {
+  position: absolute;
+  left: 16px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fac .prog .deg {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(6px);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.fac .prog .name {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fac .note {
+  grid-column: span 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 24px 28px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 22px;
+  color: var(--color-on-dark2);
+}
+
+/* ---------- อนิเมชันใน popup ---------- */
+/* เปิด popup: การ์ดคณะเลื่อนเข้าจากซ้าย การ์ดสาขาลอยขึ้นทีละใบ (เล่นใหม่ทุกครั้งที่เปิด)
+   ใช้ fill-mode backwards = มีผลแค่ก่อนเริ่ม จึงไม่ทับ transform ตอนชี้เมาส์ */
+.fac .fdlg[open] .fhero {
+  animation: fhero-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s backwards;
+}
+.fac .fdlg[open] .fhero .body > * {
+  animation: rise-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.fac .fdlg[open] .fhero .body > :nth-child(1) {
+  animation-delay: 0.25s;
+}
+.fac .fdlg[open] .fhero .body > :nth-child(2) {
+  animation-delay: 0.32s;
+}
+.fac .fdlg[open] .fhero .body > :nth-child(3) {
+  animation-delay: 0.39s;
+}
+.fac .fdlg[open] .fhero .body > :nth-child(4) {
+  animation-delay: 0.46s;
+}
+.fac .fdlg[open] .prog {
+  animation: prog-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(0.18s + var(--i) * 0.045s);
+}
+.fac .fdlg[open] .prog .art {
+  animation: art-pop 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  animation-delay: calc(0.32s + var(--i) * 0.045s);
+}
+@keyframes fhero-in {
+  from {
+    opacity: 0;
+    transform: translateX(-30px) scale(0.96);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes prog-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.94);
+  }
+}
+@keyframes art-pop {
+  from {
+    opacity: 0;
+    transform: rotate(-30deg) scale(0.5);
+  }
+}
+
+/* ภาพลอยขึ้นลงเบาๆ ตลอดเวลา แต่ละใบจังหวะไม่ตรงกัน */
+.fac .fdlg .prog .art svg {
+  animation: art-float 6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.8s);
+}
+.fac .fdlg .fhero .obj {
+  animation: art-float 7s ease-in-out infinite;
+}
+@keyframes art-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(3deg);
+  }
+}
+
+/* ชี้เมาส์: การ์ดยกขึ้น ภาพหมุนตรงและขยาย แสงวาบพาดผ่านการ์ด */
+.fac .prog {
+  cursor: pointer;
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.4s;
+}
+.fac .prog .art {
+  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.fac .prog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+.fac .prog:hover {
+  transform: translateY(-5px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.32),
+    0 18px 36px -16px rgba(0, 0, 0, 0.7);
+}
+.fac .prog:hover .art {
+  transform: rotate(4deg) scale(1.12);
+}
+.fac .prog:hover::before {
+  transform: translateX(110%);
+  transition: transform 0.8s ease;
+}
+.fac .prog .deg {
+  transition: background 0.3s;
+}
+.fac .prog:hover .deg {
+  background: color-mix(in srgb, var(--color-gold) 85%, transparent);
+  color: var(--color-ink);
+}
+
+/* การ์ดสาขาเป็นปุ่ม: ล้างหน้าตาปุ่มของเบราว์เซอร์ */
+button.prog {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  text-align: left;
+}
+.fac .panel[hidden],
+.fac .pdetail[hidden] {
+  display: none;
+}
+
+/* ---------- รายละเอียดสาขา ---------- */
+.fac .pdetail {
+  animation: pd-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes pd-in {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+}
+.fac .pdetail .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 9px 16px 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.fac .pdetail .back svg {
+  transform: scaleX(-1);
+}
+.fac .pdetail .back:hover,
+.fac .pdetail .back:focus-visible {
+  background: #fff;
+  color: var(--color-ink);
+}
+.fac .pd-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.85fr) 1.15fr;
+  gap: 32px;
+  align-items: start;
+}
+.fac .pd-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: 24px;
+  background:
+    radial-gradient(90% 70% at var(--gx) 0%, color-mix(in srgb, var(--c2) 80%, #fff 10%), transparent 70%),
+    linear-gradient(170deg, color-mix(in srgb, var(--c1) 75%, var(--c2)), var(--c1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.fac .pd-art .art {
+  position: absolute;
+  inset: 12% 10% 18%;
+  color: rgba(255, 255, 255, 0.92);
+  animation: art-pop 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s backwards;
+}
+.fac .pd-art .art svg {
+  animation: art-float 6s ease-in-out infinite;
+}
+.fac .pd-deg {
+  position: absolute;
+  left: 20px;
+  bottom: 18px;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.9);
+}
+.fac .pd-info {
+  padding-top: 4px;
+}
+.fac .pd-info > * {
+  animation: rise-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.fac .pd-info > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+.fac .pd-info > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+.fac .pd-info > :nth-child(n + 4) {
+  animation-delay: 0.16s;
+}
+.fac .pd-info .tag {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-gold2);
+}
+.fac .pd-info h3 {
+  margin: 6px 0 6px;
+  font-size: clamp(1.75rem, calc(3vw * var(--text-scale, 1)), 2.5rem);
+  line-height: 1.15;
+  color: #fff;
+}
+.fac .pd-info .full {
+  color: var(--color-on-dark2);
+}
+.fac .facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 20px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.fac .facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  font-weight: 700;
+  color: #fff;
+}
+.fac .facts b {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-on-dark3);
+}
+.fac .pd-info h4 {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-gold2);
+}
+.fac .pd-info .about {
+  margin-bottom: 22px;
+  color: var(--color-on-dark);
+}
+.fac .jobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 26px;
+  padding: 0;
+  list-style: none;
+}
+.fac .jobs li {
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--c2) 35%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c2) 60%, transparent);
+  font-size: 0.875rem;
+  color: #fff;
+}
+.fac .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fac .pd-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: transparent;
+  color: #fff;
+}
+.fac .pd-ghost:hover,
+.fac .pd-ghost:focus-visible {
+  background: #fff;
+  color: var(--color-ink);
+}
+.fac .pd-note {
+  margin-top: 16px;
+  font-size: 0.8125rem;
+  color: var(--color-on-dark3);
+}
+
+/* แท็บเล็ต */
+@media (max-width: 1023px) {
+  .fac .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .fac .panel {
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 140px;
+  }
+}
+/* มือถือ */
+@media (max-width: 767px) {
+  .fac .head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .fac .cards {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .fac .fcard {
+    min-height: 320px;
+    border-radius: 24px;
+  }
+  .fac .fcard .obj {
+    width: 44%;
+  }
+  .fac .fcard .body {
+    left: 22px;
+    right: 22px;
+    bottom: 22px;
+  }
+  /* มือถือ: popup เต็มจอ ปุ่ม X อยู่ในแถบบนของตัวเอง (เว้นที่ไว้ ไม่ทับการ์ด) */
+  .fac .fdlg {
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .fac .fdlg .scroll {
+    max-height: 100dvh;
+    height: 100%;
+    padding: 66px 22px 16px 12px;
+  }
+  .fac .fdlg .x {
+    top: 10px;
+    right: 12px;
+  }
+  .fac .fdlg .rail {
+    top: 70px;
+    bottom: 16px;
+    right: 8px;
+  }
+  .fac .panel {
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 132px;
+    gap: 10px;
+  }
+  .fac .fhero {
+    min-height: 0;
+  }
+  .fac .fhero .obj {
+    width: 36%;
+  }
+  .fac .note {
+    grid-column: span 2;
+    padding: 20px;
+  }
+  .fac .pd-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .fac .pd-art {
+    aspect-ratio: 16 / 10;
+  }
+  .fac .pd-art .art {
+    inset: 8% 28% 10%;
+  }
+  .fac .facts {
+    gap: 6px;
+  }
+  .fac .facts li {
+    padding: 10px;
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fac .fcard,
+  .fac .fcard .obj,
+  .fac .fdlg[open],
+  .fac .fdlg[open]::backdrop,
+  .fac .fdlg[open] .fhero,
+  .fac .fdlg[open] .fhero .body > *,
+  .fac .fdlg[open] .prog,
+  .fac .fdlg[open] .prog .art,
+  .fac .fdlg .prog .art svg,
+  .fac .fdlg .fhero .obj,
+  .fac .prog,
+  .fac .prog .art,
+  .fac .prog::before {
+    transition: none;
+    animation: none;
+  }
+}

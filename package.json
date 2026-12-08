@@ -1,0 +1,37 @@
+{
+  "name": "pnru-web",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "start": "node ./dist/server/entry.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "db:init": "node --env-file-if-exists=.env scripts/db-init.js",
+    "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.1.15",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.14",
+    "bcrypt": "^6.0.0",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.30",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "prettier-plugin-tailwindcss": "^0.8.1"
+  }
+}

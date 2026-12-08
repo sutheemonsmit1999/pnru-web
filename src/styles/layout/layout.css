@@ -1,0 +1,15 @@
+/* เลย์เอาต์หลัก: ลิงก์ "ข้ามไปเนื้อหาหลัก"
+   (มาจาก layouts/Layout.astro) */
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  background: #fff;
+  padding: 10px 16px;
+  border-radius: 10px;
+}
+.skip:focus {
+  top: 16px;
+}

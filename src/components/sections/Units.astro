@@ -1,0 +1,89 @@
+---
+// ฉาก 6 · หน่วยงาน/วิจัย: กล่องขนาดต่างกัน (bento) + รายชื่อหน่วยงาน
+import Icon from "../Icon.astro";
+import Link from "../Link.astro";
+import { UNITS, UNIT_TILES } from "../../data/site.js";
+import { getLang, useText } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+
+const t = useText(getLang(Astro));
+const ui = UI.units;
+const sdgColors = [
+  "var(--color-sdg-1)",
+  "var(--color-sdg-2)",
+  "var(--color-sdg-3)",
+  "var(--color-sdg-4)",
+  "var(--color-sdg-5)",
+  "var(--color-sdg-6)",
+  "var(--color-sdg-7)",
+  "var(--color-sdg-8)",
+  "var(--color-sdg-9)",
+];
+---
+
+<section class="units" id="units">
+  <div class="wrap">
+    <p class="eyebrow rv">{t(ui.eyebrow)}</p>
+    <h2 class="rv d1">
+      {t(ui.line1)}
+      <br />
+      {t(ui.line2)}
+    </h2>
+    <div class="bento">
+      <Link class="tile big rv" href="https://irdp.pnru.ac.th/">
+        <svg class="orb" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <radialGradient id="orbG" cx="35%" cy="30%">
+              <stop offset="0" stop-color="var(--color-gold3)"></stop>
+              <stop offset=".45" stop-color="var(--color-gold)"></stop>
+              <stop offset="1" stop-color="var(--color-gold-ink)"></stop>
+            </radialGradient>
+          </defs>
+          <circle cx="100" cy="100" r="54" fill="url(#orbG)"></circle>
+          <g fill="none" stroke="var(--color-gold2)" stroke-opacity=".5">
+            <ellipse cx="100" cy="100" rx="92" ry="30" transform="rotate(-20 100 100)"></ellipse>
+            <ellipse cx="100" cy="100" rx="92" ry="30" transform="rotate(40 100 100)"></ellipse>
+          </g>
+          <circle cx="186" cy="72" r="5" fill="var(--color-gold2)"></circle>
+          <circle cx="40" cy="160" r="4" fill="#fff"></circle>
+        </svg>
+        <span class="arr">
+          <Icon name="arrow" />
+        </span>
+        <div>
+          <p class="eyebrow">{t(ui.bigEyebrow)}</p>
+          <h3>{t(ui.bigTitle)}</h3>
+          <p>{t(ui.bigText)}</p>
+        </div>
+      </Link>
+      {UNIT_TILES.map((tile, i) => (
+        <Link class:list={["tile rv", tile.cls, `d${(i % 3) + 1}`]} href={tile.u}>
+          <span class="arr">
+            <Icon name="arrow" />
+          </span>
+          <div>
+            <h3>{t(tile.t)}</h3>
+            <p>{t(tile.d)}</p>
+            {tile.cls === "sdg" && (
+              <div class="sdg-row" aria-hidden="true">
+                {sdgColors.map((c) => (
+                  <i style={`background:${c}`} />
+                ))}
+              </div>
+            )}
+          </div>
+        </Link>
+      ))}
+    </div>
+    <ul class="list rv">
+      {UNITS.map((u) => (
+        <li>
+          <Link href={u.u}>
+            {t(u.t)}
+            <Icon name="chev" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

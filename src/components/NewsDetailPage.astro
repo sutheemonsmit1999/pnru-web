@@ -1,0 +1,150 @@
+---
+// หน้าอ่านข่าว: /news/12 (ไทย) และ /en/news/12 (อังกฤษ; ตัวข่าวยังเป็นภาษาไทย)
+// หน้า (pages/news/[slug].astro) เป็นคนหาข่าวและตอบ 404 / ส่งต่อไปเว็บเดิม แล้วส่งข่าวมาเป็น prop
+// news = null คือไม่พบข่าว: แสดงข้อความพร้อมลิงก์กลับหน้ารายการ
+// CSS: src/styles/pages/news-detail.css
+import Layout from "../layouts/Layout.astro";
+import PageHead from "./PageHead.astro";
+import NewsCard from "./NewsCard.astro";
+import Icon from "./Icon.astro";
+import { getRelated } from "../lib/news.js";
+import { textToHtml } from "../lib/text.js";
+import { getLang, useText, pathIn, formatDate } from "../i18n/index.js";
+import { UI } from "../i18n/ui.js";
+
+const lang = getLang(Astro);
+const t = useText(lang);
+const ui = UI.newsPage;
+const base = pathIn(lang, "/news");
+
+/** Props: news = ข่าวจาก getNews() หรือ null */
+const { news } = Astro.props;
+
+const related = news ? getRelated(news, 3) : [];
+const cat = news && (lang === "en" ? (UI.news.categories[news.category_slug] ?? news.category_name) : news.category_name);
+const catUrl = news && `${base}?category=${news.category_slug}`;
+const pageUrl = Astro.url.href;
+const share = {
+  facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}`,
+  line: `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(pageUrl)}`,
+};
+const iso = (d) => (d?.toISOString ? d.toISOString() : d);
+const title = news ? news.title : t(ui.notFound);
+---
+
+<Layout title={`${title} | ${t(UI.header.uni)}`} description={news?.excerpt ?? t(ui.lead)}>
+  {
+    news ? (
+      <>
+        <PageHead
+          crumbs={[
+            { label: t(ui.home), href: pathIn(lang, "/") },
+            { label: t(UI.news.eyebrow), href: base },
+            { label: cat, href: catUrl },
+          ]}
+          title={news.title}
+          titleLang="th"
+        >
+          <p class="nmeta">
+            <a class="chip-cat" href={catUrl}>
+              {cat}
+            </a>
+            <span>
+              {t(ui.published)} <time datetime={iso(news.published_at)}>{formatDate(news.published_at, lang, "long")}</time>
+            </span>
+          </p>
+        </PageHead>
+
+        <div class="ndetail">
+          <div class="wrap">
+            <article class="body">
+              {lang === "en" && <p class="note">{t(UI.news.thaiOnly)}</p>}
+              {news.cover && (
+                <figure class="cover">
+                  <img src={news.cover} alt="" width="1200" height="800" decoding="async" />
+                </figure>
+              )}
+              {news.excerpt && (
+                <p class="ex" lang="th">
+                  {news.excerpt}
+                </p>
+              )}
+              <div class="prose" lang="th" set:html={textToHtml(news.body)} />
+
+              <div class="share">
+                <span class="lbl">{t(ui.share)}</span>
+                <a class="sbtn" href={share.facebook} target="_blank" rel="noopener" aria-label="Facebook">
+                  <Icon name="facebook" />
+                </a>
+                <a class="sbtn" href={share.line} target="_blank" rel="noopener" aria-label="LINE">
+                  <Icon name="line" />
+                </a>
+                <button
+                  class="sbtn copy"
+                  type="button"
+                  data-url={pageUrl}
+                  data-copied={t(ui.copied)}
+                  aria-label={t(ui.copy)}
+                >
+                  <Icon name="link" class="i-link" />
+                  <Icon name="check" class="i-ok" />
+                  <span class="tip" aria-live="polite" />
+                </button>
+              </div>
+
+              <a class="back" href={base}>
+                <Icon name="arrow" class="flip" />
+                {t(ui.back)}
+              </a>
+            </article>
+
+            {related.length > 0 && (
+              <aside class="related" aria-labelledby="related-title">
+                <h2 id="related-title">{t(ui.related)}</h2>
+                <div class="rgrid">
+                  {related.map((n) => (
+                    <NewsCard news={n} heading="h3" />
+                  ))}
+                </div>
+                <a class="more" href={catUrl}>
+                  {t(UI.news.more)} {cat} <Icon name="chev" />
+                </a>
+              </aside>
+            )}
+          </div>
+        </div>
+      </>
+    ) : (
+      <>
+        <PageHead
+          crumbs={[{ label: t(ui.home), href: pathIn(lang, "/") }, { label: t(UI.news.eyebrow), href: base }]}
+          title={t(ui.notFound)}
+          lead={t(ui.notFoundText)}
+        >
+          <a class="btn btn-gold nf-btn" href={base}>
+            {t(ui.back)} <Icon name="arrow" />
+          </a>
+        </PageHead>
+      </>
+    )
+  }
+</Layout>
+
+<script>
+  // ปุ่มคัดลอกลิงก์: กดแล้วไอคอนเปลี่ยนเป็น ✓ และขึ้นคำว่า "คัดลอกแล้ว" 2 วินาที
+  document.querySelectorAll(".ndetail .copy").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.url);
+      } catch {
+        return; // เบราว์เซอร์ไม่อนุญาตให้คัดลอก: ไม่ต้องทำอะไร
+      }
+      btn.classList.add("done");
+      btn.querySelector(".tip").textContent = btn.dataset.copied;
+      setTimeout(() => {
+        btn.classList.remove("done");
+        btn.querySelector(".tip").textContent = "";
+      }, 2000);
+    });
+  });
+</script>

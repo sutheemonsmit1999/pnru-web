@@ -1,0 +1,149 @@
+---
+// ฉาก 2 · ข่าวสาร: ข้อมูลมาจากฐานข้อมูล SQLite ผ่าน src/lib/news.js (ถ้าต่อไม่ได้จะใช้ข่าวสำรอง)
+import Icon from "../Icon.astro";
+import Link from "../Link.astro";
+import { getHomeNews } from "../../lib/news.js";
+import { ALBUMS, LINKS, OLD_SITE } from "../../data/site.js";
+import { newsHref } from "../../lib/links.js";
+import { getLang, useText, pathIn, formatDate } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+
+const lang = getLang(Astro);
+const t = useText(lang);
+const ui = UI.news;
+
+// ข่าวล่าสุดของแต่ละหมวด 1 ข่าว (การ์ดใหญ่) + ข่าวถัดมาอีก 4 ข่าว
+const { categories, byCategory, source } = getHomeNews(4);
+/** ลิงก์ไปหน้าข่าว: ข่าวที่มีบนเว็บเดิม (url) เปิดที่นั่น ข่าวอื่นไปหน้าข่าวของเว็บใหม่ (ใช้ slug ถ้ามี ไม่มีก็ใช้ id) */
+const newsUrl = (n) => newsHref(n, (p) => pathIn(lang, p));
+/** หน้ารายการข่าวของเว็บใหม่ (/news) กรองตามหมวดได้ */
+const listUrl = (slug) => pathIn(lang, "/news") + (slug ? `?category=${slug}` : "");
+/** ชื่อหมวด: ภาษาไทยมาจากฐานข้อมูล ภาษาอังกฤษมาจาก src/i18n/ui.js */
+const catName = (c) => (lang === "en" ? (ui.categories[c.slug] ?? c.name) : c.name);
+const date = (d, style) => formatDate(d, lang, style);
+
+// แท็บ "ข่าวกิจกรรม" = อัลบั้มภาพ (ALBUMS ใน src/data/site.js) ไม่ได้มาจากฐานข้อมูล
+// วางต่อจากหมวด PNRU News (ก่อนหมวดงานบริหาร: จัดซื้อจัดจ้าง สรรหาบุคลากร)
+const ACTIVITY = "activity";
+const after = categories.findIndex((c) => c.slug === "pnru-news");
+const at = after === -1 ? categories.length : after + 1;
+const tabs = [...categories.slice(0, at), { slug: ACTIVITY }, ...categories.slice(at)];
+const tabName = (c) => (c.slug === ACTIVITY ? t(ui.activity) : catName(c));
+---
+
+<section class="news" id="news" data-source={source}>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <p class="eyebrow rv">{t(ui.kicker)}</p>
+        <h2 class="rv d1">{t(ui.title)}</h2>
+        {t(ui.thaiOnly) && <p class="note rv d1">{t(ui.thaiOnly)}</p>}
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label={t(ui.tabs)}>
+      {tabs.map((c, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`nt-${c.slug}`}
+          aria-controls={`np-${c.slug}`}
+          aria-selected={i === 0 ? "true" : "false"}
+        >
+          {tabName(c)}
+        </button>
+      ))}
+    </div>
+
+    <!-- แต่ละแท็บ: การ์ดใหญ่ = ข่าวล่าสุดของหมวดนั้น ด้านขวา = ข่าวถัดมา -->
+    {tabs.map((c, i) => {
+      if (c.slug === ACTIVITY) {
+        // แท็บข่าวกิจกรรม: แถวภาพอัลบั้ม เลื่อนซ้ายขวา กดแล้วไปอัลบั้มบนเว็บเดิม
+        return (
+          <div class="panel" id={`np-${c.slug}`} role="tabpanel" aria-labelledby={`nt-${c.slug}`} hidden={i !== 0}>
+            <div class="row" tabindex="0" aria-label={t(ui.row)}>
+              {ALBUMS.map((a) => (
+                <Link href={`${OLD_SITE}/album/${a.album}`}>
+                  <div class="ph">
+                    <img loading="lazy" src={`/img/${a.img}`} alt="" />
+                  </div>
+                  <div class="meta">{date(a.date)}</div>
+                  <p class="clamp-2">{t(a.t)}</p>
+                </Link>
+              ))}
+            </div>
+            <Link class="more" href={LINKS.albums}>
+              {t(ui.albums)} <Icon name="arrow" />
+            </Link>
+          </div>
+        );
+      }
+      const { latest, items } = byCategory[c.slug];
+      return (
+        <div class="panel" id={`np-${c.slug}`} role="tabpanel" aria-labelledby={`nt-${c.slug}`} hidden={i !== 0}>
+          {latest ? (
+            <div class="grid">
+              <Link class:list={["feat", { noimg: !latest.cover }]} href={newsUrl(latest)}>
+                <div class="ph" data-cat={c.slug}>
+                  {latest.cover ? (
+                    <img src={latest.cover} alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    <span class="ph-mark" aria-hidden="true">
+                      PNRU
+                    </span>
+                  )}
+                </div>
+                <div class="tx">
+                  <div class="meta">
+                    <b>{t(ui.latest)}</b>· {catName(c)} · {date(latest.published_at, "long")}
+                  </div>
+                  <h3 class="clamp-3" lang="th">
+                    {latest.title}
+                  </h3>
+                </div>
+              </Link>
+              <div class="list">
+                {items.map((n) => (
+                  <Link class="item" href={newsUrl(n)}>
+                    <div>
+                      <div class="meta">
+                        <b>{catName(c)}</b>· {date(n.published_at)}
+                      </div>
+                      <h4 class="clamp-2" lang="th">
+                        {n.title}
+                      </h4>
+                    </div>
+                    <Icon name="arrow" />
+                  </Link>
+                ))}
+                <Link class="more" href={listUrl(c.slug)}>
+                  {`${t(ui.more)} ${catName(c)}`} <Icon name="arrow" />
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <p class="empty">{t(ui.empty)}</p>
+          )}
+        </div>
+      );
+    })}
+  </div>
+</section>
+
+<script>
+  // กดแท็บหมวด: แสดงแผงของหมวดนั้น (ข่าวล่าสุดของหมวด + ข่าวถัดมา) ซ่อนแผงอื่น
+  const tabs = [...document.querySelectorAll("#news [role=tab]")];
+  const bar = document.querySelector("#news .tabs");
+  tabs.forEach((tab) =>
+    tab.addEventListener("click", () => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute("aria-selected", String(on));
+        document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      });
+      // มือถือ: แถบแท็บเลื่อนให้แท็บที่กดอยู่กลางจอ ไม่จมขอบ
+      const offset = tab.getBoundingClientRect().left - bar.getBoundingClientRect().left;
+      bar.scrollTo({ left: bar.scrollLeft + offset - (bar.clientWidth - tab.offsetWidth) / 2, behavior: "smooth" });
+    }),
+  );
+</script>

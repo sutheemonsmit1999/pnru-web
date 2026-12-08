@@ -1,0 +1,237 @@
+/* การ์ดข่าว (มาจาก components/NewsCard.astro)
+   ใช้ในหน้ารายการข่าว และ "ข่าวอื่นในหมวดนี้" */
+
+.ncard {
+  min-width: 0;
+}
+.ncard-link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  background: #fff;
+  transition:
+    transform 0.35s var(--ease),
+    box-shadow 0.35s var(--ease),
+    border-color 0.35s;
+}
+.ncard-link:hover {
+  transform: translateY(-4px);
+  border-color: transparent;
+  box-shadow: 0 24px 48px -24px color-mix(in srgb, var(--color-g950) 35%, transparent);
+}
+
+/* รูปปก 16:10; ไม่มีรูป = พื้นสีประจำหมวด */
+.ncard .ph {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--color-g800), var(--color-g600));
+}
+.ncard .ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease);
+}
+/* ข่าวที่มีรูป: ระหว่างรอรูปเป็นพื้นสีอ่อน แล้วรูปค่อยๆ จางเข้า (ไม่กระพริบเป็นสีเขียวเข้มก่อน)
+   ซ่อนรูปไว้ก่อนเฉพาะตอนเปิด JavaScript (สคริปต์ใน src/scripts/lang-restore.js เติมคลาส .ok ให้) */
+.ncard:not(.noimg) .ph {
+  background: var(--color-g50);
+}
+@media (scripting: enabled) {
+  .ncard .ph img[data-fade]:not(.ok) {
+    opacity: 0;
+  }
+}
+.ncard .ph img[data-fade] {
+  transition:
+    opacity 0.45s ease,
+    transform 0.6s var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ncard .ph img[data-fade] {
+    transition: none;
+  }
+}
+.ncard-link:hover .ph img {
+  transform: scale(1.04);
+}
+.ncard .ph-mark {
+  position: absolute;
+  right: 16px;
+  bottom: 6px;
+  font-family: var(--font-serif);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.12);
+}
+/* สีประจำหมวด (ตรงกับ slug ใน categories)
+   ใช้ร่วมกับการ์ดข่าวล่าสุดบนหน้าแรก (.news .feat ใน sections/news.css) */
+.ncard .ph[data-cat="admission"],
+.news .feat .ph[data-cat="admission"] {
+  background: linear-gradient(135deg, var(--color-gold-ink), var(--color-gold));
+}
+.ncard .ph[data-cat="announcement"],
+.news .feat .ph[data-cat="announcement"] {
+  background: linear-gradient(135deg, var(--color-fac-blue-900), var(--color-fac-blue-500));
+}
+.ncard .ph[data-cat="pnru-news"],
+.news .feat .ph[data-cat="pnru-news"] {
+  background: linear-gradient(135deg, var(--color-g950), var(--color-g650));
+}
+.ncard .ph[data-cat="procurement"],
+.news .feat .ph[data-cat="procurement"] {
+  background: linear-gradient(135deg, var(--color-ink2), var(--color-ink3));
+}
+.ncard .ph[data-cat="jobs"],
+.news .feat .ph[data-cat="jobs"] {
+  background: linear-gradient(135deg, var(--color-fac-red-900), var(--color-fac-red-600));
+}
+
+.ncard .tx {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px 22px;
+}
+.ncard .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 0.8125rem;
+  color: var(--color-ink3);
+}
+.ncard .meta b {
+  color: var(--color-gold-ink);
+  font-weight: 600;
+}
+.ncard .meta .feat {
+  padding: 1px 9px;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-on-gold);
+  background: var(--color-gold2);
+}
+.ncard h2,
+.ncard h3 {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--color-ink);
+}
+.ncard .ex {
+  font-size: 0.9375rem;
+  color: var(--color-ink2);
+}
+.ncard .old {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  font-size: 0.8125rem;
+  color: var(--color-g700);
+}
+.ncard .old svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* การ์ดใหญ่ (ข่าวล่าสุดบนหน้าแรกของรายการ): รูปซ้าย ข้อความขวา */
+.ncard.big .ncard-link {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+}
+.ncard.big .ph {
+  aspect-ratio: auto;
+  min-height: 320px;
+}
+.ncard.big .tx {
+  justify-content: center;
+  gap: 14px;
+  padding: 36px 40px;
+}
+.ncard.big h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.375rem, calc(2.2vw * var(--text-scale)), 1.875rem);
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+@media (max-width: 1023px) {
+  .ncard.big .ncard-link {
+    grid-template-columns: 1fr;
+  }
+  .ncard.big .ph {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  .ncard.big .tx {
+    padding: 24px 26px 26px;
+  }
+}
+@media (max-width: 767px) {
+  .ncard-link {
+    border-radius: 16px;
+  }
+  .ncard .tx {
+    padding: 16px 18px 18px;
+  }
+  .ncard h2,
+  .ncard h3 {
+    font-size: 1rem;
+  }
+  .ncard.big .tx {
+    padding: 18px 18px 20px;
+  }
+  .ncard.big h2 {
+    font-size: 1.3125rem;
+  }
+  /* ข่าวไม่มีรูป: เหลือแถบสีประจำหมวดบางๆ ไม่ต้องเลื่อนผ่านกล่องสีว่างๆ ทั้งจอ */
+  .ncard.noimg .ph {
+    aspect-ratio: auto;
+    height: 6px;
+  }
+  .ncard.noimg .ph-mark {
+    display: none;
+  }
+}
+/* จอสัมผัส: ไม่ต้องยกการ์ดตอนแตะ */
+@media (hover: none) {
+  .ncard-link:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: var(--color-line);
+  }
+  .ncard-link:hover .ph img {
+    transform: none;
+  }
+}
+/* มือถือแนวนอน (จอเตี้ยมาก): การ์ดใหญ่กลับเป็นรูปซ้าย ข้อความขวา ให้ทั้งใบพอดีหนึ่งจอ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ncard.big .ncard-link {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .ncard.big .ph {
+    aspect-ratio: auto;
+    min-height: 220px;
+  }
+  .ncard.big .tx {
+    justify-content: center;
+    gap: 10px;
+    padding: 18px 20px;
+  }
+  .ncard.big h2 {
+    font-size: 1.1875rem;
+  }
+  .ncard .ph {
+    aspect-ratio: 16 / 9;
+  }
+}

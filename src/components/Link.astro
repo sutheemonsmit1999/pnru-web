@@ -1,0 +1,11 @@
+---
+// ใช้แทน <a> ได้ทุกที่: ถ้าเป็นลิงก์ไปเว็บอื่นจะเปิดในแท็บใหม่ให้เอง
+// เช่น <Link href="https://course.pnru.ac.th/" class="btn">หลักสูตร</Link>
+import { isExternal, NEW_TAB } from "../lib/links.js";
+
+const { href, ...attrs } = Astro.props;
+---
+
+<a href={href} {...attrs} {...(isExternal(href) ? NEW_TAB : {})}>
+  <slot />
+</a>

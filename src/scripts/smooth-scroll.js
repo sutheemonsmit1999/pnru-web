@@ -1,0 +1,51 @@
+// เลื่อนหน้าแบบนุ่ม (smooth scroll) ด้วย Lenis: หมุนล้อเมาส์หรือลากทัชแพดแล้วหน้าค่อยๆ ไหลไปหยุด
+// - มือถือและแท็บเล็ต (นิ้วแตะจอ) ใช้การเลื่อนปกติของเครื่อง ซึ่งลื่นอยู่แล้ว
+// - ผู้ใช้ที่ตั้งค่าเครื่องให้ "ลดการเคลื่อนไหว" Lenis จะปิดตัวเอง (respectReducedMotion)
+// - ทำงานร่วมกับ GSAP ScrollTrigger (ฉากเรื่องเล่าและฉากคณะ) ให้ขยับตรงจังหวะเดียวกัน
+// - กล่องที่เลื่อนในตัวเอง (ช่องค้นหา เมนูมือถือ) ใส่ data-lenis-prevent ไว้ จะเลื่อนแบบปกติ
+import Lenis from "lenis";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// สร้างครั้งเดียวต่อหน้า: ถ้ามีสองตัว หน้าจะเลื่อนไกลเป็นสองเท่า
+if (!window.pnruLenis) init();
+
+function init() {
+  const lenis = new Lenis({
+    lerp: 0.1, // ยิ่งน้อยยิ่งไหลนาน (0.1 = นุ่มแต่ไม่หน่วง)
+    allowNestedScroll: true, // กล่องที่เลื่อนได้ในตัวเอง ให้เลื่อนกล่องนั้นก่อน ไม่ลากทั้งหน้า
+  });
+  window.pnruLenis = lenis;
+
+  // เปิด/ปิดเมนูมือถือ (src/components/Header.astro) ส่งสัญญาณมาให้หยุด/เลื่อนต่อ
+  addEventListener("pnru:scroll-stop", () => lenis.stop());
+  addEventListener("pnru:scroll-start", () => lenis.start());
+
+  // ให้ ScrollTrigger รู้ตำแหน่งใหม่ทุกครั้งที่ Lenis ขยับ และใช้นาฬิกาเดียวกับ GSAP
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((time) => lenis.raf(time * 1000));
+  gsap.ticker.lagSmoothing(0);
+
+  // ลิงก์ #ฉาก ในหน้าเดียวกัน (เมนู ปุ่ม "รู้จักเรา" ฯลฯ): ไหลไปแบบนุ่มแทนการกระโดด
+  // (ตัวเลือก anchors ของ Lenis ปล่อยให้เบราว์เซอร์กระโดดไปก่อน จึงเขียนเอง)
+  // ฟังที่ document = ทำหลังสคริปต์อื่นของลิงก์นั้น (เช่น ปิดเมนูมือถือก่อน แล้วค่อยเลื่อน)
+  document.addEventListener("click", (e) => {
+    if (reduce || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (!(e.target instanceof Element)) return;
+    const link = e.target.closest("a[href]");
+    if (!link || link.target === "_blank") return;
+    const url = new URL(link.href);
+    if (!url.hash || url.origin !== location.origin || url.pathname !== location.pathname) return;
+    const target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+    if (!target) return;
+    e.preventDefault();
+    lenis.start(); // เผื่อยังหยุดอยู่ (เช่น เพิ่งปิดเมนู)
+    lenis.scrollTo(target, { duration: 1.2 });
+    // ใส่ #ฉาก ในแถบที่อยู่ให้เหมือนเดิม (กดย้อนกลับ/คัดลอกลิงก์ได้) โดยไม่ให้เบราว์เซอร์กระโดด
+    if (location.hash !== url.hash) history.pushState(null, "", url.hash);
+  });
+}

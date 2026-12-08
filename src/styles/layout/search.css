@@ -1,0 +1,161 @@
+/* กล่องค้นหา (กด /)
+   (มาจาก components/SearchPalette.astro) */
+
+/* เปิดกล่องค้นหาอยู่: หน้าเว็บข้างหลังเลื่อนไม่ได้
+   scrollbar-gutter เว้นที่ของแถบเลื่อนไว้ หน้าเว็บจึงไม่กระตุกไปด้านข้างตอนแถบเลื่อนหาย
+   พื้นสีเขียวเข้มเติมช่องว่างตรงแถบเลื่อนให้กลืนกับพื้นหลังมัวๆ */
+html.sov-open {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  background: var(--color-g900);
+}
+
+.sov {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  background: color-mix(in srgb, var(--color-g950) 55%, transparent);
+  backdrop-filter: blur(8px);
+}
+.sov[hidden] {
+  display: none;
+}
+.sov .box {
+  width: min(680px, 92vw);
+  overflow: hidden;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.6);
+}
+.sov .in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--color-line);
+}
+.sov input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 1.125rem;
+  background: none;
+}
+.sov kbd {
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--color-ink3);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.sov .res {
+  max-height: 52vh;
+  overflow: auto;
+  overscroll-behavior: contain; /* เลื่อนสุดรายการแล้วไม่ไหลไปเลื่อนหน้าข้างหลัง */
+  padding: 10px;
+}
+.sov .grp {
+  padding: 12px 14px 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--color-ink3);
+}
+.sov .res a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.9375rem;
+}
+/* รายการที่เลือกอยู่ (เมาส์ชี้ หรือกดลูกศร) */
+.sov .res a.on,
+.sov .res a:focus-visible {
+  background: var(--color-g50);
+}
+.sov .res .t {
+  display: flex;
+  flex-direction: column;
+}
+.sov .res small {
+  font-size: 0.7812rem;
+  color: var(--color-ink3);
+}
+.sov .res .go {
+  color: var(--color-ink3);
+  transition: transform 0.15s;
+}
+.sov .res a.on .go {
+  color: var(--color-g700);
+  transform: translateX(3px);
+}
+/* ส่วนที่ตรงกับคำค้น */
+.sov mark {
+  background: color-mix(in srgb, var(--color-gold) 32%, transparent);
+  color: inherit;
+  border-radius: 4px;
+  padding: 0 1px;
+}
+.sov .empty {
+  padding: 16px 14px 4px;
+  color: var(--color-ink3);
+}
+.sov .note {
+  padding: 8px 14px 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink3);
+}
+/* คำแนะนำตอนค้นไม่เจอ */
+.sov .sug {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 14px 14px;
+}
+.sov .sug button {
+  padding: 6px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 99px;
+  font: inherit;
+  font-size: 0.875rem;
+  background: #fff;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.sov .sug button:hover {
+  background: var(--color-g50);
+  border-color: var(--color-g600);
+}
+/* แถบบอกปุ่มลัดด้านล่าง (ซ่อนบนมือถือ เพราะไม่มีคีย์บอร์ด) */
+.sov .keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 22px;
+  border-top: 1px solid var(--color-line);
+  font-size: 0.75rem;
+  color: var(--color-ink3);
+}
+.sov .keys kbd + kbd {
+  margin-left: -2px;
+}
+.sov .keys kbd:nth-of-type(3) {
+  margin-left: 10px;
+}
+/* จอสัมผัส (มือถือ แท็บเล็ต) ไม่มีคีย์บอร์ด: ซ่อนป้ายปุ่มลัด Esc และ ↑ ↓ Enter */
+@media (hover: none) {
+  .sov .keys,
+  .sov .in kbd {
+    display: none;
+  }
+}

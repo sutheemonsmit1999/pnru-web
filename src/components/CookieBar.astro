@@ -1,0 +1,38 @@
+---
+// แถบคุกกี้ PDPA: จำคำตอบไว้ใน localStorage
+import Link from "./Link.astro";
+import { getLang, useText } from "../i18n/index.js";
+import { UI } from "../i18n/ui.js";
+import { LINKS } from "../data/site.js";
+
+const t = useText(getLang(Astro));
+const ui = UI.cookie;
+---
+
+<div class="cookie" id="cookie" role="dialog" aria-label={t(ui.label)} hidden>
+  <p>
+    {t(ui.text)} <Link href={LINKS.privacy}>{t(ui.policy)}</Link>
+  </p>
+  <button class="btn btn-line" type="button" data-consent="necessary">
+    {t(ui.necessary)}
+  </button>
+  <button class="btn btn-gold" type="button" data-consent="all">
+    {t(ui.all)}
+  </button>
+</div>
+
+<script>
+  const KEY = "pnru-consent";
+  const bar = document.getElementById("cookie");
+  if (!localStorage.getItem(KEY)) {
+    bar.hidden = false;
+    setTimeout(() => bar.classList.add("show"), 1200);
+  }
+  bar.querySelectorAll("[data-consent]").forEach((b) =>
+    b.addEventListener("click", () => {
+      localStorage.setItem(KEY, b.dataset.consent);
+      bar.classList.remove("show");
+      setTimeout(() => (bar.hidden = true), 700);
+    }),
+  );
+</script>

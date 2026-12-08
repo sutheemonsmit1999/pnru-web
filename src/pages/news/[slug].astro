@@ -1,0 +1,19 @@
+---
+// หน้าอ่านข่าวภาษาไทย (/news/12 หรือ /news/ชื่อ-slug): เนื้อหาอยู่ที่ components/NewsDetailPage.astro
+import NewsDetailPage from "../../components/NewsDetailPage.astro";
+import { getNews } from "../../lib/news.js";
+
+export const prerender = false;
+
+const news = getNews(Astro.params.slug);
+if (news?.url) {
+  // ข่าวสำรอง (ตอนยังไม่มีฐานข้อมูล) มีอยู่บนเว็บเดิมเท่านั้น: ส่งต่อไปอ่านที่นั่น
+  Astro.response.status = 302;
+  Astro.response.headers.set("Location", news.url);
+} else if (!news) {
+  // ไม่พบข่าว: บอกเบราว์เซอร์และ Google ว่าไม่มีหน้านี้ (404) แต่ยังแสดงหน้าที่มีลิงก์กลับ
+  Astro.response.status = 404;
+}
+---
+
+<NewsDetailPage news={news?.url ? null : news} />

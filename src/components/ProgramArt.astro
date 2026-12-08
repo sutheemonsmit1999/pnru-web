@@ -1,0 +1,96 @@
+---
+// ภาพประจำสาขา (SVG เส้น + สีทองหนึ่งจุด) ใช้บนการ์ดสาขาในฉากคณะ
+// เส้นใช้ currentColor · .f = พื้นสีทอง · .s = พื้นจาง · .w = พื้นขาว (ดู styles/components/program-art.css)
+/**
+ * Props ที่รับได้
+ * - name: ชื่อภาพ ตรงกับ art ใน data/programs.js
+ */
+const { name } = Astro.props;
+
+const star = (cx, cy, r) => {
+  const pts = Array.from({ length: 10 }, (_, i) => {
+    const a = (Math.PI / 5) * i - Math.PI / 2;
+    const rr = i % 2 ? r * 0.45 : r;
+    return `${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`;
+  });
+  return `<polygon class="f" points="${pts.join(" ")}"/>`;
+};
+const gear = (cx, cy, r, n, cls = "") => {
+  const teeth = Array.from({ length: n }, (_, i) => {
+    const a = (360 / n) * i;
+    return `<rect ${cls} x="${cx - 4}" y="${cy - r - 7}" width="8" height="10" rx="2" transform="rotate(${a} ${cx} ${cy})"/>`;
+  }).join("");
+  return `${teeth}<circle ${cls} cx="${cx}" cy="${cy}" r="${r}"/>`;
+};
+
+const art = {
+  // วิทยาลัยการฝึกหัดครู
+  primary: `<rect class="s" x="16" y="54" width="32" height="30" rx="5"/><rect x="16" y="54" width="32" height="30" rx="5"/><rect x="52" y="54" width="32" height="30" rx="5"/><rect class="f" x="34" y="18" width="32" height="32" rx="5"/><path d="M25 77l7-16 7 16M28 71h8M62 61v16h7a4 4 0 0 0 0-8h-7m7 0a4 4 0 0 0 0-8h-7M56 30a7 7 0 1 0 0 8"/>`,
+  early: `<ellipse class="f" cx="40" cy="38" rx="18" ry="21"/><path d="M40 59l-4 5h8zM40 64c6 8-8 14 0 24"/>${star(72, 62, 13)}<circle class="w" cx="33" cy="30" r="4"/><circle cx="78" cy="22" r="4"/>`,
+  mathEd: `<rect class="s" x="14" y="14" width="72" height="72" rx="12"/><rect class="f" x="52" y="52" width="32" height="32" rx="9"/><path d="M33 22v22M22 33h22M56 33h22M60 60l16 16M76 60 60 76M22 62h22M22 72h22"/>`,
+  counsel: `<path class="s" d="M14 24a8 8 0 0 1 8-8h36a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H32l-12 10v-10a8 8 0 0 1-6-8z"/><path d="M14 24a8 8 0 0 1 8-8h36a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H32l-12 10v-10a8 8 0 0 1-6-8z"/><path class="f" d="M64 86 50 73a9 9 0 0 1 14-11 9 9 0 0 1 14 11z" transform="translate(4 -2)"/><path d="M28 30h24M28 39h14"/>`,
+  musicEd: `<path d="M38 72V26l42-10v46"/><path d="M38 38l42-10"/><ellipse class="f" cx="29" cy="72" rx="11" ry="9"/><ellipse class="w" cx="71" cy="62" rx="11" ry="9"/>`,
+  sciTeach: `<path class="s" d="M30 16h24v22l18 34a6 6 0 0 1-5 9H17a6 6 0 0 1-5-9l18-34z"/><path d="M30 16h24M34 16v22L16 72a6 6 0 0 0 5 9h42a6 6 0 0 0 5-9L50 38V16"/><path class="f" d="M22 62h40l6 12a4 4 0 0 1-4 5H20a4 4 0 0 1-4-5z"/>${gear(76, 30, 9, 8, 'class="w"')}`,
+  danceEd: `<path class="f" d="M50 12c4 6 4 10 0 14-4-4-4-8 0-14zM34 30h32l-4 10H38z"/><path d="M38 40h24l4 14H34zM34 54l-10 30M66 54l10 30M42 54v30M58 54v30"/><path d="M26 34c-8 4-12 10-12 18M74 34c8 4 12 10 12 18"/>`,
+  social: `<circle class="s" cx="46" cy="50" r="32"/><circle cx="46" cy="50" r="32"/><path d="M14 50h64M46 18c-12 16-12 48 0 64M46 18c12 16 12 48 0 64"/><path class="f" d="M76 14a12 12 0 0 1 12 12c0 10-12 22-12 22S64 36 64 26a12 12 0 0 1 12-12z"/><circle class="w" cx="76" cy="26" r="4"/>`,
+  englishEd: `<path class="s" d="M12 22a8 8 0 0 1 8-8h50a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8H38l-16 14V60h-2a8 8 0 0 1-8-8z"/><path d="M12 22a8 8 0 0 1 8-8h50a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8H38l-16 14V60h-2a8 8 0 0 1-8-8z"/><path d="M26 48l8-22 8 22M29 41h10M58 34a6 6 0 1 0 0 12h4V34"/><circle class="f" cx="78" cy="78" r="12"/>`,
+  thaiEd: `<rect class="s" x="16" y="14" width="56" height="70" rx="6"/><rect x="16" y="14" width="56" height="70" rx="6"/><path d="M30 64V40a12 12 0 0 1 24 0v24M30 44c0-4 4-6 6-4"/><path class="f" d="M86 18 66 66l-6 4 1-7 20-48z"/>`,
+  genSci: `<path d="M44 16h12M48 16v14l-4 28M52 30l-4 28M30 84h40M50 84V70M38 70h24"/><circle class="f" cx="46" cy="62" r="8"/><path d="M60 40a20 20 0 0 1 4 32"/><circle class="w" cx="74" cy="26" r="5"/><circle cx="24" cy="36" r="4"/>`,
+  pe: `<circle class="f" cx="38" cy="58" r="26"/><path d="M38 32v52M12 58h52M20 40c10 10 26 10 36 0M20 76c10-10 26-10 36 0"/><path d="M72 18v20l10 6M66 30l12 4"/><circle cx="76" cy="16" r="5"/>`,
+  digitalEd: `<rect class="s" x="14" y="30" width="60" height="40" rx="5"/><rect x="14" y="30" width="60" height="40" rx="5"/><path d="M8 78h72M36 44l-8 6 8 6M52 44l8 6-8 6"/><path class="f" d="M70 12l20 8-20 8-20-8z"/><path d="M58 24v8c0 3 6 5 12 5s12-2 12-5v-8"/>`,
+
+  // คณะวิทยาการจัดการ
+  mgmt: `<rect class="f" x="38" y="12" width="24" height="18" rx="4"/><rect x="12" y="62" width="22" height="18" rx="4"/><rect class="s" x="39" y="62" width="22" height="18" rx="4"/><rect x="39" y="62" width="22" height="18" rx="4"/><rect x="66" y="62" width="22" height="18" rx="4"/><path d="M50 30v16M23 62V46h54v16M50 46v16"/>`,
+  marketing: `<path class="s" d="M18 40h14l36-20v60L32 60H18z"/><path d="M18 40h14l36-20v60L32 60H18zM32 40v20M26 60l6 22h8l-4-22"/><path class="f" d="M76 34l10-6v4l-10 6zM76 50h12v4H76zM76 66l10 6v-4l-10-6z"/>`,
+  hr: `<circle class="f" cx="50" cy="30" r="11"/><path d="M30 64a20 20 0 0 1 40 0"/><circle cx="20" cy="44" r="7"/><circle cx="80" cy="44" r="7"/><path d="M8 70a12 12 0 0 1 24 0M68 70a12 12 0 0 1 24 0"/><path class="s" d="M20 78h60v8H20z"/><path d="M20 78h60"/>`,
+  trade: `<path d="M10 18h12l10 44h44l8-30H28"/><path class="s" d="M28 32h56l-8 30H32z"/><circle class="f" cx="38" cy="76" r="7"/><circle class="f" cx="70" cy="76" r="7"/><path d="M46 42h22M48 52h16"/>`,
+  hotel: `<path class="s" d="M18 66a32 32 0 0 1 64 0z"/><path d="M18 66a32 32 0 0 1 64 0zM10 74h80M50 34v-6M44 28h12"/><circle class="f" cx="50" cy="24" r="5"/><path d="M34 54a18 18 0 0 1 10-12"/>`,
+  account: `<rect class="s" x="22" y="12" width="56" height="76" rx="8"/><rect x="22" y="12" width="56" height="76" rx="8"/><rect class="f" x="30" y="20" width="40" height="16" rx="3"/><path d="M34 48h4M48 48h4M62 48h4M34 60h4M48 60h4M62 60h4M34 72h4M48 72h4M62 72h4"/>`,
+  tourism: `<circle class="s" cx="42" cy="56" r="30"/><circle cx="42" cy="56" r="30"/><path d="M12 56h60M42 26c-10 14-10 46 0 60M42 26c10 14 10 46 0 60"/><path class="f" d="M58 30l26-16a4 4 0 0 1 5 6L74 44l2 18-5 3-7-15-10 8 1 7-4 2-4-10-10-4 2-4 7 1 8-10-15-7 3-5z"/>`,
+  econ: `<path d="M12 84h76M12 84V16"/><path d="M20 70l16-16 12 10 24-28"/><path d="M62 34h12v12"/><circle class="f" cx="72" cy="66" r="14"/><path d="M72 58v16M68 62h6a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h6"/>`,
+  commArts: `<rect class="s" x="12" y="30" width="56" height="42" rx="6"/><rect x="12" y="30" width="56" height="42" rx="6"/><path d="M68 44l20-12v36L68 56"/><circle class="f" cx="36" cy="51" r="11"/><circle class="w" cx="36" cy="51" r="4"/><path d="M20 30v-8h14v8"/>`,
+
+  // คณะเทคโนโลยีอุตสาหกรรม
+  indTech: `${gear(40, 44, 18, 9, 'class="s"')}<circle cx="40" cy="44" r="18"/><circle cx="40" cy="44" r="7"/><path class="f" d="M58 62l20 20a5 5 0 0 1-7 7L51 69a14 14 0 0 1-15-19l9 9 7-2 2-7-9-9a14 14 0 0 1 19 15z" transform="translate(4 -4)"/>`,
+  factory: `<path class="s" d="M10 84V48l20 12V48l20 12V48l20 12V20h12v64z"/><path d="M10 84V48l20 12V48l20 12V48l20 12V20h12v64zM6 84h88"/><rect class="f" x="20" y="68" width="10" height="8" rx="1"/><rect class="f" x="40" y="68" width="10" height="8" rx="1"/><path d="M76 14c0-6 8-6 8-12"/>`,
+  chip: `<rect class="s" x="26" y="26" width="48" height="48" rx="6"/><rect x="26" y="26" width="48" height="48" rx="6"/><rect class="f" x="38" y="38" width="24" height="24" rx="3"/><path d="M38 26V14M50 26V14M62 26V14M38 74v12M50 74v12M62 74v12M26 38H14M26 50H14M26 62H14M74 38h12M74 50h12M74 62h12"/>`,
+  civil: `<path d="M6 70h88M14 70V40M86 70V40M6 40h88"/><path class="s" d="M14 40c12 20 24 26 36 26s24-6 36-26z"/><path d="M14 40c12 20 24 26 36 26s24-6 36-26M30 40v14M50 40v26M70 40v14"/><path class="f" d="M6 78h88v6H6z"/>`,
+  cloud: `<path class="s" d="M28 54a16 16 0 0 1 4-31 20 20 0 0 1 37 4 14 14 0 0 1 3 27z"/><path d="M28 54a16 16 0 0 1 4-31 20 20 0 0 1 37 4 14 14 0 0 1 3 27z"/><ellipse class="f" cx="50" cy="66" rx="18" ry="6"/><path d="M32 66v14c0 3 8 6 18 6s18-3 18-6V66M32 73c0 3 8 6 18 6s18-3 18-6M50 54v6"/>`,
+  product: `<path class="s" d="M50 14 82 32v36L50 86 18 68V32z"/><path d="M50 14 82 32v36L50 86 18 68V32zM18 32l32 18 32-18M50 50v36"/><path class="f" d="M50 14 82 32 50 50 18 32z"/><circle cx="84" cy="14" r="4"/>`,
+  building: `<rect class="s" x="22" y="14" width="40" height="72" rx="3"/><rect x="22" y="14" width="40" height="72" rx="3"/><path d="M32 26h6M46 26h6M32 40h6M46 40h6M32 54h6M46 54h6M36 86V70h12v16M12 86h76"/><circle class="f" cx="74" cy="56" r="9"/><path d="M74 65v18M74 74h6M74 80h4"/>`,
+  logistics: `<rect class="s" x="8" y="30" width="52" height="38" rx="3"/><rect x="8" y="30" width="52" height="38" rx="3"/><path d="M60 42h16l12 14v12H60z"/><circle class="f" cx="26" cy="72" r="8"/><circle class="f" cx="74" cy="72" r="8"/><path d="M22 30v14l6-4 6 4V30"/>`,
+  robot: `<path d="M18 86h30M33 86V70"/><circle class="f" cx="33" cy="64" r="8"/><path d="M33 64l20-26"/><circle cx="55" cy="36" r="6"/><path d="M58 32l18-10M76 22l8 6M76 22l4-10"/><rect class="s" x="12" y="76" width="42" height="10" rx="3"/>`,
+  arch: `<path class="s" d="M14 46 50 18l36 28v38H14z"/><path d="M14 46 50 18l36 28M20 42v42h60V42M42 84V62h16v22"/><path class="f" d="M50 18l36 28h-8L50 26z"/><path d="M8 90h84M30 54h6M64 54h6"/>`,
+
+  // คณะมนุษยศาสตร์และสังคมศาสตร์
+  design: `<path d="M16 80C30 30 70 70 84 20"/><rect class="w" x="10" y="74" width="12" height="12" rx="2"/><rect class="w" x="78" y="14" width="12" height="12" rx="2"/><path d="M16 80 40 40M84 20 60 60"/><circle class="f" cx="40" cy="40" r="7"/><circle class="f" cx="60" cy="60" r="7"/>`,
+  violin: `<path class="s" d="M50 40c-10 0-16 6-14 14-8 4-10 16-2 24 6 6 26 6 32 0 8-8 6-20-2-24 2-8-4-14-14-14z"/><path d="M50 40c-10 0-16 6-14 14-8 4-10 16-2 24 6 6 26 6 32 0 8-8 6-20-2-24 2-8-4-14-14-14zM50 10v66M44 58c2-2 4-2 6 0M56 58c-2-2-4-2-6 0"/><path class="f" d="M44 6h12v10H44z"/><path d="M76 12 30 88"/>`,
+  polsci: `<rect class="s" x="20" y="44" width="60" height="40" rx="4"/><rect x="20" y="44" width="60" height="40" rx="4"/><path d="M36 44h28M44 60h12"/><path class="f" d="M38 14h24v34H38z" transform="rotate(10 50 30)"/><path d="M44 26l5 5 9-9" transform="rotate(10 50 30)"/>`,
+  community: `<path class="s" d="M10 50 28 34l18 16v32H10z"/><path d="M10 50 28 34l18 16v32H10zM24 82V68h8v14"/><path class="f" d="M50 46 70 28l20 18v36H50z"/><path d="M50 46 70 28l20 18M64 82V66h12v16M4 82h92"/>`,
+  english: `<path class="f" d="M14 40c0-12 8-20 18-22v8c-6 2-8 6-8 12h8v18H14zM46 40c0-12 8-20 18-22v8c-6 2-8 6-8 12h8v18H46z"/><path d="M14 74h72M14 84h48"/><circle cx="82" cy="30" r="6"/>`,
+  theatre: `<path class="f" d="M14 18h36v24a18 18 0 0 1-36 0z"/><path d="M22 32h6M36 32h6M24 46c4 4 12 4 16 0"/><path class="s" d="M50 38h36v24a18 18 0 0 1-36 0z"/><path d="M50 38h36v24a18 18 0 0 1-36 0zM58 52h6M72 52h6M60 70c4-4 12-4 16 0"/>`,
+  chinese: `<path d="M50 8v8"/><path class="f" d="M30 22h40a6 6 0 0 1 6 6c6 10 6 30 0 40a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6c-6-10-6-30 0-40a6 6 0 0 1 6-6z"/><path d="M30 22h40M30 74h40M38 74v10M62 74v10M50 74v14"/><path class="w" d="M40 36h20v14H40zM48 30h4v30h-4z"/>`,
+  library: `<path d="M8 84h84"/><rect class="s" x="14" y="24" width="14" height="60" rx="2"/><rect x="14" y="24" width="14" height="60" rx="2"/><rect class="f" x="30" y="16" width="14" height="68" rx="2"/><rect x="46" y="30" width="14" height="54" rx="2"/><path d="M62 34l12-4 14 52-12 4z"/><path d="M18 36h6M50 42h6"/>`,
+  thai: `<path class="s" d="M50 22c-14-8-30-6-38-2v62c8-4 24-6 38 2 14-8 30-10 38-2V20c-8-4-24-6-38 2z"/><path d="M50 22c-14-8-30-6-38-2v62c8-4 24-6 38 2 14-8 30-10 38-2V20c-8-4-24-6-38 2zM50 22v62"/><path d="M22 66V48a8 8 0 0 1 16 0v18M22 51c0-3 3-4 4-3"/><path class="f" d="M62 40h18v6H62zM62 54h18v6H62z"/>`,
+  bizEnglish: `<circle class="s" cx="36" cy="58" r="26"/><circle cx="36" cy="58" r="26"/><path d="M10 58h52M36 32c-9 12-9 40 0 52M36 32c9 12 9 40 0 52"/><path class="f" d="M54 12h32a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H70l-10 8v-8h-6a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z"/><path class="w" d="M62 24h16v4H62z"/>`,
+  geo: `<path class="s" d="M10 26 36 16l28 10 26-10v58L64 84 36 74 10 84z"/><path d="M10 26 36 16l28 10 26-10v58L64 84 36 74 10 84zM36 16v58M64 26v58"/><path class="f" d="M50 30a12 12 0 0 1 12 12c0 10-12 22-12 22S38 52 38 42a12 12 0 0 1 12-12z"/><circle class="w" cx="50" cy="42" r="4"/>`,
+  pubadmin: `<path class="f" d="M50 10 88 30H12z"/><path d="M12 30h76M20 36v38M36 36v38M64 36v38M80 36v38M12 74h76M8 84h84"/><path class="s" d="M44 50h12v24H44z"/>`,
+  law: `<path d="M50 14v70M30 84h40M20 26h60M50 14l-4 4"/><path class="f" d="M8 56h24a12 12 0 0 1-24 0z"/><path d="M20 26 8 56M20 26l12 30"/><path class="s" d="M68 56h24a12 12 0 0 1-24 0z"/><path d="M80 26 68 56M80 26l12 30M68 56h24a12 12 0 0 1-24 0z"/><circle class="w" cx="50" cy="14" r="5"/>`,
+  lotus: `<path class="f" d="M50 20c10 12 12 28 0 46-12-18-10-34 0-46z"/><path class="s" d="M50 66C38 58 24 54 12 58c6 14 22 16 38 8zM50 66c12-8 26-12 38-8-6 14-22 16-38 8z"/><path d="M50 66C38 58 24 54 12 58c6 14 22 16 38 8zM50 66c12-8 26-12 38-8-6 14-22 16-38 8zM50 66c-8-10-18-18-30-20 0 10 10 18 30 20zM50 66c8-10 18-18 30-20 0 10-10 18-30 20zM22 82h56"/>`,
+
+  // คณะวิทยาศาสตร์และเทคโนโลยี
+  env: `<path class="f" d="M24 76C14 46 40 18 78 16c2 38-24 64-54 60z"/><path d="M24 76c14-18 28-32 46-50M40 58l-2-16M52 46l14 2"/><path class="s" d="M80 54c6 8 8 14 8 18a8 8 0 0 1-16 0c0-4 2-10 8-18z"/><path d="M80 54c6 8 8 14 8 18a8 8 0 0 1-16 0c0-4 2-10 8-18z"/>`,
+  math: `<path class="f" d="M14 22h40v8H14z"/><path d="M24 30v32M44 30v26c0 6 4 8 8 6"/><path d="M60 50h28M74 36v28M60 78h28"/><circle class="w" cx="74" cy="70" r="0"/><path d="M16 74l14 12M30 74 16 86"/>`,
+  animation: `<rect class="s" x="12" y="22" width="76" height="56" rx="8"/><rect x="12" y="22" width="76" height="56" rx="8"/><path d="M12 34h76M12 66h76M24 22v12M40 22v12M56 22v12M72 22v12M24 66v12M40 66v12M56 66v12M72 66v12"/><path class="f" d="M44 42v16l14-8z"/>`,
+  agri: `<circle class="f" cx="74" cy="24" r="12"/><path d="M50 86V46"/><path class="s" d="M50 58c-4-14-16-20-30-18 2 14 14 22 30 18zM50 48c4-14 16-20 28-18-2 14-12 20-28 18z"/><path d="M50 58c-4-14-16-20-30-18 2 14 14 22 30 18zM50 48c4-14 16-20 28-18-2 14-12 20-28 18zM14 86h72M24 86c4-6 8-6 12 0M64 86c4-6 8-6 12 0"/>`,
+  bio: `<path d="M24 12c0 20 32 20 32 38s-32 18-32 38M56 12c0 20-32 20-32 38s32 18 32 38M30 24h20M28 38h24M28 62h24M30 76h20"/><path class="s" d="M66 42h16v40a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4z"/><path d="M66 42h16v40a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4zM70 34h8v8h-8z"/><path class="f" d="M66 62h16v20a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4z"/>`,
+  cs: `<path d="M32 26 10 50l22 24M68 26l22 24-22 24"/><path class="f" d="M56 14h8L44 86h-8z"/>`,
+  it: `<circle class="f" cx="50" cy="50" r="10"/><circle cx="18" cy="24" r="7"/><circle cx="82" cy="24" r="7"/><circle cx="18" cy="76" r="7"/><circle cx="82" cy="76" r="7"/><circle class="w" cx="50" cy="14" r="5"/><path d="M24 29l18 14M76 29 58 43M24 71l18-14M76 71 58 57M50 19v21"/>`,
+  cosmetic: `<rect class="s" x="16" y="44" width="28" height="42" rx="6"/><rect x="16" y="44" width="28" height="42" rx="6"/><path d="M22 44V34h16v10M30 34V18"/><path class="f" d="M24 18h12a2 2 0 0 0 2-2V12a2 2 0 0 0-2-2H24a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2z"/><path class="f" d="M58 52h20v34H58z"/><path d="M60 52V34l16-10v28M58 86h20"/><circle cx="30" cy="66" r="6"/>`,
+  food: `<path class="s" d="M24 14h20v20l12 30a6 6 0 0 1-6 8H18a6 6 0 0 1-6-8l12-30z"/><path d="M24 14h20M28 14v20L16 64a6 6 0 0 0 6 8h24a6 6 0 0 0 6-8L40 34V14"/><path class="f" d="M18 54h32l4 10a4 4 0 0 1-4 6H18a4 4 0 0 1-4-6z"/><path d="M76 88V24M76 34c-6-2-10-8-10-14 6 2 10 8 10 14zM76 34c6-2 10-8 10-14-6 2-10 8-10 14zM76 52c-6-2-10-8-10-14 6 2 10 8 10 14zM76 52c6-2 10-8 10-14-6 2-10 8-10 14z"/>`,
+  thaimed: `<path class="s" d="M14 50h60a30 30 0 0 1-60 0z"/><path d="M14 50h60a30 30 0 0 1-60 0zM10 50h68M30 84h28"/><path class="f" d="M54 46 82 12a5 5 0 0 1 7 7L60 50z"/><path d="M26 30c-6-10 0-20 10-20 2 10-2 18-10 20zM26 30c2-6 6-12 10-20"/>`,
+  culinary: `<path class="f" d="M28 50a14 14 0 0 1 4-27 18 18 0 0 1 36 0 14 14 0 0 1 4 27v8H28z"/><path d="M28 58h44v14a4 4 0 0 1-4 4H32a4 4 0 0 1-4-4zM40 58v18M60 58v18"/><path d="M84 40v48M80 40v12a4 4 0 0 0 8 0V40M14 40c-4 0-6 8-6 14s2 8 6 8v26"/>`,
+};
+---
+
+<svg class="part" viewBox="0 0 100 100" aria-hidden="true" set:html={art[name] ?? art.primary} />

@@ -1,0 +1,139 @@
+---
+// หน้ารายการข่าว: /news (ไทย) และ /en/news (อังกฤษ)
+// กรองหมวด ?category=pr  ค้นหา ?q=คำ  เลขหน้า ?page=2  (ใช้ร่วมกันได้ เช่น /news?category=pr&q=กีฬา)
+// CSS: src/styles/pages/news-list.css
+import Layout from "../layouts/Layout.astro";
+import PageHead from "./PageHead.astro";
+import NewsCard from "./NewsCard.astro";
+import Pager from "./Pager.astro";
+import Icon from "./Icon.astro";
+import { listNews, getCategories } from "../lib/news.js";
+import { getLang, useText, pathIn } from "../i18n/index.js";
+import { UI } from "../i18n/ui.js";
+
+const lang = getLang(Astro);
+const t = useText(lang);
+const ui = UI.newsPage;
+
+const categories = getCategories();
+const params = Astro.url.searchParams;
+// หมวดที่ไม่มีอยู่จริงถือว่าไม่ได้เลือก
+const category = categories.some((c) => c.slug === params.get("category")) ? params.get("category") : "";
+const q = (params.get("q") ?? "").trim().slice(0, 100);
+// ไม่ได้ค้นหา: หน้า 1 มีการ์ดใหญ่ 1 ใบ + การ์ดปกติ 12 ใบ (เต็มแถวทั้ง 3 และ 2 คอลัมน์)
+const lead = q ? 0 : 1;
+const { items, total, page, pages } = listNews({ category, q, page: params.get("page"), perPage: 12, lead });
+
+const base = pathIn(lang, "/news");
+/** ลิงก์หน้ารายการ โดยเก็บตัวกรองที่เลือกไว้ (ไม่ใส่ค่าที่ว่าง จะได้ลิงก์สั้น) */
+function listUrl(next = {}) {
+  const v = { category, q, page: 1, ...next };
+  const sp = new URLSearchParams();
+  if (v.category) sp.set("category", v.category);
+  if (v.q) sp.set("q", v.q);
+  if (v.page > 1) sp.set("page", String(v.page));
+  const s = sp.toString();
+  return s ? `${base}?${s}` : base;
+}
+
+const catName = (c) => (lang === "en" ? (UI.news.categories[c.slug] ?? c.name) : c.name);
+const current = categories.find((c) => c.slug === category);
+// หน้าแรกของรายการ ไม่ได้กรองอะไร: ข่าวล่าสุดเป็นการ์ดใหญ่
+const bigFirst = page === 1 && lead === 1 && items.length > 2;
+const countText = t(q ? ui.countQ : ui.count).replace("{n}", total.toLocaleString(lang === "en" ? "en" : "th"));
+
+const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
+---
+
+<Layout title={`${title} | ${t(UI.header.uni)}`} description={t(ui.lead)}>
+  <PageHead
+    crumbs={[
+      { label: t(ui.home), href: pathIn(lang, "/") },
+      current ? { label: t(UI.news.eyebrow), href: base } : { label: t(UI.news.eyebrow) },
+      ...(current ? [{ label: catName(current) }] : []),
+    ]}
+    title={current ? catName(current) : t(ui.title)}
+    lead={t(ui.lead)}
+  >
+    <!-- ค้นหา: ส่งแบบ GET จึงใช้ได้แม้ปิด JavaScript และแชร์ลิงก์ผลค้นหาได้ -->
+    <form class="nsearch" action={base} method="get" role="search">
+      {category && <input type="hidden" name="category" value={category} />}
+      <Icon name="search" class="muted" />
+      <input
+        type="search"
+        name="q"
+        value={q}
+        placeholder={t(ui.searchHint)}
+        aria-label={t(ui.search)}
+        maxlength="100"
+        enterkeyhint="search"
+      />
+      <button class="btn btn-gold" type="submit">
+        {t(ui.searchBtn)}
+      </button>
+    </form>
+  </PageHead>
+
+  <section class="nlist">
+    <div class="wrap">
+      <!-- หมวดข่าว: บนมือถือเลื่อนซ้าย-ขวาได้ -->
+      <nav class="cats" id="news-cats" data-center-active data-swap="cats" aria-label={t(ui.filter)}>
+        <a href={listUrl({ category: "" })} aria-current={!category ? "page" : undefined} data-keep="news-cats">
+          {t(ui.all)}
+        </a>
+        {categories.map((c) => (
+          <a
+            href={listUrl({ category: c.slug })}
+            aria-current={c.slug === category ? "page" : undefined}
+            data-keep="news-cats"
+          >
+            {catName(c)}
+          </a>
+        ))}
+      </nav>
+
+      <!-- จำนวนข่าว + การ์ด + เลขหน้า: กดหมวด/เลขหน้า/ค้นหา จะเปลี่ยนเฉพาะส่วนนี้ (src/scripts/news-list.js) -->
+      <div class="results" id="news-results" data-swap="results">
+        <div class="bar">
+          <p class="count" aria-live="polite">
+            {countText}
+            {q && (
+              <>
+                {" "}
+                <mark>“{q}”</mark>
+                <a class="clear" href={listUrl({ q: "" })}>
+                  <Icon name="close" />
+                  {t(ui.clear)}
+                </a>
+              </>
+            )}
+          </p>
+          {lang === "en" && <p class="note">{t(UI.news.thaiOnly)}</p>}
+        </div>
+
+        {items.length ? (
+          <div class="grid">
+            {items.map((n, i) => (
+              <NewsCard news={n} big={bigFirst && i === 0} />
+            ))}
+          </div>
+        ) : (
+          <div class="empty">
+            <Icon name="search" />
+            <h2>{t(ui.empty)}</h2>
+            <p>{t(ui.emptyHint)}</p>
+            <a class="btn btn-line" href={base}>
+              {t(ui.all)}
+            </a>
+          </div>
+        )}
+
+        <Pager page={page} pages={pages} href={(p) => listUrl({ page: p })} />
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import "../scripts/news-list.js";
+</script>

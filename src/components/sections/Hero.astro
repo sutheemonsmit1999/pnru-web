@@ -1,0 +1,264 @@
+---
+// ฉาก 1 · หน้าหลัก: พาดหัว + รูปซ้อน 3D + "ฉันคือ" + ค้นหา
+import Icon from "../Icon.astro";
+import Link from "../Link.astro";
+import { PERSONAS, OPEN_ROUND } from "../../data/site.js";
+import { getLang, useText } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+
+const t = useText(getLang(Astro));
+const ui = UI.hero;
+---
+
+<section class="hero" id="home" data-dark>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div class="grid">
+    <div>
+      <span class="since">
+        <b>{t(ui.since)}</b>
+        {t(ui.sinceText)}
+      </span>
+      <h1>
+        <span class="ln">
+          <span>{t(ui.line1)}</span>
+        </span>
+        <span class="ln">
+          <span class="gold">{t(ui.line2)}</span>
+        </span>
+      </h1>
+      <p class="lead">{t(ui.lead)}</p>
+      <div class="ctas">
+        <a href="#admission" class="btn btn-gold">
+          {t(ui.cta)} <Icon name="arrow" />
+        </a>
+        <a href="#about" class="btn btn-ghost">
+          {t(ui.about)}
+        </a>
+      </div>
+    </div>
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="stack" id="stack">
+        <figure class="card c-main">
+          <img src="/img/campus.jpg" width="600" height="400" alt="" />
+          <figcaption>{t(ui.caption)}</figcaption>
+        </figure>
+        <figure class="card c-b">
+          <img src="/img/life3.jpg" width="450" height="300" alt="" />
+        </figure>
+        <figure class="card c-a">
+          <img src="/img/life5.jpg" width="450" height="300" alt="" />
+        </figure>
+        <div class="badge">
+          <span class="n">134</span>
+          <small>{t(ui.badge)}</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="finder">
+    <div class="finder-box">
+      <div class="who" role="tablist" aria-label={t(ui.who)}>
+        {PERSONAS.map((p, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`who-${p.id}`}
+            aria-controls={`quick-${p.id}`}
+            aria-selected={i === 0 ? "true" : "false"}
+          >
+            {t(p.label)}
+          </button>
+        ))}
+      </div>
+      <form class="search" action="#" id="heroSearchForm">
+        <Icon name="search" class="muted" />
+        <input id="heroSearch" type="search" placeholder={t(ui.searchHint)} aria-label={t(ui.searchLabel)} />
+        <kbd>/</kbd>
+        <button class="btn btn-gold" type="submit">
+          {t(ui.searchLabel)}
+        </button>
+      </form>
+      {PERSONAS.map((p, i) => (
+        <div class="quick" id={`quick-${p.id}`} role="tabpanel" aria-labelledby={`who-${p.id}`} hidden={i !== 0}>
+          {p.links.map(([label, u]) => (
+            <Link href={u}>
+              <Icon name="out" />
+              {t(label)}
+            </Link>
+          ))}
+        </div>
+      ))}
+      <div class="ticker">
+        <span class="live">
+          <i></i>
+          {t(ui.latest)}
+        </span>
+        <Link href={OPEN_ROUND.url}>
+          {t(ui.tickerPrefix)} {t(OPEN_ROUND.title)} {t(OPEN_ROUND.year)}
+        </Link>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // แท็บ "ฉันคือ"
+  const tabs = [...document.querySelectorAll(".who [role=tab]")];
+  tabs.forEach((tab) =>
+    tab.addEventListener("click", () => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute("aria-selected", String(on));
+        document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      });
+    }),
+  );
+
+  // ช่องค้นหา -> เปิด command palette
+  document.getElementById("heroSearchForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = document.getElementById("heroSearch").value;
+    window.dispatchEvent(new CustomEvent("pnru:search", { detail: q }));
+  });
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  requestAnimationFrame(() => document.body.classList.add("loaded"));
+
+  // รูปซ้อนเอียงแบบ 3D ได้ทุกขนาดจอ (คอม แท็บเล็ต มือถือ)
+  // - มีเมาส์: เอียงตามเมาส์
+  // - จอสัมผัส: เอียงตามนิ้วที่ลากบนรูป
+  // - ตอนไม่ได้ชี้หรือแตะรูป: เอียงเบาๆ ตามการเลื่อนหน้า
+  const stage = document.getElementById("stage");
+  const stack = document.getElementById("stack");
+  if (!reduce) {
+    const home = document.getElementById("home");
+    // จำกัดมุมเอียง: อยู่ไกลรูปแค่ไหนก็เอียงไม่เกิน 7 องศา
+    const limit = (v) => Math.max(-0.5, Math.min(0.5, v));
+    const tilt = (x, y) => {
+      stack.style.transform = `rotateY(${limit(x) * 14}deg) rotateX(${-limit(y) * 10}deg)`;
+    };
+    const tiltAt = (e) => {
+      const r = stage.getBoundingClientRect();
+      tilt((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
+    };
+
+    let following = false; // true = กำลังเอียงตามเมาส์หรือนิ้ว
+    const tiltByScroll = () => {
+      if (following) return;
+      const r = stage.getBoundingClientRect();
+      const p = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+      tilt(p * 0.6, p);
+    };
+
+    home.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      following = true;
+      tiltAt(e);
+    });
+    home.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "touch") return;
+      following = false;
+      tiltByScroll();
+    });
+
+    const touchTilt = (e) => {
+      if (e.pointerType !== "touch") return;
+      following = true;
+      tiltAt(e);
+    };
+    const touchEnd = (e) => {
+      if (e.pointerType !== "touch") return;
+      following = false;
+      tiltByScroll();
+    };
+    stage.addEventListener("pointerdown", touchTilt);
+    stage.addEventListener("pointermove", touchTilt);
+    stage.addEventListener("pointerup", touchEnd);
+    stage.addEventListener("pointercancel", touchEnd);
+
+    let ticking = false;
+    addEventListener(
+      "scroll",
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          tiltByScroll();
+        });
+      },
+      { passive: true },
+    );
+    tiltByScroll();
+  }
+
+  // จุดดาวสีทอง (หยุดวาดเมื่อเลื่อนพ้นจอ)
+  if (!reduce) {
+    const c = document.getElementById("stars");
+    const ctx = c.getContext("2d");
+    const D = devicePixelRatio || 1;
+    let W = 0,
+      H = 0,
+      mx = -999,
+      my = -999,
+      visible = true;
+    let P = [];
+    const resize = () => {
+      W = c.width = c.offsetWidth * D;
+      H = c.height = c.offsetHeight * D;
+      const n = Math.min(110, Math.floor((W * H) / (16000 * D * D)));
+      P = Array.from({ length: n }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.18 * D,
+        vy: (Math.random() - 0.5) * 0.18 * D,
+        r: (Math.random() * 1.4 + 0.4) * D,
+      }));
+    };
+    resize();
+    addEventListener("resize", resize);
+    c.parentElement.addEventListener("pointermove", (e) => {
+      const r = c.getBoundingClientRect();
+      mx = (e.clientX - r.left) * D;
+      my = (e.clientY - r.top) * D;
+    });
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(c);
+    const LINK = 120 * D;
+    const loop = () => {
+      requestAnimationFrame(loop);
+      if (!visible) return;
+      ctx.clearRect(0, 0, W, H);
+      for (const p of P) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0 || p.x > W) p.vx *= -1;
+        if (p.y < 0 || p.y > H) p.vy *= -1;
+        const dm = Math.hypot(p.x - mx, p.y - my);
+        if (dm < 140 * D) {
+          p.x += ((p.x - mx) / dm) * 0.6;
+          p.y += ((p.y - my) / dm) * 0.6;
+        }
+      }
+      ctx.lineWidth = D * 0.7;
+      for (let i = 0; i < P.length; i++)
+        for (let j = i + 1; j < P.length; j++) {
+          const d = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y);
+          if (d < LINK) {
+            ctx.strokeStyle = `rgba(244,199,102,${(1 - d / LINK) * 0.22})`;
+            ctx.beginPath();
+            ctx.moveTo(P[i].x, P[i].y);
+            ctx.lineTo(P[j].x, P[j].y);
+            ctx.stroke();
+          }
+        }
+      ctx.fillStyle = "rgba(247,220,154,.85)";
+      for (const p of P) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, 7);
+        ctx.fill();
+      }
+    };
+    loop();
+  }
+</script>

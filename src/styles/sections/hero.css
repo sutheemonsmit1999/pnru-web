@@ -1,0 +1,548 @@
+/* ฉาก 1 · หน้าหลัก (Hero)
+   (มาจาก components/sections/Hero.astro) */
+/* ทุกกฎขึ้นต้นด้วย .hero เพื่อไม่ให้ชนกับส่วนอื่น */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(1200px 700px at 78% 30%, var(--color-g650) 0%, transparent 60%),
+    linear-gradient(180deg, var(--color-g950), var(--color-g900) 70%);
+}
+.hero #stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.9;
+}
+.hero .grid {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  align-items: center;
+  gap: 48px;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  /* ระยะล่างกว้างไว้ ให้รูปซ้อนห่างจากกล่องค้นหา (รูปเล็กยื่นเลยกรอบลงมานิดหน่อย) */
+  padding: 96px 32px 64px;
+}
+.hero h1 {
+  font-size: clamp(2.75rem, calc(5.6vw * var(--text-scale)), 5.25rem);
+  font-weight: 800;
+  /* ภาษาไทยมีวรรณยุกต์ข้างบนและสระข้างล่าง ต้องเว้นบรรทัดมากกว่าภาษาอังกฤษ ไม่งั้นสองบรรทัดชนกัน */
+  line-height: 1.32;
+  word-spacing: 0.12em;
+  margin: 22px 0 20px;
+}
+.hero .gold {
+  background: linear-gradient(100deg, var(--color-gold2), var(--color-gold) 60%, var(--color-gold3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero .ln {
+  display: block;
+  overflow: hidden;
+  /* เผื่อที่ให้วรรณยุกต์ (ก้ ร์) และสระล่าง (รู) ไม่โดนตัดตอนแอนิเมชันเลื่อนขึ้น
+     แล้วดึงระยะกลับด้วย margin ติดลบ ระยะบรรทัดจึงยังเท่า line-height */
+  padding: 0.12em 0 0.14em;
+  margin: -0.12em 0 -0.14em;
+}
+.hero .ln > span {
+  display: inline-block;
+  /* ซ่อนไว้ใต้บรรทัดให้พ้นทั้งตัว (รวมระยะเผื่อวรรณยุกต์) ก่อนเลื่อนขึ้นมา */
+  transform: translateY(calc(100% + 0.6em));
+  transition: transform 1.2s var(--ease);
+}
+.loaded .hero .ln > span {
+  transform: none;
+}
+.loaded .hero .ln:nth-child(2) > span {
+  transition-delay: 0.12s;
+}
+.hero .lead {
+  color: var(--color-on-dark2);
+  margin-bottom: 28px;
+}
+.hero .ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+/* ป้าย "สถาบันผลิตครูแห่งแรกของประเทศ": จุดเด่นของมหาวิทยาลัย จึงใช้โทนทอง ตัวใหญ่ และเรืองแสงเบาๆ */
+.hero .since {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 7px 20px 7px 7px;
+  border: 1px solid color-mix(in srgb, var(--color-gold2) 50%, transparent);
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-gold) 20%, transparent),
+    color-mix(in srgb, var(--color-gold) 6%, transparent)
+  );
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--color-gold) 6%, transparent),
+    0 10px 30px -12px color-mix(in srgb, var(--color-gold) 55%, transparent);
+  font-size: 1.0312rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--color-gold-soft);
+}
+.hero .since b {
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: linear-gradient(100deg, var(--color-gold2), var(--color-gold));
+  color: var(--color-on-gold);
+  font-size: 0.8438rem;
+  font-weight: 700;
+}
+
+/* รูปซ้อน 3D
+   - ทุกรูปแสดงเต็มภาพตามสัดส่วนจริง ไม่ตัดขอบ: กำหนดแค่ความกว้าง ความสูงตามรูปเอง
+   - กรอบสัดส่วน 4:3 คงที่ทุกขนาดจอ จอเล็กลงทั้งชุดย่อลงเท่ากัน ตำแหน่งรูปไม่ขยับ */
+.hero .stage {
+  position: relative;
+  justify-self: end;
+  /* สูงไม่เกินราว 58% ของจอ (77vh x 3/4) */
+  width: min(91%, 77vh);
+  aspect-ratio: 4 / 3;
+  /* เว้นด้านขวาไว้: รูปเล็กกับป้ายยื่นออกนอกกรอบ (ยิ่งตอนเอียง)
+     จะได้ห่างขอบจอไม่น้อยกว่าตัวหนังสือฝั่งซ้าย */
+  margin-right: 9%;
+  perspective: 1400px;
+  /* จอสัมผัส: ลากนิ้วซ้ายขวาบนรูปเพื่อเอียงได้ ส่วนลากขึ้นลงยังเลื่อนหน้าตามปกติ */
+  touch-action: pan-y;
+}
+.hero .stack {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease);
+}
+.hero .card {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.65);
+}
+.hero .card img {
+  width: 100%;
+}
+.hero .c-main {
+  top: 12%;
+  left: 10%;
+  width: 84%;
+  transform: translateZ(40px);
+}
+.hero .c-main figcaption {
+  position: absolute;
+  left: 24px;
+  top: 18px;
+  z-index: 2;
+  /* ไม่ให้ยาวไปมุมขวาบนที่รูปเล็กทับอยู่: ยาวเกินให้ขึ้นบรรทัดใหม่ */
+  max-width: calc(70% - 24px);
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--color-g950) 50%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 0.8438rem;
+  color: var(--color-on-dark);
+}
+.hero .c-a {
+  width: 34%;
+  left: -4%;
+  bottom: 0;
+  border: 5px solid #fff;
+  transform: translateZ(110px) rotate(-4deg);
+}
+.hero .c-b {
+  width: 30%;
+  right: -2%;
+  top: -2%;
+  border: 5px solid #fff;
+  transform: translateZ(80px) rotate(5deg);
+}
+.hero .badge {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--color-ink);
+  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.6);
+  transform: translateZ(150px);
+}
+.hero .badge .n {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-g700);
+}
+.hero .badge small {
+  display: block;
+  max-width: 15ch;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-ink2);
+}
+
+/* ฉันคือ + ค้นหา
+   ใช้ flex-wrap: ถ้าพื้นที่ไม่พอ ช่องค้นหาจะลงบรรทัดใหม่เอง
+   และปุ่ม "ฉันคือ" จะขึ้นแถวใหม่แทนการบีบตัวหนังสือ */
+.hero .finder {
+  position: relative;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 32px 34px;
+}
+.hero .finder-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(18px);
+}
+.hero .who {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.hero .who button {
+  flex: 1 1 auto;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-on-dark2);
+  white-space: nowrap;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.hero .who button[aria-selected="true"] {
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+.hero .search {
+  display: flex;
+  flex: 1 1 340px;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--color-ink);
+}
+.hero .search .muted {
+  color: var(--color-ink3);
+}
+.hero .search input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: 1rem;
+}
+/* ปุ่มลัด / : ตัวเล็กจางๆ และซ่อนเมื่อกำลังพิมพ์ (ตอนนั้นใช้ปุ่มลัดไม่ได้อยู่แล้ว และจะได้ไม่ชนกับปุ่ม ×) */
+.hero .search kbd {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--color-ink3);
+  background: var(--color-g50);
+  border-radius: 6px;
+  transition: opacity 0.15s;
+}
+.hero .search:focus-within kbd,
+.hero .search:has(input:not(:placeholder-shown)) kbd {
+  display: none;
+}
+.hero .search .btn {
+  padding: 11px 18px;
+}
+.hero .quick {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 40px;
+}
+.hero .quick[hidden] {
+  display: none;
+}
+.hero .quick a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.875rem;
+  color: var(--color-on-dark);
+  animation: pop 0.45s var(--ease) both;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.hero .quick a:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.hero .quick a .ico {
+  width: 16px;
+  height: 16px;
+  color: var(--color-gold2);
+}
+.hero .quick a:nth-child(2) {
+  animation-delay: 35ms;
+}
+.hero .quick a:nth-child(3) {
+  animation-delay: 70ms;
+}
+.hero .quick a:nth-child(4) {
+  animation-delay: 105ms;
+}
+.hero .quick a:nth-child(5) {
+  animation-delay: 140ms;
+}
+.hero .quick a:nth-child(n + 6) {
+  animation-delay: 175ms;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.hero .ticker {
+  flex-basis: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 6px;
+  font-size: 0.875rem;
+  color: var(--color-on-dark2);
+}
+.hero .live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--color-gold2);
+  white-space: nowrap;
+}
+.hero .live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-gold2);
+  animation: ping 1.8s infinite;
+}
+@keyframes ping {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold2) 70%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-gold2) 0%, transparent);
+  }
+}
+.hero .ticker a {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hero .ticker a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* แท็บเล็ต / iPad (768-1100px): วาง 2 คอลัมน์เหมือนคอม หัวข้อซ้าย รูปขวา */
+@media (max-width: 1100px) {
+  .hero .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    padding-top: 100px;
+    padding-bottom: 56px;
+  }
+  /* รูปเล็ก ป้าย 134 ปี และคำบรรยายรูป ย่อลง จะได้ไม่ทับกัน */
+  .hero .c-a {
+    width: 30%;
+  }
+  .hero .c-main figcaption {
+    left: 14px;
+    top: 12px;
+    max-width: calc(70% - 14px);
+    font-size: 0.75rem;
+  }
+  .hero .badge {
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 14px;
+  }
+  .hero .badge .n {
+    font-size: 30px;
+  }
+  .hero .badge small {
+    font-size: 0.75rem;
+  }
+}
+/* มือถือ (ต่ำกว่า 768px): คอลัมน์เดียว รูปอยู่ใต้หัวข้อ
+   ชุดรูปกว้างไม่เต็มจอ เว้นซ้ายขวาเท่ากัน รูปเอียงแล้วก็ยังห่างขอบจอ
+   และใช้มุมมอง 3D ที่ไกลขึ้น */
+@media (max-width: 767px) {
+  .hero .grid {
+    grid-template-columns: 1fr;
+  }
+  .hero .stage {
+    justify-self: center;
+    width: min(84%, 560px);
+    margin: 0;
+    perspective: 2400px;
+  }
+  .hero .c-main {
+    left: 6%;
+    width: 88%;
+  }
+  .hero .c-b {
+    top: 0;
+    right: 0;
+  }
+  .hero .c-a {
+    left: 0;
+    bottom: 0;
+  }
+  .hero .badge {
+    right: 0;
+    bottom: 3%;
+  }
+}
+@media (max-width: 700px) {
+  .hero .grid {
+    padding: 96px 20px 44px;
+  }
+  .hero .finder {
+    padding: 0 16px 20px;
+  }
+  .hero .search kbd {
+    display: none;
+  }
+  .hero .c-a,
+  .hero .c-b {
+    border-width: 4px;
+  }
+  .hero .c-main figcaption {
+    left: 12px;
+    top: 10px;
+    max-width: calc(70% - 12px);
+  }
+}
+/* มือถือจอเล็ก: รูปเล็กกับป้าย 134 ปี ย่อลงอีก จะได้ไม่ทับกัน */
+@media (max-width: 420px) {
+  .hero .c-a {
+    width: 27%;
+  }
+  .hero .badge {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .hero .badge .n {
+    font-size: 24px;
+  }
+  .hero .badge small {
+    max-width: 13ch;
+    font-size: 0.6875rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero .ln > span {
+    transform: none;
+  }
+  .hero #stars {
+    display: none;
+  }
+}
+
+/* ป้าย "สถาบันผลิตครูแห่งแรกของประเทศ" บนแท็บเล็ตและมือถือ (คอลัมน์ข้อความแคบ)
+   ย่อตัวอักษรให้อยู่บรรทัดเดียว ไม่กลายเป็นวงรีใหญ่ 2 บรรทัด */
+@media (max-width: 1100px) {
+  .hero .since {
+    flex-wrap: nowrap;
+    gap: 10px;
+    max-width: 100%;
+    padding: 5px 16px 5px 5px;
+    font-size: 0.9062rem;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .hero .since b {
+    padding: 3px 10px;
+    font-size: 0.7812rem;
+  }
+}
+/* เลือกตัวอักษรใหญ่ (ปุ่ม ก ก ก): ให้ป้ายตัดขึ้นบรรทัดใหม่ได้ ไม่ล้นจอ */
+@media (max-width: 1100px) {
+  html[data-text] .hero .since {
+    flex-wrap: wrap;
+    white-space: normal;
+    border-radius: 22px;
+  }
+}
+@media (max-width: 480px) {
+  .hero .since {
+    gap: 9px;
+    padding: 5px 14px 5px 5px;
+    font-size: 0.8438rem;
+  }
+  .hero .since b {
+    padding: 3px 9px;
+    font-size: 0.75rem;
+  }
+  .hero h1 {
+    margin: 18px 0 16px;
+  }
+}
+@media (max-width: 360px) {
+  .hero .since {
+    font-size: 0.7812rem;
+  }
+  .hero .since b {
+    font-size: 0.6875rem;
+  }
+}

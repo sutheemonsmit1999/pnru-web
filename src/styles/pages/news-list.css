@@ -1,0 +1,207 @@
+/* หน้ารายการข่าว /news (มาจาก components/NewsListPage.astro)
+   ทุกกฎขึ้นต้นด้วย .nsearch หรือ .nlist เพื่อไม่ให้ชนกับส่วนอื่น */
+
+/* ช่องค้นหาข่าว ในแถบหัวหน้าสีเข้ม */
+.nsearch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 620px;
+  margin-top: 28px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.5);
+}
+.nsearch .muted {
+  flex: none;
+  color: var(--color-ink3);
+}
+.nsearch input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: 1rem; /* 1rem ขึ้นไป iPhone จะไม่ซูมหน้าเองตอนแตะช่อง */
+}
+.nsearch .btn {
+  padding: 11px 20px;
+}
+
+.nlist {
+  padding: 40px 0 120px;
+  background: var(--color-paper);
+}
+
+/* หมวดข่าว */
+.nlist .cats {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.nlist .cats a {
+  flex: none;
+  padding: 10px 18px;
+  border: 1px solid var(--color-line);
+  border-radius: 99px;
+  background: #fff;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-ink2);
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+.nlist .cats a:hover {
+  border-color: var(--color-g700);
+  color: var(--color-g700);
+}
+.nlist .cats a[aria-current="page"] {
+  border-color: var(--color-g800);
+  background: var(--color-g800);
+  color: #fff;
+}
+
+/* ระหว่างโหลดหมวด/หน้าถัดไป: จางลงเล็กน้อย แล้วรายการใหม่ค่อยๆ ขึ้นมา */
+.nlist .results {
+  transition: opacity 0.2s ease;
+}
+.nlist .results.is-loading {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* จำนวนผลลัพธ์ */
+.nlist .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+  margin: 26px 0 22px;
+}
+.nlist .count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 0.9375rem;
+  color: var(--color-ink2);
+}
+.nlist .count mark {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-gold) 25%, transparent);
+  color: inherit;
+  font-weight: 600;
+}
+.nlist .count .clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  font-size: 0.875rem;
+  color: var(--color-g700);
+}
+.nlist .count .clear svg {
+  width: 14px;
+  height: 14px;
+}
+.nlist .note {
+  font-size: 0.875rem;
+  color: var(--color-ink3);
+}
+
+/* ตารางการ์ด: คอม 3 แถว / แท็บเล็ต 2 / มือถือ 1 */
+.nlist .grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.nlist .grid .big {
+  grid-column: 1 / -1;
+}
+
+/* ไม่พบข่าว */
+.nlist .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 72px 20px;
+  border: 1px dashed var(--color-line);
+  border-radius: 20px;
+  text-align: center;
+  color: var(--color-ink3);
+}
+.nlist .empty > svg {
+  width: 36px;
+  height: 36px;
+}
+.nlist .empty h2 {
+  font-size: 1.5rem;
+  color: var(--color-ink);
+}
+.nlist .empty .btn {
+  margin-top: 10px;
+}
+
+@media (max-width: 1023px) {
+  .nlist .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+@media (max-width: 767px) {
+  .nsearch {
+    margin-top: 22px;
+    padding-left: 14px;
+    gap: 8px;
+  }
+  .nsearch .btn {
+    padding: 10px 16px;
+  }
+  .nlist {
+    padding: 24px 0 80px;
+  }
+  .nlist .cats a {
+    padding: 9px 16px;
+    font-size: 0.875rem;
+  }
+  .nlist .grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+/* ระยะขอบหน้าจอเหลือ 20px (ดู .wrap ใน base/components.css): หมวดข่าวเลื่อนชนขอบจอได้ ไม่ถูกตัดที่ระยะขอบ */
+@media (max-width: 700px) {
+  .nlist .cats {
+    margin: 0 -20px;
+    padding: 0 20px 4px;
+    scroll-padding-inline: 20px;
+  }
+}
+/* มือถือแนวนอน (จอเตี้ยมาก): การ์ด 2 คอลัมน์ ไม่ต้องเลื่อนผ่านรูปใหญ่เต็มจอทีละใบ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .nsearch {
+    margin-top: 14px;
+  }
+  .nlist {
+    padding-top: 20px;
+  }
+  .nlist .bar {
+    margin: 16px 0 14px;
+  }
+  .nlist .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}

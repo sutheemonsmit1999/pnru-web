@@ -1,0 +1,190 @@
+---
+// ฉาก 8 · ติดต่อเรา + footer (รวมลิงก์ทั้งหมดจากเว็บเดิม)
+import BrandIcon from "../BrandIcon.astro";
+import Link from "../Link.astro";
+import { CONTACT, LINKS, SITEMAP } from "../../data/site.js";
+import { getLang, useText, yearIn } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+import { getVisitStats } from "../../lib/visits.js";
+
+const lang = getLang(Astro);
+const t = useText(lang);
+const ui = UI.contact;
+const year = yearIn(lang, new Date().getFullYear() + 543);
+// ยอดผู้เข้าชม: ดึงจากฐานข้อมูลตอน render (ถ้าฐานข้อมูลใช้ไม่ได้ ซ่อนแถบนี้ไป)
+let visits = null;
+try {
+  visits = getVisitStats();
+} catch {
+  visits = null;
+}
+const fmt = (n) => n.toLocaleString(lang === "en" ? "en-US" : "th-TH");
+const VISIT_KEYS = ["today", "month", "total"];
+// โซเชียลของมหาวิทยาลัย (ลิงก์อยู่ใน CONTACT ที่ src/data/site.js) เรียงตามลำดับที่แสดง
+const SOCIALS = [
+  { key: "facebook", label: "Facebook" },
+  { key: "instagram", label: "Instagram" },
+  { key: "tiktok", label: "TikTok" },
+  { key: "x", label: "X" },
+  { key: "line", label: "LINE" },
+];
+---
+
+<footer class="contact dark" id="contact" data-dark>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <p class="eyebrow">{t(ui.eyebrow)}</p>
+        <h2>
+          {t(ui.line1)}
+          <br />
+          {t(ui.line2)}
+        </h2>
+        <p class="lead">{t(CONTACT.address)}</p>
+        <div class="socials">
+          {SOCIALS.map((s) => (
+            <Link href={CONTACT[s.key]} aria-label={s.label} data-brand={s.key}>
+              <BrandIcon name={s.key} />
+            </Link>
+          ))}
+        </div>
+      </div>
+      <div class="info">
+        <a class="box" href={`tel:${CONTACT.phone.replaceAll("-", "")}`}>
+          <small>{t(ui.phone)}</small>
+          <b>{CONTACT.phone}</b>
+        </a>
+        <a class="box" href={`mailto:${CONTACT.email}`}>
+          <small>{t(ui.email)}</small>
+          <b>{CONTACT.email}</b>
+        </a>
+        <Link class="box" href="https://phone.pnru.ac.th/">
+          <small>{t(ui.ext)}</small>
+          <b>{t(ui.directory)}</b>
+        </Link>
+        <Link class="box" href={CONTACT.line}>
+          <small>{t(ui.center)}</small>
+          <b>LINE Official</b>
+        </Link>
+        <Link class="box map" href={CONTACT.map}>
+          <div>
+            <small>{t(ui.travel)}</small>
+            <b>{t(ui.station)}</b>
+          </div>
+          <span class="btn btn-gold">{t(ui.map)}</span>
+        </Link>
+      </div>
+    </div>
+    <nav class="sitemap" id="sitemap" aria-label={t(ui.sitemap)}>
+      {SITEMAP.map((col) => (
+        <div>
+          <h5>{t(col.h)}</h5>
+          {col.items.map((x) => (
+            <Link href={x.u}>{t(x.t)}</Link>
+          ))}
+        </div>
+      ))}
+    </nav>
+    {
+      visits && (
+        <div class="visits" id="visits" aria-label={t(ui.visitors)}>
+          <span class="vlabel">
+            <i class="pulse" aria-hidden="true" />
+            {t(ui.visitors)}
+          </span>
+          {VISIT_KEYS.map((k) => (
+            <span class="vstat">
+              <small>{t(ui[k])}</small>
+              <b data-k={k}>{fmt(visits[k])}</b>
+            </span>
+          ))}
+        </div>
+      )
+    }
+    <div class="legal">
+      <span>{`© ${year} ${t(ui.uni)} · ${t(ui.webmaster)} it@pnru.ac.th`}</span>
+      <nav aria-label={t(ui.legal)}>
+        <Link href="https://ita.pnru.ac.th">ITA</Link>
+        <Link href={LINKS.privacy}>{t(ui.privacy)}</Link>
+        <Link href={LINKS.complaints}>{t(ui.complaints)}</Link>
+        <a href="#sitemap">Site map</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // นับผู้เข้าชม 1 ครั้งต่อการเปิดเว็บหนึ่งรอบ (session) แล้วอัปเดตตัวเลขบน footer
+  const box = document.getElementById("visits");
+  if (box) {
+    const KEY = "pnru-visited";
+    let counted = false;
+    try {
+      counted = sessionStorage.getItem(KEY) === "1";
+    } catch {
+      /* เบราว์เซอร์ปิด storage: นับทุกครั้งที่โหลดหน้า */
+    }
+    const locale = document.documentElement.lang === "en" ? "en-US" : "th-TH";
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const els = [...box.querySelectorAll<HTMLElement>("[data-k]")];
+    // ค่าเป้าหมายของแต่ละช่อง (เริ่มจากตัวเลขที่เซิร์ฟเวอร์ render มา)
+    const target = new Map(els.map((el) => [el, Number(el.textContent!.replace(/[^\d]/g, "")) || 0]));
+    const shown = new Map(els.map((el) => [el, 0]));
+    const run = new Map<HTMLElement, number>(); // รอบอนิเมชันล่าสุดของแต่ละช่อง (เริ่มรอบใหม่ = หยุดรอบเก่า)
+    let seen = false;
+
+    // นับขึ้นจากค่าที่แสดงอยู่ไปถึงค่าเป้าหมาย: เร็วตอนต้น ช้าลงตอนใกล้ถึง (ease-out)
+    const animate = (el: HTMLElement) => {
+      const from = shown.get(el)!;
+      const to = target.get(el)!;
+      if (reduce || from === to) {
+        shown.set(el, to);
+        el.textContent = to.toLocaleString(locale);
+        return;
+      }
+      const id = (run.get(el) ?? 0) + 1;
+      run.set(el, id);
+      const dur = 1800;
+      const t0 = performance.now();
+      const step = (now: number) => {
+        if (run.get(el) !== id) return;
+        const p = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 4);
+        const v = Math.round(from + (to - from) * eased);
+        shown.set(el, v);
+        el.textContent = v.toLocaleString(locale);
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+
+    // ยังไม่เลื่อนมาถึง: แสดง 0 ไว้ก่อน แล้วเริ่มนับเมื่อ footer โผล่ในจอ
+    if (!reduce) els.forEach((el) => (el.textContent = "0"));
+    new IntersectionObserver(
+      (entries, io) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        seen = true;
+        els.forEach(animate);
+      },
+      { threshold: 0.6 },
+    ).observe(box);
+
+    fetch("/api/visits.json", { method: counted ? "GET" : "POST" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((stats) => {
+        try {
+          sessionStorage.setItem(KEY, "1");
+        } catch {
+          /* ไม่เป็นไร */
+        }
+        els.forEach((el) => {
+          const n = stats[el.dataset.k!];
+          if (typeof n !== "number") return;
+          target.set(el, n);
+          if (seen) animate(el); // ถ้านับเสร็จไปแล้ว ให้นับต่อไปยังค่าใหม่
+        });
+      })
+      .catch(() => {});
+  }
+</script>

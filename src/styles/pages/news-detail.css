@@ -1,0 +1,279 @@
+/* หน้าอ่านข่าว /news/[id] (มาจาก components/NewsDetailPage.astro)
+   ทุกกฎขึ้นต้นด้วย .nmeta, .ndetail หรือ .nf-btn เพื่อไม่ให้ชนกับส่วนอื่น */
+
+/* หมวดและวันที่ ใต้หัวข้อข่าว */
+.nmeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 22px;
+  font-size: 0.9375rem;
+  color: var(--color-on-dark2);
+}
+.nmeta .chip-cat {
+  padding: 5px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-gold2) 45%, transparent);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--color-gold) 18%, transparent);
+  color: var(--color-gold-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.nmeta .chip-cat:hover {
+  background: color-mix(in srgb, var(--color-gold) 30%, transparent);
+}
+.nf-btn {
+  margin-top: 28px;
+}
+
+.ndetail {
+  padding: 48px 0 120px;
+  background: var(--color-paper);
+}
+/* เนื้อข่าวซ้าย (กว้างพออ่านสบาย) ข่าวอื่นขวา */
+.ndetail .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 56px;
+}
+.ndetail .body {
+  min-width: 0;
+  max-width: 760px;
+}
+.ndetail .note {
+  margin-bottom: 18px;
+  font-size: 0.875rem;
+  color: var(--color-ink3);
+}
+.ndetail .cover {
+  overflow: hidden;
+  margin-bottom: 30px;
+  border-radius: 20px;
+  background: var(--color-g100);
+}
+.ndetail .cover img {
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  object-fit: cover;
+}
+.ndetail .ex {
+  margin-bottom: 22px;
+  padding-left: 18px;
+  border-left: 3px solid var(--color-gold);
+  font-size: 1.1875rem;
+  line-height: 1.75;
+  color: var(--color-ink2);
+}
+/* ตัวเนื้อข่าว: ย่อหน้าห่างกัน ลิงก์ยาวๆ ตัดบรรทัดได้ไม่ล้นจอ */
+.ndetail .prose {
+  font-size: 1.0938rem;
+  line-height: 1.95;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.ndetail .prose p + p {
+  margin-top: 1.1em;
+}
+.ndetail .prose a {
+  color: var(--color-g700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* แชร์ */
+.ndetail .share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-line);
+}
+.ndetail .share .lbl {
+  margin-right: 6px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.ndetail .sbtn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-ink2);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+.ndetail .sbtn:hover {
+  border-color: var(--color-g700);
+  color: var(--color-g700);
+}
+.ndetail .sbtn .ico {
+  width: 19px;
+  height: 19px;
+}
+.ndetail .copy .i-ok {
+  display: none;
+}
+.ndetail .copy.done {
+  border-color: var(--color-g700);
+  background: var(--color-g700);
+  color: #fff;
+}
+.ndetail .copy.done .i-ok {
+  display: block;
+}
+.ndetail .copy.done .i-link {
+  display: none;
+}
+/* ป้าย "คัดลอกแล้ว" เหนือปุ่ม */
+.ndetail .copy .tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 0.7812rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ndetail .copy .tip:empty {
+  display: none;
+}
+
+.ndetail .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 28px;
+  font-weight: 600;
+  color: var(--color-g700);
+}
+.ndetail .back .ico {
+  width: 18px;
+  height: 18px;
+}
+.ndetail .back:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ndetail .flip {
+  transform: scaleX(-1);
+}
+
+/* ข่าวอื่นในหมวดนี้: ด้านขวาบนคอม ตามลงมาตอนเลื่อน */
+.ndetail .related {
+  position: sticky;
+  top: 96px;
+}
+.ndetail .related h2 {
+  margin-bottom: 18px;
+  font-family: var(--font-sans);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.ndetail .rgrid {
+  display: grid;
+  gap: 16px;
+}
+.ndetail .related .ph {
+  aspect-ratio: 16 / 7;
+}
+.ndetail .related .more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-g700);
+}
+.ndetail .related .more .ico {
+  width: 16px;
+  height: 16px;
+}
+
+/* แท็บเล็ต/มือถือ: ข่าวอื่นย้ายลงไปใต้เนื้อข่าว */
+@media (max-width: 1023px) {
+  .ndetail .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 56px;
+  }
+  .ndetail .body {
+    max-width: none;
+  }
+  .ndetail .related {
+    position: static;
+    padding-top: 40px;
+    border-top: 1px solid var(--color-line);
+  }
+  .ndetail .rgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ndetail .related .ph {
+    aspect-ratio: 16 / 10;
+  }
+}
+@media (max-width: 767px) {
+  .nmeta {
+    margin-top: 16px;
+    font-size: 0.875rem;
+  }
+  .ndetail {
+    padding: 28px 0 80px;
+  }
+  .ndetail .ex {
+    font-size: 1.0625rem;
+  }
+  .ndetail .prose {
+    font-size: 1.0312rem;
+    line-height: 1.9;
+  }
+  .ndetail .rgrid {
+    grid-template-columns: 1fr;
+  }
+}
+/* ระยะขอบหน้าจอเหลือ 20px (ดู .wrap ใน base/components.css): รูปปกเต็มความกว้างจอ */
+@media (max-width: 700px) {
+  .ndetail .cover {
+    margin: 0 -20px 24px;
+    border-radius: 0;
+  }
+}
+/* มือถือแนวนอน (จอเตี้ยมาก): รูปปกไม่สูงเกินจอ ข่าวอื่นในหมวดเรียง 3 ใบต่อแถว */
+@media (orientation: landscape) and (max-height: 500px) {
+  .nmeta {
+    margin-top: 12px;
+  }
+  .ndetail {
+    padding-top: 24px;
+  }
+  .ndetail .cover {
+    margin: 0 0 22px;
+    border-radius: 16px;
+  }
+  .ndetail .cover img {
+    max-height: 70svh;
+  }
+  .ndetail .rgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .ndetail .related .ph {
+    aspect-ratio: 16 / 10;
+  }
+}

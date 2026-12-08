@@ -1,0 +1,123 @@
+/* สี ฟอนต์ และค่ากลางของทั้งเว็บ
+   แก้สีที่นี่ที่เดียว ทุกส่วนที่ใช้ var(--color-...) จะเปลี่ยนตาม */
+
+@theme {
+  --color-g950: #16382a;
+  --color-g900: #1c4433;
+  --color-g800: #1f4d36;
+  --color-g700: #26603f;
+  --color-g600: #2e7350;
+  --color-g100: #e6efe9;
+  --color-g50: #f3f7f4;
+  --color-gold: #e3a72f;
+  --color-gold2: #f4c766;
+  --color-gold-ink: #7a5208;
+  --color-ink: #0f1a14;
+  --color-ink2: #3d4b43;
+  --color-ink3: #66746c;
+  --color-line: #dbe3de;
+  --color-paper: #fbfaf6;
+  /* สีประจำคณะ: ใช้กับการ์ดคณะ (src/data/site.js) ภาพ 3D (FacultyObject.astro) และการ์ดข่าวที่ไม่มีรูป */
+  /* ครุศาสตร์ (เขียว) */
+  --color-fac-green-100: #cfe9db;
+  --color-fac-green-300: #9cc7b1;
+  --color-fac-green-400: #7fae96;
+  --color-fac-green-500: #3fa06b;
+  --color-fac-green-800: #245a3d;
+  --color-fac-green-975: #163423;
+  --color-fac-green-990: #0b1a12;
+  /* วิทยาการจัดการ (น้ำเงิน) */
+  --color-fac-blue-100: #b8c4ff;
+  --color-fac-blue-400: #7d8fe6;
+  --color-fac-blue-500: #4a62d8;
+  --color-fac-blue-900: #1d2b64;
+  --color-fac-blue-950: #141d47;
+  --color-fac-blue-990: #0b1236;
+  /* เทคโนโลยีอุตสาหกรรม (แดง) */
+  --color-fac-red-100: #f0c3bd;
+  --color-fac-red-500: #b8473a;
+  --color-fac-red-600: #c0392b;
+  --color-fac-red-900: #5a1420;
+  --color-fac-red-950: #3d0d16;
+  /* มนุษยศาสตร์ฯ (ส้มทอง) */
+  --color-fac-amber-50: #fff6e2;
+  --color-fac-amber-300: #f0b957;
+  --color-fac-amber-500: #d9932a;
+  --color-fac-amber-800: #8a540a;
+  --color-fac-amber-900: #4b2a07;
+  --color-fac-amber-950: #2f1a04;
+  /* วิทยาศาสตร์ฯ (ฟ้า) */
+  --color-fac-cyan-100: #bff3fb;
+  --color-fac-cyan-500: #16a3b8;
+  --color-fac-cyan-900: #063b48;
+  --color-fac-cyan-950: #042a33;
+  /* วิทยาลัยชัยบาดาลพิพัฒน์ (เขียวใบไม้) */
+  --color-fac-lime-100: #e9f7c9;
+  --color-fac-lime-500: #8db33a;
+  --color-fac-lime-600: #6d9a20;
+  --color-fac-lime-900: #2d3a10;
+  --color-fac-lime-950: #1c2509;
+  --color-fac-lime-990: #141a06;
+
+  /* ทองเข้ม (ด้านมืดของวัตถุสีทองในภาพ 3D) */
+  --color-gold-600: #b47d14;
+  --color-gold-700: #8a5f0f;
+  --color-gold-800: #6e4b0a;
+
+  /* สีเป้าหมาย SDGs 1-9 ของสหประชาชาติ (สีทางการ ไม่ควรแก้) */
+  --color-sdg-1: #e5243b;
+  --color-sdg-2: #dda63a;
+  --color-sdg-3: #4c9f38;
+  --color-sdg-4: #c5192d;
+  --color-sdg-5: #ff3a21;
+  --color-sdg-6: #26bde2;
+  --color-sdg-7: #fcc30b;
+  --color-sdg-8: #a21942;
+  --color-sdg-9: #fd6925;
+
+  /* เขียวเพิ่มเติม */
+  --color-g650: #2c6a4b; /* แสงเรืองบนพื้นเขียวเข้ม (hero, หัวหน้าเพจ) */
+  --color-g200: #d9e8de; /* พื้นเขียวอ่อนตอนชี้เมาส์ */
+  --color-shadow: #10251a; /* สีเงา (เขียวเกือบดำ) */
+
+  /* ตัวหนังสือบนพื้นเขียวเข้ม: 1 สว่างสุด (หัวข้อ) → 3 จางสุด */
+  --color-on-dark: #e6eee8;
+  --color-on-dark2: #c8d6cc;
+  --color-on-dark3: #b5c7bb;
+  --color-on-gold: #1b1404; /* ตัวหนังสือบนปุ่มทอง */
+
+  /* ทองอ่อน และโทนครีม (ส่วนรับสมัคร) */
+  --color-gold-soft: #fbe6b4;
+  --color-gold3: #f7dc9a; /* ปลายไล่สีทองของหัวข้อ hero */
+  --color-cream: #f6efdd;
+  --color-cream-50: #fffdf7;
+  --color-cream-100: #fff7e3;
+  --color-cream-line: #e8dcc0;
+
+  /* เส้นขอบเข้มขึ้น (FAQ) */
+  --color-line-mid: #cfdcd4;
+  --color-line-dark: #b9cbbf;
+
+  /* สีโลโก้แอปโซเชียล: เป็นสีของแบรนด์นั้นๆ ไม่ควรแก้ */
+  --color-brand-facebook: #1877f2;
+  --color-brand-line: #06c755;
+  --color-brand-x: #000;
+  --color-brand-ig1: #fdf497;
+  --color-brand-ig2: #fd5949;
+  --color-brand-ig3: #d6249f;
+  --color-brand-ig4: #285aeb;
+  --color-brand-tiktok-cyan: #25f4ee;
+  --color-brand-tiktok-red: #fe2c55;
+
+  --font-serif: "Noto Serif Thai", serif;
+  --font-sans: "IBM Plex Sans Thai", system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+:root {
+  /* ไอคอนกากบาท (ใช้กับปุ่มล้างคำค้น) */
+  --icon-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 1.5l9 9m0-9l-9 9' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  --wrap: 1240px;
+  --ease: var(--ease-out-soft);
+}

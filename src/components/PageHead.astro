@@ -1,0 +1,43 @@
+---
+// แถบหัวหน้าสีเขียวเข้ม สำหรับทุกหน้าที่ไม่ใช่หน้าแรก (ใช้ซ้ำได้: ข่าว, คณะ, หน่วยงาน ฯลฯ)
+// <PageHead crumbs={[{ label: "หน้าแรก", href: "/" }, { label: "ข่าวสาร" }]} title="ข่าวสาร" lead="..." >
+//   ใส่อะไรเพิ่มใต้หัวข้อได้ เช่น ช่องค้นหา
+// </PageHead>
+// CSS: src/styles/layout/page-head.css
+import Icon from "./Icon.astro";
+import { getLang, useText } from "../i18n/index.js";
+import { UI } from "../i18n/ui.js";
+
+/**
+ * Props
+ * - crumbs: { label: string, href?: string }[]  เส้นทางนำทาง (ตัวสุดท้ายไม่ต้องมี href = หน้าปัจจุบัน)
+ * - title: string
+ * - lead?: string
+ * - titleLang?: string  ภาษาของหัวข้อ ถ้าต่างจากหน้า (เช่น ข่าวภาษาไทยบนหน้าอังกฤษ)
+ * - eyebrow?: string  ข้อความเล็กเหนือหัวข้อ
+ */
+const { crumbs = [], title, lead, titleLang, eyebrow } = Astro.props;
+const t = useText(getLang(Astro));
+---
+
+<header class="phead" data-dark>
+  <div class="wrap">
+    <!-- data-swap: หน้าที่เปลี่ยนเนื้อหาโดยไม่โหลดใหม่ (เช่น รายการข่าว) จะแทนที่ข้างในส่วนนี้ -->
+    <nav class="crumbs" aria-label={t(UI.newsPage.crumbs)} data-swap="crumbs">
+      <ol>
+        {crumbs.map((c, i) => (
+          <li>
+            {c.href ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
+            {i < crumbs.length - 1 && <Icon name="chev" class="sep" />}
+          </li>
+        ))}
+      </ol>
+    </nav>
+    {eyebrow && <p class="kicker">{eyebrow}</p>}
+    <h1 lang={titleLang} data-swap="title">
+      {title}
+    </h1>
+    {lead && <p class="lead">{lead}</p>}
+    <slot />
+  </div>
+</header>

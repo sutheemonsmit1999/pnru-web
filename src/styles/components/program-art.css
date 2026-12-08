@@ -1,0 +1,27 @@
+/* ภาพประจำสาขา (SVG)
+   (มาจาก components/ProgramArt.astro) */
+
+svg.part {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.35));
+}
+svg.part .f {
+  fill: var(--color-gold2);
+  stroke: none;
+}
+svg.part .s {
+  fill: rgba(255, 255, 255, 0.14);
+  stroke: none;
+}
+svg.part .w {
+  fill: #fff;
+  stroke: none;
+}

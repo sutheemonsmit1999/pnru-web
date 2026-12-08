@@ -1,0 +1,82 @@
+/* ค่าพื้นฐานของแท็ก HTML (body, หัวข้อ, ปุ่ม, focus) */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* ตัวคูณขนาดหัวข้อที่ยืดตามความกว้างจอ (font-size: clamp(..., calc(4vw * var(--text-scale)), ...)) */
+    --text-scale: 1;
+  }
+  /* ปุ่ม ก ก ก ในส่วนหัว: ขนาดทั้งเว็บเขียนเป็น rem จึงขยายตามค่านี้ทั้งหมด */
+  html[data-text="lg"] {
+    font-size: 112.5%;
+    --text-scale: 1.125;
+  }
+  html[data-text="xl"] {
+    font-size: 125%;
+    --text-scale: 1.25;
+  }
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-paper);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  h2 {
+    font-size: clamp(2rem, calc(4.2vw * var(--text-scale)), 3.5rem);
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* ปุ่ม × ล้างคำค้นในช่อง type="search": แทนปุ่มสีน้ำเงินของเบราว์เซอร์ด้วยกากบาทเส้นบางสีเทา
+     (Firefox ไม่มีปุ่มนี้อยู่แล้ว) */
+  input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    margin: 0 2px 0 8px;
+    border-radius: 50%;
+    cursor: pointer;
+    background-color: var(--color-ink3);
+    -webkit-mask: var(--icon-x) center / 12px no-repeat;
+    mask: var(--icon-x) center / 12px no-repeat;
+    opacity: 0.7;
+    transition:
+      opacity 0.15s,
+      background-color 0.15s;
+  }
+  input[type="search"]::-webkit-search-cancel-button:hover {
+    opacity: 1;
+    background-color: var(--color-ink);
+  }
+}
+
+/* ผู้ใช้ที่ตั้งค่า "ลดการเคลื่อนไหว" ไม่ต้องเห็นอนิเมชัน */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .rv {
+    opacity: 1;
+    transform: none;
+  }
+}

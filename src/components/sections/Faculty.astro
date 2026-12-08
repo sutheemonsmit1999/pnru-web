@@ -1,0 +1,277 @@
+---
+// ฉาก 4 · คณะและสาขา: การ์ดคณะ 6 ใบ กดแล้วเปิดหน้าต่าง (popup) แสดงสาขาทั้งหมดของคณะนั้น
+// popup ใช้ <dialog>: ปิดได้ด้วยปุ่ม X, ปุ่ม Esc หรือคลิกพื้นหลังมืด
+// ใน popup: การ์ดคณะใบใหญ่ = ลิงก์ไปเว็บคณะ · กดการ์ดสาขา = เปิดรายละเอียดสาขา (กดกลับเพื่อดูทุกสาขา)
+import Icon from "../Icon.astro";
+import Link from "../Link.astro";
+import FacultyObject from "../FacultyObject.astro";
+import ProgramArt from "../ProgramArt.astro";
+import { FACULTIES } from "../../data/site.js";
+import { PROGRAMS } from "../../data/programs.js";
+import { PROGRAM_DETAILS, DEGREE_FULL } from "../../data/program-details.js";
+import { ADMISSION_URL } from "../../data/site.js";
+import { getLang, useText } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+
+const lang = getLang(Astro);
+const t = useText(lang);
+const ui = UI.faculty;
+const other = (f) => (lang === "en" ? f.name.th : f.name.en);
+const pad = (n) => String(n).padStart(2, "0");
+const total = Object.values(PROGRAMS).reduce((s, l) => s + l.length, 0);
+// ชื่อปริญญาเต็ม เช่น "วิทยาศาสตรบัณฑิต สาขาวิชาคณิตศาสตร์" / "Bachelor of Science in Mathematics"
+const fullDegree = (p) => {
+  const d = DEGREE_FULL[p.d.th];
+  // หลักสูตรที่ชื่อปริญญาเป็นชื่อสาขาอยู่แล้ว (บัญชีบัณฑิต, การแพทย์แผนไทยประยุกต์บัณฑิต) ไม่ต้องต่อท้ายสาขา
+  if (["บช.บ.", "พทป.บ."].includes(p.d.th)) return t(d);
+  return lang === "en" ? `${d.en} in ${p.name.en}` : `${d.th} สาขาวิชา${p.name.th}`;
+};
+const colors = (f) => `--c1:${f.c[0]};--c2:${f.c[1]};--c3:${f.c[2]}`;
+---
+
+<section class="fac dark" id="faculty" data-dark>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <p class="eyebrow">{t(ui.eyebrow)}</p>
+        <h2>{t(ui.title)}</h2>
+      </div>
+      <p class="lead">
+        <strong>{total} {t(ui.programs)}</strong> · {t(ui.lead)}
+      </p>
+    </div>
+
+    <div class="cards">
+      {
+        FACULTIES.map((f, i) => {
+          const n = PROGRAMS[f.obj].length;
+          return (
+            <button
+              type="button"
+              class="fcard"
+              data-open={`fac-dlg-${i}`}
+              aria-haspopup="dialog"
+              style={colors(f)}
+            >
+              <span class="obj">
+                <FacultyObject name={f.obj} />
+              </span>
+              <span class="body">
+                <span class="tag">
+                  {pad(i + 1)} · {other(f)}
+                </span>
+                <span class="h">{t(f.name)}</span>
+                <span class="d">{t(f.d)}</span>
+                <span class="go">
+                  {n > 0 ? `${t(ui.open)} ${n} ${t(ui.programs)}` : t(ui.openInfo)} <Icon name="arrow" />
+                </span>
+              </span>
+            </button>
+          );
+        })
+      }
+    </div>
+    <p class="src">{t(ui.source)}</p>
+  </div>
+
+  {
+    FACULTIES.map((f, i) => {
+      const list = PROGRAMS[f.obj];
+      return (
+        <dialog class="fdlg" id={`fac-dlg-${i}`} aria-labelledby={`fac-dlg-h-${i}`} style={colors(f)}>
+          <button type="button" class="x" data-close aria-label={t(ui.close)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+          <div class="scroll" data-lenis-prevent>
+            <div class="panel">
+              <Link class="fcard fhero" href={f.u}>
+                <span class="obj">
+                  <FacultyObject name={f.obj} />
+                </span>
+                <span class="body">
+                  <span class="tag">
+                    {pad(i + 1)} · {other(f)}
+                  </span>
+                  <h3 class="h" id={`fac-dlg-h-${i}`}>
+                    {t(f.name)}
+                  </h3>
+                  <span class="d">{t(f.d)}</span>
+                  <span class="go">
+                    {t(ui.go)} <Icon name="arrow" />
+                  </span>
+                </span>
+              </Link>
+
+              {list.map((p, j) => (
+                <button
+                  type="button"
+                  class="prog"
+                  data-detail={`fac-pd-${i}-${j}`}
+                  aria-haspopup="true"
+                  style={`--gx:${(j * 37) % 100}%;--i:${j}`}
+                >
+                  <span class="art">
+                    <ProgramArt name={p.art} />
+                  </span>
+                  <span class="no">{pad(j + 1)}</span>
+                  <span class="info">
+                    <span class="deg">
+                      {t(p.d)} · {p.y} {t(ui.years)}
+                    </span>
+                    <span class="name">{t(p.name)}</span>
+                  </span>
+                </button>
+              ))}
+
+              {list.length === 0 && (
+                <div class="note">
+                  <p>{t(ui.noList)}</p>
+                  <Link class="btn btn-gold" href={f.u}>
+                    {t(ui.go)} <Icon name="arrow" />
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {list.map((p, j) => {
+              const info = PROGRAM_DETAILS[p.art];
+              return (
+                <article class="pdetail" id={`fac-pd-${i}-${j}`} aria-labelledby={`fac-pd-h-${i}-${j}`} hidden>
+                  <button type="button" class="back" data-back>
+                    <Icon name="arrow" /> {t(ui.back)}
+                  </button>
+                  <div class="pd-grid">
+                    <div class="pd-art" style={`--gx:${(j * 37) % 100}%`}>
+                      <span class="art">
+                        <ProgramArt name={p.art} />
+                      </span>
+                      <span class="pd-deg">{t(p.d)}</span>
+                    </div>
+                    <div class="pd-info">
+                      <span class="tag">{t(f.name)}</span>
+                      <h3 id={`fac-pd-h-${i}-${j}`}>{t(p.name)}</h3>
+                      <p class="full">{fullDegree(p)}</p>
+                      <ul class="facts">
+                        <li>
+                          <b>{t(ui.degree)}</b>
+                          {t(p.d)}
+                        </li>
+                        <li>
+                          <b>{t(ui.duration)}</b>
+                          {p.y} {t(ui.yearsLong)}
+                          {p.y === 2 ? ` (${t(ui.continuing)})` : ""}
+                        </li>
+                        <li>
+                          <b>{t(ui.level)}</b>
+                          {t(ui.bachelor)}
+                        </li>
+                      </ul>
+                      {info && (
+                        <>
+                          <h4>{t(ui.study)}</h4>
+                          <p class="about">{t(info.about)}</p>
+                          <h4>{t(ui.jobs)}</h4>
+                          <ul class="jobs">
+                            {info.jobs[lang === "en" ? "en" : "th"].map((jb) => (
+                              <li>{jb}</li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+                      <div class="acts">
+                        <Link class="btn btn-gold" href={ADMISSION_URL}>
+                          {t(ui.apply)} <Icon name="arrow" />
+                        </Link>
+                        <Link class="btn pd-ghost" href={f.u}>
+                          {t(ui.go)} <Icon name="arrow" />
+                        </Link>
+                      </div>
+                      <p class="pd-note">{t(ui.pdNote)}</p>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {/* แถบเลื่อนสีทองด้านขวา (แทนแถบเลื่อนของเบราว์เซอร์) */}
+          <span class="rail" aria-hidden="true">
+            <i />
+          </span>
+        </dialog>
+      );
+    })
+  }
+</section>
+
+<script>
+  const stop = () => dispatchEvent(new Event("pnru:scroll-stop"));
+  const start = () => dispatchEvent(new Event("pnru:scroll-start"));
+
+  document.querySelectorAll<HTMLButtonElement>("#faculty [data-open]").forEach((btn) => {
+    const dlg = document.getElementById(btn.dataset.open!) as HTMLDialogElement;
+    btn.addEventListener("click", () => {
+      showList();
+      dlg.showModal();
+      scroller.scrollTop = 0;
+      sync();
+      document.documentElement.classList.add("fac-lock");
+      stop();
+    });
+    const scroller = dlg.querySelector<HTMLElement>(".scroll")!;
+    const rail = dlg.querySelector<HTMLElement>(".rail")!;
+    const thumb = rail.querySelector("i")!;
+    // แถบทองยาวตามสัดส่วนที่มองเห็น และเลื่อนตามตำแหน่งที่อ่านอยู่
+    const sync = () => {
+      const { scrollTop, scrollHeight, clientHeight } = scroller;
+      const over = scrollHeight > clientHeight + 1;
+      rail.hidden = !over;
+      if (!over) return;
+      const h = clientHeight / scrollHeight;
+      thumb.style.height = `${h * 100}%`;
+      thumb.style.transform = `translateY(${(scrollTop / clientHeight) * 100}%)`;
+    };
+    scroller.addEventListener("scroll", sync, { passive: true });
+
+    // สลับมุมมอง: รายการสาขา <-> รายละเอียดสาขา
+    const panel = dlg.querySelector<HTMLElement>(".panel")!;
+    const details = [...dlg.querySelectorAll<HTMLElement>(".pdetail")];
+    let lastCard: HTMLElement | null = null;
+    const showList = () => {
+      details.forEach((d) => (d.hidden = true));
+      panel.hidden = false;
+    };
+    dlg.querySelectorAll<HTMLButtonElement>("[data-detail]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const detail = document.getElementById(card.dataset.detail!)!;
+        lastCard = card;
+        panel.hidden = true;
+        details.forEach((d) => (d.hidden = d !== detail));
+        scroller.scrollTop = 0;
+        sync();
+        detail.querySelector<HTMLElement>("[data-back]")!.focus({ preventScroll: true });
+      });
+    });
+    dlg.querySelectorAll("[data-back]").forEach((b) =>
+      b.addEventListener("click", () => {
+        showList();
+        sync();
+        lastCard?.scrollIntoView({ block: "center" });
+        lastCard?.focus({ preventScroll: true });
+      }),
+    );
+    addEventListener("resize", () => dlg.open && sync());
+    dlg.querySelector("[data-close]")!.addEventListener("click", () => dlg.close());
+    // คลิกที่พื้นหลังมืด (นอกกล่อง) = ปิด
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+    // ปิดแล้ว (ปุ่ม X, Esc, คลิกพื้นหลัง): ปลดล็อกการเลื่อนหน้า แล้วกลับไปที่การ์ดเดิม
+    dlg.addEventListener("close", () => {
+      document.documentElement.classList.remove("fac-lock");
+      start();
+      btn.focus({ preventScroll: true });
+    });
+  });
+</script>

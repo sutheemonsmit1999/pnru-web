@@ -1,0 +1,47 @@
+---
+// ฉาก 7 · ถาม-ตอบ: ใช้ <details> ของ HTML (เปิดปิดได้แม้ไม่มี JavaScript)
+import Icon from "../Icon.astro";
+import Link from "../Link.astro";
+import { FAQ, CONTACT, LINKS } from "../../data/site.js";
+import { getLang, useText } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+import { newTabsIn } from "../../lib/links.js";
+
+const t = useText(getLang(Astro));
+const ui = UI.faq;
+---
+
+<section class="faq" id="faq">
+  <div class="wrap grid">
+    <div>
+      <p class="eyebrow rv">{t(ui.eyebrow)}</p>
+      <h2 class="rv d1">{t(ui.title)}</h2>
+      <p class="lead rv d2">{t(ui.lead)}</p>
+      <div class="ask rv d3">
+        <h3>{t(ui.askTitle)}</h3>
+        <p>{t(ui.askText)}</p>
+        <div class="row">
+          <Link class="btn btn-gold" href={LINKS.board}>
+            {t(ui.board)}
+          </Link>
+          <Link class="btn btn-line" href={CONTACT.line}>
+            LINE
+          </Link>
+        </div>
+      </div>
+    </div>
+    <div>
+      {FAQ.map((item, i) => (
+        <details class="qa rv" id={`faq-${i}`} open={i === 0}>
+          <summary>
+            {t(item.q)}
+            <span class="pl">
+              <Icon name="plus" />
+            </span>
+          </summary>
+          <p set:html={newTabsIn(t(item.a))} />
+        </details>
+      ))}
+    </div>
+  </div>
+</section>

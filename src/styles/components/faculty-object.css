@@ -1,0 +1,23 @@
+/* วัตถุ 3D ประจำคณะ (SVG)
+   (มาจาก components/FacultyObject.astro) */
+/* ทุกกฎขึ้นต้นด้วย .fobj เพื่อไม่ให้ชนกับส่วนอื่น */
+
+.fobj svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.35));
+}
+.fobj svg .spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 18s linear infinite;
+}
+.fobj svg .spin.rev {
+  animation-direction: reverse;
+  animation-duration: 12s;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

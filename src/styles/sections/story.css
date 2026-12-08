@@ -1,0 +1,341 @@
+/* ฉาก 3 · แนะนำ: ไทม์ไลน์ + ตัวเลข
+   (มาจาก components/sections/Story.astro) */
+/* ทุกกฎขึ้นต้นด้วย .story, .stats เพื่อไม่ให้ชนกับส่วนอื่น */
+
+.story {
+  position: relative;
+  height: 300vh;
+  background: var(--color-paper);
+}
+.story .pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  align-items: center;
+}
+.story .left {
+  padding-left: max(32px, calc((100vw - var(--wrap)) / 2 + 32px));
+}
+.story .year {
+  margin: 18px 0 6px;
+  font-family: var(--font-serif);
+  font-size: clamp(90px, 13vw, 200px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-g700);
+}
+.story .year small {
+  margin-left: 10px;
+  vertical-align: top;
+  font-family: var(--font-sans);
+  font-size: 0.16em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-ink3);
+}
+.story .bar {
+  max-width: 420px;
+  height: 3px;
+  margin: 26px 0 22px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--color-line);
+}
+.story .bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-g700), var(--color-gold));
+}
+.story .right {
+  position: relative;
+  height: 100%;
+  list-style: none;
+  perspective: 1200px;
+}
+.story .mile {
+  position: absolute;
+  left: 8%;
+  right: 10%;
+  top: 50%;
+  transform: translateY(-50%);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+.story .mcard {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 26px;
+  align-items: start;
+  padding: 36px 38px;
+  border: 1px solid var(--color-line);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 40px 90px -40px color-mix(in srgb, var(--color-shadow) 45%, transparent);
+}
+.story .yr {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-g700);
+  color: #fff;
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.story .gold .yr {
+  background: var(--color-gold);
+  color: var(--color-on-gold);
+}
+.story .mcard h3 {
+  margin-bottom: 8px;
+  font-size: clamp(1.375rem, calc(2.1vw * var(--text-scale)), 1.875rem);
+}
+.story .mcard p {
+  color: var(--color-ink2);
+}
+
+.stats {
+  padding: 110px 0 120px;
+  background: var(--color-paper);
+}
+.stats .vision {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+  align-items: end;
+}
+.stats .vision h2 {
+  margin-top: 16px;
+}
+.stats blockquote {
+  font-family: var(--font-serif);
+  font-size: clamp(1.375rem, calc(2.3vw * var(--text-scale)), 2rem);
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--color-g800);
+}
+.stats blockquote::before {
+  content: "“";
+  display: block;
+  margin-bottom: 10px;
+  font-size: 80px;
+  line-height: 0.6;
+  color: var(--color-gold);
+}
+.stats .grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 56px;
+  border-top: 1px solid var(--color-line);
+}
+.stats .stat {
+  padding: 34px 28px 0 0;
+  border-right: 1px solid var(--color-line);
+}
+.stats .stat + .stat {
+  padding-left: 28px;
+}
+.stats .stat:last-child {
+  border-right: 0;
+}
+.stats .n {
+  font-family: var(--font-serif);
+  font-size: clamp(52px, 6vw, 88px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-g800);
+}
+.stats .stat p {
+  max-width: 24ch;
+  margin-top: 10px;
+  color: var(--color-ink2);
+}
+.stats .src {
+  margin-top: 22px;
+  font-size: 0.7812rem;
+  color: var(--color-ink3);
+}
+
+@media (max-width: 1100px) {
+  .stats .vision {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+}
+/* มือถือ: ล็อกจอเหมือนคอม แต่เรียงบน-ล่าง (ปี + คำอธิบายด้านบน, การ์ดลอยเข้ามาด้านล่าง)
+   ใช้ svh = ความสูงจอจริงตอนแถบที่อยู่ของเบราว์เซอร์มือถือแสดงอยู่ จะได้ไม่ล้นจอ */
+@media (max-width: 767px) {
+  .story {
+    height: 340vh;
+  }
+  .story .pin {
+    height: 100svh;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    padding-top: 88px; /* เว้นที่ให้แถบเมนูด้านบน (สูง 72px) */
+  }
+  .story .left {
+    padding: 0 20px;
+  }
+  .story .year {
+    margin: 10px 0 4px;
+    font-size: clamp(64px, 19vw, 96px);
+  }
+  .story .lead {
+    font-size: 0.9688rem;
+    line-height: 1.6;
+  }
+  .story .bar {
+    margin: 16px 0 14px;
+  }
+  .story .left .btn {
+    padding: 10px 18px;
+    font-size: 0.875rem;
+  }
+  .story .right {
+    perspective: 900px;
+  }
+  .story .mile {
+    left: 20px;
+    right: 20px;
+  }
+  .story .mcard {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 22px 22px 24px;
+    border-radius: 20px;
+  }
+  .story .yr {
+    justify-self: start;
+    font-size: 1.125rem;
+  }
+  .story .mcard h3 {
+    margin-bottom: 6px;
+  }
+  .story .mcard p {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+  .stats .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stats .stat,
+  .stats .stat + .stat {
+    padding: 26px 16px 26px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+}
+/* มือถือจอเตี้ย (เช่น iPhone SE): ซ่อนปุ่มอ่านประวัติและคำอธิบายในฉากล็อกจอ เหลือที่ให้การ์ด (ข้อความอังกฤษยาวกว่าไทย) */
+@media (max-width: 767px) and (max-height: 700px) {
+  .story .left .btn,
+  .story .lead {
+    display: none;
+  }
+  .story .year {
+    font-size: 60px;
+  }
+}
+/* มือถือแนวนอน (จอเตี้ยมาก): กลับไปเรียงซ้าย-ขวาแบบคอม ย่อทุกอย่างให้พอดีหนึ่งจอ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .story .pin {
+    grid-template-columns: 0.9fr 1.1fr;
+    grid-template-rows: none;
+    align-items: center;
+    padding-top: 64px; /* เว้นที่ให้แถบเมนูด้านบน */
+  }
+  .story .left {
+    padding: 0 0 0 max(20px, env(safe-area-inset-left));
+  }
+  .story .year {
+    margin: 6px 0 2px;
+    font-size: clamp(48px, 17vh, 72px);
+  }
+  .story .lead {
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .story .bar {
+    margin: 12px 0 0;
+  }
+  .story .left .btn {
+    display: none;
+  }
+  .story .mile {
+    left: 6%;
+    right: max(20px, env(safe-area-inset-right));
+  }
+  .story .mcard {
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: 18px;
+  }
+  .story .yr {
+    font-size: 1rem;
+  }
+  .story .mcard h3 {
+    font-size: 1.1875rem;
+  }
+  .story .mcard p {
+    font-size: 0.8438rem;
+    line-height: 1.55;
+  }
+}
+/* มือถือจอเล็กแนวนอน (สูงไม่เกิน 360px): การ์ดกระชับขึ้นอีก ข้อความอังกฤษยาวๆ ไม่ล้นจอ */
+@media (orientation: landscape) and (max-height: 360px) {
+  .story .mcard {
+    gap: 12px;
+    padding: 14px 18px;
+  }
+  .story .mcard h3 {
+    margin-bottom: 4px;
+    font-size: 1.0625rem;
+  }
+  .story .mcard p {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+}
+
+/* มือถือแนวนอน (จอสูงไม่ถึง 500px) กับตัวอักษรใหญ่ (ปุ่ม ก ก ก): จอเตี้ยเกินกว่าจะขยายได้
+   การ์ดประวัติจึงคงขนาดตัวอักษรปกติไว้ ไม่ให้การ์ดสูงเกินจอ */
+@media (orientation: landscape) and (max-height: 500px) {
+  html[data-text] .story .yr {
+    font-size: 16px;
+  }
+  html[data-text] .story .mcard h3 {
+    font-size: 19px;
+  }
+  html[data-text] .story .mcard p {
+    font-size: 13.5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  html[data-text] .story .mcard h3 {
+    font-size: 17px;
+  }
+  html[data-text] .story .mcard p {
+    font-size: 13px;
+  }
+}
+/* มือถือจอเตี้ยแนวตั้ง (เช่น iPhone SE) + ตัวอักษร "ใหญ่ที่สุด": การ์ดคงขนาดตัวอักษรปกติ ไม่ให้สูงจนทับแถบความคืบหน้า */
+@media (max-width: 767px) and (max-height: 700px) and (orientation: portrait) {
+  html[data-text="xl"] .story .yr {
+    font-size: 18px;
+  }
+  html[data-text="xl"] .story .mcard h3 {
+    font-size: 22px;
+  }
+  html[data-text="xl"] .story .mcard p {
+    font-size: 15px;
+  }
+}

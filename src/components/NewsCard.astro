@@ -1,0 +1,65 @@
+---
+// การ์ดข่าว 1 ใบ (หน้ารายการข่าว และ "ข่าวอื่นในหมวดนี้")
+// ข่าวที่ไม่มีรูปปก: แสดงพื้นสีประจำหมวดแทน
+// CSS: src/styles/components/news-card.css
+import Icon from "./Icon.astro";
+import Link from "./Link.astro";
+import { getLang, useText, pathIn, formatDate } from "../i18n/index.js";
+import { UI } from "../i18n/ui.js";
+import { newsHref, isExternal } from "../lib/links.js";
+
+/**
+ * Props
+ * - news: ข่าวจาก src/lib/news.js
+ * - big?: boolean  การ์ดใหญ่ (ข่าวเด่นหน้าแรกของรายการ)
+ * - heading?: "h2" | "h3"  ระดับหัวข้อ (ค่าเริ่มต้น h2)
+ */
+const { news: n, big = false, heading: H = "h2" } = Astro.props;
+const lang = getLang(Astro);
+const t = useText(lang);
+const href = newsHref(n, (p) => pathIn(lang, p));
+const cat = lang === "en" ? (UI.news.categories[n.category_slug] ?? n.category_name) : n.category_name;
+---
+
+<article class:list={["ncard", { big, noimg: !n.cover }]}>
+  <Link href={href} class="ncard-link">
+    <div class="ph" data-cat={n.category_slug}>
+      {n.cover ? (
+        <img
+          src={n.cover}
+          alt=""
+          loading={big ? "eager" : "lazy"}
+          fetchpriority={big ? "high" : undefined}
+          decoding="async"
+          data-fade
+        />
+      ) : (
+        <span class="ph-mark" aria-hidden="true">
+          PNRU
+        </span>
+      )}
+    </div>
+    <div class="tx">
+      <p class="meta">
+        <b>{cat}</b>
+        {big && n.is_featured && <span class="feat">{t(UI.newsPage.featured)}</span>}
+        <time datetime={n.published_at?.toISOString?.() ?? n.published_at}>
+          {formatDate(n.published_at, lang, big ? "long" : "short")}
+        </time>
+      </p>
+      <H class="clamp-3" lang="th">
+        {n.title}
+      </H>
+      {big && n.excerpt && (
+        <p class="ex clamp-2" lang="th">
+          {n.excerpt}
+        </p>
+      )}
+      {isExternal(href) && (
+        <span class="old">
+          {t(UI.newsPage.oldSite)} <Icon name="out" />
+        </span>
+      )}
+    </div>
+  </Link>
+</article>

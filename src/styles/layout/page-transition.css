@@ -1,0 +1,38 @@
+/* เปลี่ยนหน้า (เช่น กด TH / EN) แบบค่อยๆ จางเปลี่ยน ไม่กระพริบขาว
+   ใช้ View Transitions ของเบราว์เซอร์เอง: เบราว์เซอร์ที่ไม่รองรับจะเปลี่ยนหน้าแบบปกติ */
+@view-transition {
+  navigation: auto;
+}
+
+/* แถบเมนูด้านบนอยู่นิ่ง ไม่จางไปพร้อมเนื้อหา */
+.hdr {
+  view-transition-name: site-header;
+}
+
+/* แถบหัวหน้าสีเข้ม และแถบหมวดข่าว: ตอนเปลี่ยนหน้าในหมวดข่าวอยู่นิ่ง ไม่จางทั้งแถบ
+   (เปลี่ยนแค่ข้อความที่ต่างกัน เช่น ชื่อหมวด) */
+.phead {
+  view-transition-name: page-head;
+}
+.nlist .cats {
+  view-transition-name: news-cats;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: ease;
+}
+
+/* ระหว่างพากลับมาที่ตำแหน่งเดิมหลังเปลี่ยนภาษา: ของที่อยู่บนจอแสดงทันที ไม่เล่นอนิเมชันซ้ำ */
+html.lang-restore,
+html.lang-restore .rv {
+  scroll-behavior: auto !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}

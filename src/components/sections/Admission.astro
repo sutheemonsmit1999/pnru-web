@@ -1,0 +1,88 @@
+---
+// ฉาก 5 · สมัครเรียน
+import Icon from "../Icon.astro";
+import Link from "../Link.astro";
+import { ADMISSION_URL, ADMISSION_LEVELS, ADMISSION_STEPS, LINKS, OPEN_ROUND } from "../../data/site.js";
+import { getLang, useText } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+
+const t = useText(getLang(Astro));
+const ui = UI.admission;
+---
+
+<section class="adm" id="admission">
+  <div class="wrap grid">
+    <div>
+      <p class="eyebrow rv">{t(ui.eyebrow)}</p>
+      <h2 class="rv d1">
+        {t(ui.line1)}
+        <br />
+        {t(ui.line2)}
+      </h2>
+      <p class="lead rv d2">{t(ui.lead)}</p>
+      <div class="round rv d3">
+        <span class="st">
+          <i></i>
+          {t(ui.open)}
+        </span>
+        <h3>{t(OPEN_ROUND.title)}</h3>
+        <p>
+          {t(OPEN_ROUND.year)} · {t(OPEN_ROUND.level)}
+        </p>
+        <div class="row">
+          <Link href={ADMISSION_URL} class="btn btn-gold">
+            {t(ui.applyOnline)} <Icon name="arrow" />
+          </Link>
+          <Link href={OPEN_ROUND.url} class="btn btn-line">
+            {t(ui.notice)}
+          </Link>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="levels" role="tablist" aria-label={t(ui.levels)}>
+        {ADMISSION_LEVELS.map((l, i) => (
+          <button type="button" role="tab" aria-selected={i === 0 ? "true" : "false"}>
+            {t(l)}
+          </button>
+        ))}
+      </div>
+      <ol class="steps">
+        {ADMISSION_STEPS.map((s, i) => (
+          <li class:list={["rv", i && `d${i}`]}>
+            <Link class="step" href={s.u}>
+              <span class="num">{i + 1}</span>
+              <div>
+                <h4>{t(s.t)}</h4>
+                <p>{t(s.d)}</p>
+              </div>
+              <Icon name="chev" />
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <div class="links">
+        <Link class="chip" href={LINKS.campusLife}>
+          {t(ui.life)}
+        </Link>
+        <Link class="chip" href={LINKS.fees}>
+          {t(ui.fees)}
+        </Link>
+        <Link class="chip" href="https://lifelong.pnru.ac.th/">
+          {t(ui.lifelong)}
+        </Link>
+        <a class="chip" href="tel:025448046">
+          {t(ui.call)}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // แท็บระดับการศึกษา (ตอนนี้เปลี่ยนแค่สถานะปุ่ม ภายหลังกรองหลักสูตรจากฐานข้อมูลได้)
+  const tabs = [...document.querySelectorAll(".levels [role=tab]")];
+  tabs.forEach((t) =>
+    t.addEventListener("click", () => tabs.forEach((x) => x.setAttribute("aria-selected", String(x === t)))),
+  );
+</script>

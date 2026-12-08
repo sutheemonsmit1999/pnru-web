@@ -1,0 +1,256 @@
+/* ฉาก 2 · ข่าวสาร
+   (มาจาก components/sections/News.astro) */
+/* ทุกกฎขึ้นต้นด้วย .news เพื่อไม่ให้ชนกับส่วนอื่น */
+
+.news {
+  padding: 130px 0;
+  background: #fff;
+}
+.news .head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 30px;
+}
+.news .head h2 {
+  margin-top: 16px;
+}
+/* หมายเหตุใต้หัวข้อ (หน้าอังกฤษ: ตัวข่าวยังเป็นภาษาไทย) */
+.news .note {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  color: var(--color-ink3);
+}
+.news .tabs {
+  display: flex;
+  gap: 4px;
+  margin: 40px 0 34px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-line);
+  scrollbar-width: none;
+}
+.news .tabs button {
+  position: relative;
+  padding: 12px 16px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-ink3);
+  white-space: nowrap;
+}
+.news .tabs button[aria-selected="true"] {
+  color: var(--color-ink);
+}
+.news .tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--color-gold);
+}
+/* แต่ละแท็บ: การ์ดข่าวล่าสุดของหมวด (ซ้าย) + ข่าวถัดมา (ขวา) */
+.news .panel[hidden] {
+  display: none;
+}
+.news .panel {
+  animation: news-panel-in 0.4s var(--ease);
+}
+@keyframes news-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.news .grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 36px;
+}
+.news .feat {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--color-g50);
+}
+/* ภาพข่าวเด่น: แสดงเต็มภาพตามสัดส่วนจริง ไม่ตัดขอบ
+   ถ้ารูปสูงมาก (รูปแนวตั้ง) ย่อให้สูงไม่เกิน 520px แล้วเว้นพื้นด้านข้างแทน */
+.news .feat .ph {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-g50);
+}
+/* ข่าวไม่มีรูปปก: พื้นสีประจำหมวด (สีอยู่ใน components/news-card.css) */
+.news .feat.noimg .ph {
+  aspect-ratio: 16 / 9;
+}
+/* สีพื้นตั้งต้น (หมวดข่าวประชาสัมพันธ์): ตัวเลือกเบากว่า สีประจำหมวดจึงทับได้ */
+.news .noimg .ph {
+  background: linear-gradient(135deg, var(--color-g800), var(--color-g600));
+}
+.news .feat .ph-mark {
+  position: absolute;
+  right: 22px;
+  bottom: 8px;
+  font-family: var(--font-serif);
+  font-size: 88px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.12);
+}
+.news .feat img {
+  width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+  transition: transform 1s var(--ease);
+}
+.news .feat:hover img {
+  transform: scale(1.04);
+}
+.news .tx {
+  padding: 26px 28px 30px;
+}
+.news .feat h3 {
+  margin-top: 8px;
+  font-size: 1.5rem;
+}
+.news .item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.news .item:first-child {
+  padding-top: 0;
+}
+.news .item h4 {
+  font-size: 1.0312rem;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.news .item:hover h4 {
+  color: var(--color-g700);
+}
+.news .item .ico {
+  color: var(--color-ink3);
+  transition: transform 0.3s var(--ease);
+}
+.news .item:hover .ico {
+  transform: translateX(4px);
+  color: var(--color-g700);
+}
+/* ปุ่ม "ดูทั้งหมดในหมวด ..." ใต้รายการข่าว: พื้นเขียวอ่อน ตัวหนังสือเขียว (เด่นแต่ไม่ทึบ) */
+.news .more {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 24px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-g700) 18%, transparent);
+  background: var(--color-g100);
+  color: var(--color-g700);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  transition:
+    background 0.25s,
+    border-color 0.25s,
+    transform 0.25s var(--ease);
+}
+.news .more:hover {
+  border-color: color-mix(in srgb, var(--color-g700) 35%, transparent);
+  background: var(--color-g200);
+  transform: translateY(-2px);
+}
+.news .more .ico {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  transition: transform 0.25s var(--ease);
+}
+.news .more:hover .ico {
+  transform: translateX(3px);
+}
+.news .empty {
+  color: var(--color-ink3);
+}
+/* แท็บข่าวกิจกรรม: แถวภาพอัลบั้ม เลื่อนซ้ายขวาได้ */
+.news .row {
+  display: flex;
+  gap: 18px;
+  padding-bottom: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+/* ภาพกิจกรรม: ทุกรูปสูงเท่ากัน กว้างตามสัดส่วนจริงของแต่ละรูป ไม่ตัดขอบ
+   การ์ดกว้างเท่ารูป ชื่อกิจกรรมขึ้นบรรทัดใหม่ในความกว้างนั้น */
+.news .row a {
+  flex: none;
+  width: min-content;
+  scroll-snap-align: start;
+}
+.news .row .ph {
+  overflow: hidden;
+  border-radius: 18px;
+}
+.news .row img {
+  width: auto;
+  max-width: none;
+  height: min(210px, 42vw);
+  /* ก่อนรูปโหลดเสร็จ กันที่ไว้ 3:2 ก่อน */
+  aspect-ratio: auto 3 / 2;
+  transition: transform 0.8s var(--ease);
+}
+.news .row a:hover img {
+  transform: scale(1.05);
+}
+.news .row .meta {
+  margin-top: 12px;
+}
+.news .row p {
+  margin-top: 4px;
+  font-size: 0.9062rem;
+}
+/* แท็บเล็ตแนวตั้งและเล็กกว่า: การ์ดข่าวล่าสุดอยู่บน รายการอยู่ล่าง (แท็บเล็ตแนวนอน 1024px ยังเป็นซ้าย-ขวา) */
+@media (max-width: 1023px) {
+  .news .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+}
+@media (max-width: 767px) {
+  .news .feat {
+    border-radius: 18px;
+  }
+  .news .feat.noimg .ph {
+    aspect-ratio: 16 / 7;
+  }
+  .news .feat .ph-mark {
+    font-size: 56px;
+  }
+  .news .tx {
+    padding: 20px 20px 24px;
+  }
+  .news .feat h3 {
+    font-size: 1.25rem;
+  }
+  .news .more {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news .panel {
+    animation: none;
+  }
+}

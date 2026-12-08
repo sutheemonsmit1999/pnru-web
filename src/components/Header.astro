@@ -1,0 +1,460 @@
+---
+import Icon from "./Icon.astro";
+import Link from "./Link.astro";
+import { NAV, MENU } from "../data/site.js";
+import { getLang, useText, otherLang, pathIn } from "../i18n/index.js";
+import { UI } from "../i18n/ui.js";
+import { isExternal } from "../lib/links.js";
+
+const lang = getLang(Astro);
+const t = useText(lang);
+const ui = UI.header;
+const other = otherLang(lang);
+
+// หน้าแรกลิงก์ไปที่ฉากด้วย #ฉาก ตรงๆ หน้าอื่น (เช่น /news) ต้องกลับไปหน้าแรกก่อน: /#ฉาก
+const path = pathIn("th", Astro.url.pathname);
+const isHome = path === "/";
+const homeUrl = pathIn(lang, "/");
+const toChapter = (id) => (isHome ? `#${id}` : `${homeUrl}#${id}`);
+const fixHref = (u) => (!isHome && u?.startsWith("#") ? `${homeUrl}${u}` : u);
+// เมนูที่ตรงกับหน้าปัจจุบัน (หน้าอื่นนอกจากหน้าแรก) เช่น /news -> ข่าวสาร
+const currentCh = path.startsWith("/news") ? "news" : null;
+// ลิงก์ไปเว็บอื่นมีไอคอน ↗ ท้ายชื่อ และเปิดในแท็บใหม่ (<Link> ใส่ให้เอง)
+---
+
+<header class="hdr" id="hdr" data-home={isHome ? "true" : "false"}>
+  <div class="bar">
+    <a href={toChapter("home")} class="brand" aria-label={t(ui.home)}>
+      <!-- ตรามหาวิทยาลัย (ไฟล์จริงจาก www.pnru.ac.th) -->
+      <img class="logo" src="/img/pnru-logo.png" width="322" height="419" alt="" />
+      <span>
+        <b>PNRU</b>
+        <small>{t(ui.uni)}</small>
+      </span>
+    </a>
+
+    <!-- เมนูบนคอม: ชี้ที่เมนูหลักแล้วเมนูย่อยจะเลื่อนลงมา
+         จอสัมผัส: แตะครั้งแรกเปิดเมนูย่อย แตะอีกครั้งไปที่ฉากนั้น -->
+    <nav class="nav" id="nav" aria-label={t(ui.menu)}>
+      <ul class="nav-list">
+        {NAV.map((n) => (
+          <li class="nav-item">
+            <a
+              class:list={["top", { on: n.id === currentCh }]}
+              href={toChapter(n.id)}
+              data-ch={n.id}
+              aria-current={n.id === currentCh ? "page" : undefined}
+            >
+              {t(n.label)}
+              {MENU[n.id] && <Icon name="chev" class="caret" />}
+            </a>
+            {MENU[n.id] && (
+              <div class="panel" data-cols={MENU[n.id].cols ?? 1}>
+                <ul>
+                  {MENU[n.id].items.map((it) => (
+                    <li>
+                      <Link href={fixHref(it.u)} data-open={it.open}>
+                        <span>{t(it.t)}</span>
+                        {isExternal(it.u) && <Icon name="out" class="ext" />}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <!-- พื้นการ์ดเมนูย่อย: ยืดหดและเลื่อนตามเมนูที่ชี้อยู่ -->
+      <div class="dd-bg" aria-hidden="true">
+        <i></i>
+      </div>
+    </nav>
+
+    <div class="tools">
+      <!-- เปลี่ยนภาษา: ไปหน้าเดียวกันในอีกภาษา (สคริปต์ด้านล่างต่อท้ายด้วยฉากที่กำลังดูอยู่) -->
+      <a
+        href={pathIn(other, Astro.url.pathname) + Astro.url.search}
+        class="lang"
+        id="langSwitch"
+        hreflang={other}
+        lang={other}
+        aria-label={t(ui.switchTo)}
+      >
+        <span class:list={{ on: lang === "th" }}>TH</span> / <span class:list={{ on: lang === "en" }}>EN</span>
+      </a>
+      <!-- ปุ่มการเข้าถึง (อยู่ขวาสุด ถัดจาก TH / EN): กดแล้วเปิดแผงเลือกขนาดตัวอักษร ก ก ก (ค่าที่เลือกจำไว้ในเครื่อง: scripts/text-size-init.js) -->
+      <div class="a11y">
+        <button
+          class="icon-btn"
+          type="button"
+          id="a11yBtn"
+          aria-label={t(ui.a11y)}
+          aria-expanded="false"
+          aria-controls="a11yPanel"
+        >
+          <Icon name="access" />
+        </button>
+        <div class="a11y-panel" id="a11yPanel" role="group" aria-labelledby="a11yTitle" hidden>
+          <p id="a11yTitle">{t(ui.textSize)}</p>
+          <div class="sizes">
+            {[
+              { v: "", label: ui.textMd },
+              { v: "lg", label: ui.textLg },
+              { v: "xl", label: ui.textXl },
+            ].map((o) => (
+              <button type="button" data-size={o.v} aria-label={t(o.label)} aria-pressed="false">
+                <span aria-hidden="true">{t(ui.textGlyph)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <button
+        class="icon-btn burger"
+        type="button"
+        id="burger"
+        aria-label={t(ui.openMenu)}
+        aria-expanded="false"
+        aria-controls="drawer"
+        data-open-label={t(ui.openMenu)}
+        data-close-label={t(ui.closeMenu)}
+      >
+        <Icon name="menu" class="i-open" />
+        <Icon name="close" class="i-close" />
+      </button>
+    </div>
+  </div>
+  <div class="prog" id="prog"></div>
+</header>
+
+<!-- เมนูมือถือ/แท็บเล็ต: แผ่นเมนูลอยใต้แถบด้านบน กดลูกศรท้ายเมนูเพื่อดูเมนูย่อย -->
+<div class="drawer" id="drawer" inert data-lenis-prevent>
+  <div class="sheet">
+    <nav aria-label={t(ui.menuMobile)}>
+      <ul>
+        {NAV.map((n) => (
+          <li class="m-item">
+            <div class="m-row">
+              <a href={toChapter(n.id)} data-ch={n.id} class:list={{ on: n.id === currentCh }}>
+                {t(n.label)}
+              </a>
+              {MENU[n.id] && (
+                <button
+                  type="button"
+                  class="m-exp"
+                  aria-expanded="false"
+                  aria-controls={`sub-${n.id}`}
+                  aria-label={`${t(ui.submenu)} ${t(n.label)}`}
+                >
+                  <Icon name="chev" />
+                </button>
+              )}
+            </div>
+            {MENU[n.id] && (
+              <div class="m-sub" id={`sub-${n.id}`}>
+                <ul>
+                  {MENU[n.id].items.map((it) => (
+                    <li>
+                      <Link href={fixHref(it.u)} data-open={it.open}>
+                        <span>{t(it.t)}</span>
+                        {isExternal(it.u) && <Icon name="out" class="ext" />}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</div>
+
+<!-- จุดบอกฉาก (มีเฉพาะหน้าแรก) -->
+{isHome && (
+  <nav class="dots light" id="dots" aria-label={t(ui.chapters)}>
+    {NAV.map((n) => (
+      <a href={`#${n.id}`} data-ch={n.id}>
+        <span>{t(n.label)}</span>
+        <i></i>
+      </a>
+    ))}
+  </nav>
+)}
+
+<script>
+  const hdr = document.getElementById("hdr");
+  const prog = document.getElementById("prog");
+  const dots = document.getElementById("dots");
+  const burger = document.getElementById("burger");
+  const drawer = document.getElementById("drawer");
+  const langSwitch = document.getElementById("langSwitch");
+
+  // ---- ปุ่มการเข้าถึง: เลือกขนาดตัวอักษร ก ก ก ----
+  const a11yBtn = document.getElementById("a11yBtn");
+  const a11yPanel = document.getElementById("a11yPanel");
+  const sizeBtns = [...a11yPanel.querySelectorAll("[data-size]")];
+  /** ทำเครื่องหมายปุ่มขนาดที่ใช้อยู่ */
+  function markSize() {
+    const cur = document.documentElement.dataset.text ?? "";
+    sizeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === cur)));
+  }
+  function setPanel(open) {
+    a11yPanel.hidden = !open;
+    a11yBtn.setAttribute("aria-expanded", String(open));
+  }
+  markSize();
+  a11yBtn.addEventListener("click", () => setPanel(a11yPanel.hidden));
+  sizeBtns.forEach((b) =>
+    b.addEventListener("click", () => {
+      const size = b.dataset.size;
+      if (size) document.documentElement.dataset.text = size;
+      else delete document.documentElement.dataset.text;
+      try {
+        if (size) localStorage.setItem("pnru:text-size", size);
+        else localStorage.removeItem("pnru:text-size");
+      } catch {
+        // บันทึกไม่ได้ (โหมดส่วนตัว): ใช้ได้เฉพาะหน้านี้
+      }
+      markSize();
+      // ตัวอักษรเปลี่ยนขนาด ความสูงของฉากก็เปลี่ยน: ให้อนิเมชันเลื่อนจอ (GSAP) คำนวณตำแหน่งใหม่
+      dispatchEvent(new Event("resize"));
+    }),
+  );
+  // กดที่อื่น หรือกด Esc: ปิดแผง
+  document.addEventListener("pointerdown", (e) => {
+    if (!a11yPanel.hidden && e.target instanceof Node && !a11yBtn.parentElement.contains(e.target)) setPanel(false);
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !a11yPanel.hidden) {
+      setPanel(false);
+      a11yBtn.focus();
+    }
+  });
+  const links = [...document.querySelectorAll("[data-ch]")];
+  const chapters = [...document.querySelectorAll("#main > section[id], #main > footer[id]")];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- เมนูย่อยบนคอม ----------
+  const nav = document.getElementById("nav");
+  const bg = nav.querySelector(".dd-bg");
+  const arrow = bg.querySelector("i");
+  let current = null; // เมนูหลัก (li) ที่เมนูย่อยเปิดอยู่
+  let closeTimer = 0;
+  let hushed = null; // เพิ่งกดเมนูนี้ ไม่ต้องเปิดเมนูย่อยซ้ำจนกว่าเมาส์จะออกจากเมนู
+  let touch = false;
+
+  // วางการ์ดใต้เมนูที่เลือก (ตรงกลางเมนู แต่ไม่ล้นขอบจอ)
+  function place(li) {
+    const panel = li.querySelector(".panel");
+    const list = panel.querySelector("ul");
+    const navBox = nav.getBoundingClientRect();
+    const top = li.querySelector(".top").getBoundingClientRect();
+    const w = list.offsetWidth;
+    const h = list.offsetHeight;
+    const center = top.left + top.width / 2;
+    const left = Math.min(Math.max(center - w / 2, 16), innerWidth - 16 - w);
+    const x = left - navBox.left;
+    panel.style.transform = `translateX(${x}px)`;
+    bg.style.width = `${w}px`;
+    bg.style.height = `${h}px`;
+    bg.style.transform = `translateX(${x}px)`;
+    arrow.style.transform = `translateX(${center - left}px) rotate(45deg)`;
+  }
+
+  function open(li) {
+    clearTimeout(closeTimer);
+    if (li === current || li === hushed) return;
+    if (!li.querySelector(".panel")) return close();
+    const first = !current;
+    current?.classList.remove("open");
+    current = li;
+    // เปิดครั้งแรก: การ์ดโผล่ตรงที่เลย ไม่เลื่อนมาจากตำแหน่งเก่า
+    nav.classList.toggle("instant", first || reduce);
+    place(li);
+    li.classList.add("open");
+    nav.classList.add("open");
+    if (first && !reduce) requestAnimationFrame(() => requestAnimationFrame(() => nav.classList.remove("instant")));
+  }
+  function close() {
+    clearTimeout(closeTimer);
+    current?.classList.remove("open");
+    current = null;
+    nav.classList.remove("open");
+  }
+  const closeSoon = () => {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(close, 160);
+  };
+
+  nav.querySelectorAll(".nav-item").forEach((li) => {
+    li.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "touch") return;
+      if (hushed && hushed !== li) hushed = null;
+      open(li);
+    });
+    li.addEventListener("focusin", () => open(li));
+  });
+  nav.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "touch") return;
+    hushed = null;
+    closeSoon();
+  });
+  nav.addEventListener("focusout", (e) => {
+    if (!nav.contains(e.relatedTarget)) closeSoon();
+  });
+  nav.addEventListener("pointerdown", (e) => (touch = e.pointerType === "touch"));
+  nav.addEventListener("click", (e) => {
+    const top = e.target.closest(".top");
+    const li = top?.parentElement;
+    // จอสัมผัส: แตะเมนูหลักครั้งแรกเปิดเมนูย่อยก่อน
+    if (top && touch && li !== current && li.querySelector(".panel")) {
+      e.preventDefault();
+      hushed = null;
+      open(li);
+      return;
+    }
+    if (e.target.closest("a")) {
+      hushed = current;
+      close();
+    }
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (current && !nav.contains(e.target)) close();
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !current) return;
+    const top = current.querySelector(".top");
+    hushed = current;
+    close();
+    top.focus();
+  });
+
+  // ---------- เมนูมือถือ/แท็บเล็ต ----------
+  let menuOpen = false;
+  function setMenu(open) {
+    menuOpen = open;
+    drawer.classList.toggle("open", open);
+    drawer.inert = !open;
+    burger.setAttribute("aria-expanded", String(open));
+    burger.setAttribute("aria-label", open ? burger.dataset.closeLabel : burger.dataset.openLabel);
+    document.body.style.overflow = open ? "hidden" : "";
+    // หยุดการเลื่อนแบบนุ่มของทั้งหน้าระหว่างเปิดเมนู (ฟังอยู่ที่ src/scripts/smooth-scroll.js)
+    dispatchEvent(new Event(open ? "pnru:scroll-stop" : "pnru:scroll-start"));
+    // สีแถบด้านบนคงตามส่วนที่อยู่ (ส่วนสีเข้ม = เขียว, ส่วนสีอ่อน = สีอ่อน) ไม่เปลี่ยนสีตอนเปิดเมนู
+    // บนส่วนสีเข้มใส่พื้นเขียว (tint) เสมอตอนเปิดเมนู กันตัวหนังสือลอยบนภาพเบลอ
+    const solid = shouldBeSolid();
+    hdr.classList.toggle("solid", solid);
+    hdr.classList.toggle("tint", !solid && (open || scrollY > 40));
+    if (open) drawer.querySelector(".sheet").scrollTop = 0;
+  }
+  burger.addEventListener("click", () => setMenu(!menuOpen));
+  drawer.addEventListener("click", (e) => {
+    const exp = e.target.closest(".m-exp");
+    if (exp) {
+      // เปิดเมนูย่อยทีละอัน
+      const on = exp.getAttribute("aria-expanded") !== "true";
+      drawer.querySelectorAll(".m-exp[aria-expanded=true]").forEach((b) => {
+        b.setAttribute("aria-expanded", "false");
+        b.closest(".m-item").classList.remove("open");
+      });
+      exp.setAttribute("aria-expanded", String(on));
+      exp.closest(".m-item").classList.toggle("open", on);
+      return;
+    }
+    // กดลิงก์ หรือกดพื้นมืดรอบเมนู: ปิดเมนู
+    if (e.target.closest("a") || !e.target.closest(".sheet")) setMenu(false);
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menuOpen) {
+      setMenu(false);
+      burger.focus();
+    }
+  });
+  // เปลี่ยนขนาดจอข้ามจุดที่เมนูเปลี่ยนแบบ: ปิดเมนูที่เปิดค้าง
+  matchMedia("(min-width: 1241px)").addEventListener("change", () => {
+    setMenu(false);
+    close();
+  });
+
+  // ลิงก์เมนูย่อยที่เปิดแท็บหรือคำถามให้ด้วย (data-open = id ของแท็บ/คำถาม)
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-open]");
+    const el = a && document.getElementById(a.dataset.open);
+    if (!el) return;
+    if (el.tagName === "DETAILS") el.open = true;
+    else el.click();
+  });
+
+  // ---------- แถบด้านบน + จุดบอกฉาก ----------
+  // หน้าแรก: พื้นทึบเมื่อเลื่อนพ้นฉากแรก / หน้าอื่น: พื้นทึบทันทีที่เลื่อนพ้นแถบสีเข้มด้านบน
+  const isHome = hdr.dataset.home === "true";
+  const darkParts = [...document.querySelectorAll("[data-dark]")];
+  function shouldBeSolid() {
+    // ใต้แถบเมนู (ระยะ 80px จากบนจอ) เป็นส่วนสีเข้มหรือไม่
+    // ใช้ตำแหน่งกล่องแทน elementFromPoint เพราะตอนหน้าเพิ่งเปิด (ระหว่างอนิเมชันเปลี่ยนหน้า) elementFromPoint หาไม่เจอ
+    const onDark = darkParts.some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.top <= 80 && r.bottom > 80;
+    });
+    return (!isHome || scrollY > innerHeight * 0.85) && !onDark;
+  }
+
+  let ticking = false;
+  function update() {
+    ticking = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    prog.style.width = max > 0 ? `${(scrollY / max) * 100}%` : "0";
+    if (!menuOpen) {
+      const solid = shouldBeSolid();
+      hdr.classList.toggle("solid", solid);
+      // บนฉากสีเข้ม (ยกเว้นตอนอยู่บนสุดของหน้า) ใช้พื้นเขียวโปร่งแสง
+      hdr.classList.toggle("tint", !solid && scrollY > 40);
+    }
+
+    let cur = chapters[0];
+    for (const s of chapters) if (s.getBoundingClientRect().top <= innerHeight * 0.45) cur = s;
+    if (!cur) return;
+    links.forEach((a) => a.classList.toggle("on", a.dataset.ch === cur.id));
+    dots?.classList.toggle("light", cur.hasAttribute("data-dark"));
+    // กดเปลี่ยนภาษาแล้วกลับมาที่ฉากเดิม
+    langSwitch.hash = cur.id === "home" ? "" : cur.id;
+  }
+  addEventListener(
+    "scroll",
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    },
+    { passive: true },
+  );
+  addEventListener("resize", () => {
+    update();
+    if (current) place(current);
+  });
+  update();
+
+  // ---------- เปลี่ยนภาษาแบบนุ่มๆ ----------
+  // จำว่าดูฉากไหนอยู่และเลื่อนเข้าไปในฉากกี่ px แล้วเปิดหน้าภาษาใหม่โดยไม่ใส่ #ฉาก
+  // หน้าใหม่จะพากลับมาที่เดิมทันทีก่อนวาดจอ (src/scripts/lang-restore.js) จึงไม่เห็นจอเลื่อน
+  // ถ้าปิด JavaScript ลิงก์ยังใช้ได้ตามปกติ (มี #ฉาก ต่อท้ายจาก update())
+  langSwitch.addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // เปิดแท็บใหม่ = ปล่อยตามปกติ
+    let top = chapters[0];
+    for (const s of chapters) if (s.getBoundingClientRect().top <= 1) top = s;
+    if (!top) return;
+    e.preventDefault();
+    try {
+      sessionStorage.setItem("pnru:lang-pos", JSON.stringify({ id: top.id, offset: -top.getBoundingClientRect().top }));
+    } catch {
+      // โหมดส่วนตัวบางเบราว์เซอร์เขียน sessionStorage ไม่ได้: ไปตาม #ฉาก แทน
+      location.href = langSwitch.href;
+      return;
+    }
+    location.href = langSwitch.pathname;
+  });
+</script>

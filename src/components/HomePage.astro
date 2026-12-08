@@ -1,0 +1,33 @@
+---
+// เนื้อหาหน้าแรก: 8 ฉาก (1 เมนู = 1 ฉาก)
+// ใช้ร่วมกันทั้งหน้าไทย (pages/index.astro) และหน้าอังกฤษ (pages/en/index.astro)
+// ภาษาเลือกจากที่อยู่หน้าเอง: / = ไทย, /en/ = อังกฤษ
+import Layout from "../layouts/Layout.astro";
+import Hero from "./sections/Hero.astro";
+import Story from "./sections/Story.astro";
+import Faculty from "./sections/Faculty.astro";
+import Life from "./sections/Life.astro";
+import Admission from "./sections/Admission.astro";
+import Units from "./sections/Units.astro";
+import News from "./sections/News.astro";
+import Faq from "./sections/Faq.astro";
+import Contact from "./sections/Contact.astro";
+---
+
+<!-- ลำดับฉากต้องตรงกับ NAV ใน src/data/site.js (เมนูและจุดบอกฉากเรียงตามนั้น)
+     Life (ชีวิตในรั้ว) เป็นส่วนต่อท้ายฉากคณะ ไม่มีเมนูของตัวเอง -->
+<Layout>
+  <Hero />
+  <News />
+  <Story />
+  <Faculty />
+  <Life />
+  <Admission />
+  <Units />
+  <Faq />
+  <Contact />
+</Layout>
+
+<script>
+  import "../scripts/reveal.js";
+</script>

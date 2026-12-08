@@ -1,0 +1,69 @@
+---
+// ตัวเลขหน้า: ‹ ก่อนหน้า  1 … 4 5 6 … 12  ถัดไป ›
+// CSS: src/styles/components/pager.css
+import Icon from "./Icon.astro";
+import { getLang, useText } from "../i18n/index.js";
+import { UI } from "../i18n/ui.js";
+
+/**
+ * Props
+ * - page: number    หน้าปัจจุบัน (เริ่มที่ 1)
+ * - pages: number   จำนวนหน้าทั้งหมด
+ * - href: (page: number) => string  สร้างลิงก์ไปหน้าที่ต้องการ
+ */
+const { page, pages, href } = Astro.props;
+const t = useText(getLang(Astro));
+const ui = UI.newsPage;
+
+// แสดงหน้าแรก หน้าสุดท้าย และหน้ารอบๆ หน้าปัจจุบัน ที่เหลือย่อเป็น …
+const nums = [];
+for (let p = 1; p <= pages; p++) {
+  if (p === 1 || p === pages || Math.abs(p - page) <= 1) nums.push(p);
+  else if (nums.at(-1) !== "…") nums.push("…");
+}
+const label = t(ui.pageOf).replace("{p}", page).replace("{n}", pages);
+---
+
+{pages > 1 && (
+  <nav class="pager" id="pager" aria-label={t(ui.pages)}>
+    {page > 1 ? (
+      <a class="step" href={href(page - 1)} rel="prev" data-keep="pager">
+        <Icon name="chev" class="flip" />
+        <span>{t(ui.prev)}</span>
+      </a>
+    ) : (
+      <span class="step off" aria-hidden="true">
+        <Icon name="chev" class="flip" />
+        <span>{t(ui.prev)}</span>
+      </span>
+    )}
+    <ol>
+      {nums.map((p) =>
+        p === "…" ? (
+          <li class="gap" aria-hidden="true">
+            …
+          </li>
+        ) : (
+          <li>
+            <a href={href(p)} aria-current={p === page ? "page" : undefined} data-keep="pager">
+              {p}
+            </a>
+          </li>
+        ),
+      )}
+    </ol>
+    {/* มือถือ: แสดง "หน้า 2 จาก 5" แทนตัวเลขทุกหน้า */}
+    <span class="where">{label}</span>
+    {page < pages ? (
+      <a class="step" href={href(page + 1)} rel="next" data-keep="pager">
+        <span>{t(ui.next)}</span>
+        <Icon name="chev" />
+      </a>
+    ) : (
+      <span class="step off" aria-hidden="true">
+        <span>{t(ui.next)}</span>
+        <Icon name="chev" />
+      </span>
+    )}
+  </nav>
+)}

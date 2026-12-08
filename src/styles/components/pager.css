@@ -1,0 +1,86 @@
+/* ตัวเลขหน้า (มาจาก components/Pager.astro) */
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 56px;
+}
+.pager ol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pager a,
+.pager .gap,
+.pager .step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px; /* แตะง่ายบนมือถือ */
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.pager ol a {
+  border: 1px solid var(--color-line);
+  background: #fff;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.pager ol a:hover {
+  border-color: var(--color-g700);
+}
+.pager ol a[aria-current="page"] {
+  border-color: var(--color-g800);
+  background: var(--color-g800);
+  color: #fff;
+}
+.pager .gap {
+  min-width: 24px;
+  padding: 0;
+  color: var(--color-ink3);
+}
+.pager .step {
+  color: var(--color-g700);
+}
+.pager a.step:hover {
+  background: var(--color-g50);
+}
+.pager .step.off {
+  color: var(--color-line);
+}
+.pager .step svg {
+  width: 18px;
+  height: 18px;
+}
+.pager .flip {
+  transform: scaleX(-1);
+}
+/* "หน้า 2 จาก 5" ใช้บนมือถือแทนตัวเลขทุกหน้า */
+.pager .where {
+  display: none;
+  font-size: 0.875rem;
+  color: var(--color-ink2);
+}
+
+@media (max-width: 600px) {
+  .pager {
+    justify-content: space-between;
+    margin-top: 40px;
+  }
+  .pager ol {
+    display: none;
+  }
+  .pager .where {
+    display: block;
+  }
+  .pager .step {
+    padding: 0 8px;
+  }
+}

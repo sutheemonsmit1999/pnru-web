@@ -1,0 +1,130 @@
+/* แถบหัวหน้าสีเขียวเข้ม ของทุกหน้าที่ไม่ใช่หน้าแรก
+   (มาจาก components/PageHead.astro) */
+
+.phead {
+  position: relative;
+  overflow: hidden;
+  padding: 132px 0 56px; /* เว้นที่ให้แถบเมนูด้านบน (สูง 72px) */
+  color: #fff;
+  background:
+    radial-gradient(900px 420px at 85% 0%, var(--color-g650) 0%, transparent 65%),
+    linear-gradient(180deg, var(--color-g950), var(--color-g900));
+}
+/* ลายเส้นทองจางๆ มุมขวา ให้แถบไม่โล่งเกินไป */
+.phead::after {
+  content: "";
+  position: absolute;
+  right: -120px;
+  top: -120px;
+  width: 420px;
+  height: 420px;
+  border: 1px solid color-mix(in srgb, var(--color-gold2) 16%, transparent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 60px color-mix(in srgb, var(--color-gold2) 4%, transparent),
+    0 0 0 120px color-mix(in srgb, var(--color-gold2) 3%, transparent);
+  pointer-events: none;
+}
+.phead .wrap {
+  position: relative;
+  z-index: 1;
+}
+
+/* เส้นทางนำทาง: หน้าแรก › ข่าวสาร › หมวด */
+.phead .crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 0.875rem;
+  color: var(--color-on-dark3);
+}
+.phead .crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.phead .crumbs a {
+  transition: color 0.2s;
+}
+.phead .crumbs a:hover {
+  color: var(--color-gold2);
+}
+.phead .crumbs [aria-current] {
+  color: #fff;
+}
+.phead .crumbs .sep {
+  width: 14px;
+  height: 14px;
+  opacity: 0.5;
+}
+
+.phead .kicker {
+  margin-top: 22px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--color-gold2);
+}
+.phead h1 {
+  max-width: 22ch;
+  margin-top: 18px;
+  font-size: clamp(2.125rem, calc(4.4vw * var(--text-scale)), 3.625rem);
+  font-weight: 800;
+  /* ภาษาไทยต้องเว้นบรรทัดมาก กันวรรณยุกต์ชนกัน */
+  line-height: 1.32;
+  text-wrap: balance;
+}
+.phead .lead {
+  margin-top: 14px;
+  max-width: 62ch;
+  color: var(--color-on-dark2);
+}
+
+@media (max-width: 767px) {
+  .phead {
+    padding: 104px 0 36px;
+  }
+  .phead::after {
+    width: 260px;
+    height: 260px;
+    right: -110px;
+    top: -110px;
+  }
+  .phead .crumbs ol {
+    font-size: 0.8125rem;
+  }
+  .phead h1 {
+    margin-top: 14px;
+    font-size: clamp(1.75rem, calc(7.4vw * var(--text-scale)), 2.25rem);
+    line-height: 1.38;
+  }
+  .phead .lead {
+    font-size: 1rem;
+  }
+}
+/* มือถือแนวนอน (จอเตี้ยมาก): แถบหัวหน้าบางลง ไม่กินทั้งจอ เห็นเนื้อหาตั้งแต่แรก */
+@media (orientation: landscape) and (max-height: 500px) {
+  .phead {
+    padding: 86px 0 24px;
+  }
+  .phead .kicker {
+    margin-top: 12px;
+  }
+  .phead h1 {
+    max-width: none;
+    margin-top: 8px;
+    font-size: 1.875rem;
+  }
+  /* คำอธิบายใต้หัวข้อ: ซ่อน (จอเตี้ยเกิน ให้เห็นเนื้อหาเร็วขึ้น) */
+  .phead .lead {
+    display: none;
+  }
+}
+
+/* มือถือจอเล็ก + ตัวอักษร "ใหญ่ที่สุด" (ปุ่ม ก ก ก): ซ่อนคำอธิบายใต้หัวข้อ ให้เห็นเนื้อหาตั้งแต่จอแรก */
+@media (max-width: 767px) and (max-height: 700px) {
+  html[data-text="xl"] .phead .lead {
+    display: none;
+  }
+}

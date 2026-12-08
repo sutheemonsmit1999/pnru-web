@@ -1,0 +1,660 @@
+/* ส่วนหัว: เมนู + เมนูย่อย, เมนูมือถือ (drawer), จุดบอกฉาก
+   (มาจาก components/Header.astro) */
+/* ทุกกฎขึ้นต้นด้วย .hdr, .drawer, .dots เพื่อไม่ให้ชนกับส่วนอื่น */
+
+.hdr {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  color: #fff;
+  transition:
+    background 0.35s,
+    box-shadow 0.35s,
+    color 0.35s;
+}
+/* อยู่บนฉากสีเข้มและเลื่อนลงมาแล้ว: ใส่พื้นเขียวโปร่งแสง กันตัวหนังสือซ้อนกัน */
+.hdr.tint {
+  background: color-mix(in srgb, var(--color-g900) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.hdr.solid {
+  background: color-mix(in srgb, var(--color-paper) 86%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  color: var(--color-ink);
+  box-shadow: 0 1px 0 var(--color-line);
+}
+.hdr .bar {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 72px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+.hdr .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+/* ตรามหาวิทยาลัย: กำหนดแค่ความสูง ความกว้างตามสัดส่วนจริงของตรา */
+.hdr .logo {
+  width: auto;
+  height: 48px;
+}
+.hdr .brand b {
+  display: block;
+  font-size: 1.0625rem;
+  line-height: 1.1;
+}
+.hdr .brand small {
+  display: block;
+  font-size: 0.7188rem;
+  font-weight: 500;
+  opacity: 0.75;
+}
+/* ---------- เมนูหลักบนคอม ---------- */
+.hdr .nav {
+  position: relative;
+  align-self: stretch;
+  margin-left: auto;
+}
+.hdr .nav-list {
+  display: flex;
+  height: 100%;
+  gap: 2px;
+}
+.hdr .nav-item {
+  display: flex;
+  align-items: center;
+}
+.hdr .nav .top {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 9px 8px 12px;
+  border-radius: 999px;
+  font-size: 0.9062rem;
+  white-space: nowrap;
+  opacity: 0.86;
+  transition:
+    opacity 0.2s,
+    background 0.2s;
+}
+.hdr .nav .caret {
+  width: 13px;
+  height: 13px;
+  opacity: 0.55;
+  transform: rotate(90deg);
+  transition:
+    transform 0.3s var(--ease),
+    opacity 0.2s;
+}
+.hdr .nav-item:hover .top,
+.hdr .nav-item.open .top {
+  opacity: 1;
+  background: rgba(127, 127, 127, 0.12);
+}
+.hdr .nav-item.open .caret {
+  opacity: 1;
+  transform: rotate(-90deg);
+}
+.hdr .nav .top.on {
+  opacity: 1;
+}
+.hdr .nav .top.on::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-gold);
+}
+
+/* เมนูย่อย: รายการลิงก์วางบนการ์ดขาว (.dd-bg) ใต้แถบด้านบน
+   ระยะห่างระหว่างแถบกับการ์ดเป็นส่วนหนึ่งของเมนูย่อย เลื่อนเมาส์ผ่านได้โดยเมนูไม่ปิด */
+.hdr .panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  padding-top: 10px;
+  color: var(--color-ink);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  translate: 0 -6px;
+  transition:
+    opacity 0.15s,
+    translate 0.3s var(--ease),
+    visibility 0s 0.15s;
+}
+.hdr .nav-item.open .panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  translate: 0 0;
+  transition:
+    opacity 0.22s 0.05s,
+    translate 0.3s var(--ease),
+    visibility 0s;
+}
+.hdr .panel ul {
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: 380px;
+  padding: 10px;
+}
+.hdr .panel[data-cols="2"] ul {
+  grid-template-columns: repeat(2, minmax(220px, max-content));
+  column-gap: 4px;
+  max-width: none;
+}
+.hdr .panel a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.9062rem;
+  line-height: 1.45;
+  color: var(--color-ink2);
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.hdr .panel a:hover,
+.hdr .panel a:focus-visible {
+  background: var(--color-g50);
+  color: var(--color-g700);
+}
+.hdr .panel .ext {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  opacity: 0.4;
+  transition:
+    opacity 0.18s,
+    transform 0.25s var(--ease);
+}
+.hdr .panel a:hover .ext {
+  opacity: 1;
+  transform: translate(1px, -1px);
+}
+/* การ์ดขาว: ยืดหดและเลื่อนไปอยู่ใต้เมนูที่ชี้ (ตำแหน่งกับขนาดตั้งจากสคริปต์ใน Header.astro) */
+.hdr .dd-bg {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 6%, transparent),
+    0 24px 50px -20px color-mix(in srgb, var(--color-shadow) 40%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 -6px;
+  transition:
+    transform 0.34s var(--ease),
+    width 0.34s var(--ease),
+    height 0.34s var(--ease),
+    translate 0.3s var(--ease),
+    opacity 0.15s,
+    visibility 0s 0.15s;
+}
+.hdr .nav.open .dd-bg {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+  transition:
+    transform 0.34s var(--ease),
+    width 0.34s var(--ease),
+    height 0.34s var(--ease),
+    translate 0.3s var(--ease),
+    opacity 0.2s,
+    visibility 0s;
+}
+/* ลูกศรเล็กบนการ์ด ชี้ไปที่เมนูที่เปิดอยู่ */
+.hdr .dd-bg i {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px 0 0 0;
+  background: #fff;
+  box-shadow: -1px -1px 0 color-mix(in srgb, var(--color-ink) 6%, transparent);
+  transition: transform 0.34s var(--ease);
+}
+/* เปิดครั้งแรก: การ์ดค่อยๆ ปรากฏตรงที่เลย ไม่เลื่อนมาจากเมนูก่อนหน้า */
+.hdr .nav.instant .dd-bg,
+.hdr .nav.instant .dd-bg i {
+  transition-property: translate, opacity, visibility;
+}
+
+.hdr .tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hdr .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s;
+}
+.hdr .icon-btn:hover {
+  background: rgba(127, 127, 127, 0.14);
+}
+/* ปุ่มเปลี่ยนภาษา TH / EN: ภาษาที่กำลังใช้อยู่ตัวเข้ม อีกภาษาจางลง */
+.hdr .lang {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 8px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+.hdr .lang:hover {
+  background: rgba(127, 127, 127, 0.14);
+}
+.hdr .lang span {
+  opacity: 0.55;
+}
+.hdr .lang .on {
+  opacity: 1;
+}
+.hdr .burger {
+  display: none;
+}
+.hdr .burger .i-close,
+.hdr .burger[aria-expanded="true"] .i-open {
+  display: none;
+}
+.hdr .burger[aria-expanded="true"] .i-close {
+  display: block;
+}
+.hdr .prog {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0;
+  background: var(--color-gold);
+}
+
+/* ---------- เมนูมือถือ/แท็บเล็ต ----------
+   แผ่นเมนูลอยใต้แถบด้านบน พื้นหลังหรี่ลง กดพื้นมืดเพื่อปิด */
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: color-mix(in srgb, var(--color-shadow) 34%, transparent);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.25s,
+    visibility 0s 0.25s;
+}
+.drawer.open {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.25s,
+    visibility 0s;
+}
+.drawer .sheet {
+  position: absolute;
+  top: 80px;
+  right: 16px;
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 30px 60px -24px color-mix(in srgb, var(--color-shadow) 50%, transparent);
+  transform-origin: top right;
+  translate: 0 -8px;
+  scale: 0.98;
+  transition:
+    translate 0.3s var(--ease),
+    scale 0.3s var(--ease);
+}
+.drawer.open .sheet {
+  translate: 0 0;
+  scale: 1;
+}
+.drawer .m-item + .m-item {
+  border-top: 1px solid var(--color-line);
+}
+.drawer .m-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.drawer .m-row a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 500;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+/* จุดสีทองหน้าเมนูของฉากที่กำลังดูอยู่ */
+.drawer .m-row a::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.drawer .m-row a.on {
+  color: var(--color-g700);
+}
+.drawer .m-row a.on::before {
+  opacity: 1;
+}
+.drawer .m-row a:hover,
+.drawer .m-exp:hover {
+  background: var(--color-g50);
+}
+.drawer .m-exp {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--color-ink3);
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.drawer .m-exp .ico {
+  width: 18px;
+  height: 18px;
+  transform: rotate(90deg);
+  transition: transform 0.3s var(--ease);
+}
+.drawer .m-exp[aria-expanded="true"] {
+  color: var(--color-g700);
+}
+.drawer .m-exp[aria-expanded="true"] .ico {
+  transform: rotate(-90deg);
+}
+/* เมนูย่อย: ยืดลงอย่างนุ่มนวล มีเส้นนำสายตาด้านซ้าย */
+.drawer .m-sub {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s var(--ease);
+}
+.drawer .m-item.open .m-sub {
+  grid-template-rows: 1fr;
+}
+.drawer .m-sub ul {
+  min-height: 0;
+  overflow: hidden;
+  margin-left: 15px;
+  border-left: 1px solid var(--color-g100);
+  visibility: hidden;
+  transition: visibility 0s 0.32s;
+}
+.drawer .m-item.open .m-sub ul {
+  visibility: visible;
+  transition: visibility 0s;
+}
+.drawer .m-sub li:last-child {
+  margin-bottom: 8px;
+}
+.drawer .m-sub a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-left: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.9062rem;
+  line-height: 1.45;
+  color: var(--color-ink2);
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.drawer .m-sub a:hover {
+  background: var(--color-g50);
+  color: var(--color-g700);
+}
+.drawer .m-sub .ext {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  opacity: 0.4;
+}
+
+.dots {
+  position: fixed;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dots a {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 0.7812rem;
+  font-weight: 600;
+  color: var(--color-ink3);
+}
+.dots a span {
+  opacity: 0;
+  transform: translateX(6px);
+  transition: 0.25s var(--ease);
+  background: #fff;
+  color: var(--color-ink);
+  padding: 3px 10px;
+  border-radius: 99px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+.dots a:hover span,
+.dots a:focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+.dots a i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+  transition: 0.3s var(--ease);
+}
+.dots a.on i {
+  opacity: 1;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--color-gold);
+}
+.dots.light a {
+  color: var(--color-on-dark2);
+}
+
+/* เมนูเต็มต้องใช้ที่ประมาณ 1240px ถ้าจอแคบกว่านั้นให้ใช้ปุ่ม ☰ แทน (ไม่ให้ตัวหนังสือในเมนูถูกบีบ)
+   ปุ่มภาษากับ ☰ ชิดขวา */
+@media (max-width: 1240px) {
+  .hdr .nav {
+    display: none;
+  }
+  .hdr .burger {
+    display: grid;
+  }
+  .hdr .tools {
+    margin-left: auto;
+  }
+}
+/* เลือกตัวอักษรใหญ่ (ปุ่ม ก ก ก): เมนูเต็มกว้างขึ้น จึงเปลี่ยนเป็นปุ่ม ☰ เร็วขึ้น
+   (เมนูไทยต้องใช้ราว 1290px ที่ขนาด "ใหญ่" และ 1370px ที่ "ใหญ่ที่สุด") */
+@media (max-width: 1320px) {
+  html[data-text="lg"] .hdr .nav {
+    display: none;
+  }
+  html[data-text="lg"] .hdr .burger {
+    display: grid;
+  }
+  html[data-text="lg"] .hdr .tools {
+    margin-left: auto;
+  }
+}
+@media (max-width: 1400px) {
+  html[data-text="xl"] .hdr .nav {
+    display: none;
+  }
+  html[data-text="xl"] .hdr .burger {
+    display: grid;
+  }
+  html[data-text="xl"] .hdr .tools {
+    margin-left: auto;
+  }
+}
+@media (max-width: 1100px) {
+  .dots {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .hdr .bar {
+    padding: 0 16px;
+    gap: 12px;
+  }
+  .hdr .brand small {
+    display: none;
+  }
+  .hdr .logo {
+    height: 42px;
+  }
+  .drawer .sheet {
+    right: 8px;
+    width: calc(100vw - 16px);
+  }
+}
+
+/* ---- ปุ่มการเข้าถึง + แผงเลือกขนาดตัวอักษร ก ก ก ---- */
+.hdr .a11y {
+  position: relative;
+}
+.hdr .a11y .icon-btn .ico {
+  width: 22px;
+  height: 22px;
+}
+.hdr .a11y .icon-btn[aria-expanded="true"] {
+  background: rgba(127, 127, 127, 0.18);
+}
+/* แผงเป็นการ์ดขาวเสมอ ไม่ว่าส่วนหัวจะเป็นพื้นเข้มหรืออ่อน */
+.hdr .a11y-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 5;
+  padding: 14px 16px 16px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 6%, transparent),
+    0 24px 50px -20px color-mix(in srgb, var(--color-shadow) 40%, transparent);
+  animation: hdr-a11y-in 0.18s var(--ease);
+}
+.hdr .a11y-panel[hidden] {
+  display: none;
+}
+.hdr .a11y-panel p {
+  margin-bottom: 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-ink3);
+  white-space: nowrap;
+}
+.hdr .a11y-panel .sizes {
+  display: flex;
+  gap: 6px;
+}
+/* ตัว ก / A สามขนาด: ขนาดเป็น px ให้คงที่ ไม่ขยายตามค่าที่เลือก (จะได้เห็นเป็นเล็ก-กลาง-ใหญ่เสมอ) */
+.hdr .a11y-panel .sizes button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid var(--color-line);
+  border-radius: 12px;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.hdr .a11y-panel .sizes button:nth-child(1) {
+  font-size: 15px;
+}
+.hdr .a11y-panel .sizes button:nth-child(2) {
+  font-size: 19px;
+}
+.hdr .a11y-panel .sizes button:nth-child(3) {
+  font-size: 24px;
+}
+.hdr .a11y-panel .sizes button:hover {
+  border-color: var(--color-g700);
+}
+.hdr .a11y-panel .sizes button[aria-pressed="true"] {
+  border-color: var(--color-g700);
+  background: var(--color-g700);
+  color: #fff;
+}
+@keyframes hdr-a11y-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hdr .a11y-panel {
+    animation: none;
+  }
+}
+/* จอแคบ: แผง ก ก ก ชิดขอบขวาของส่วนหัว (ไม่ยึดกับปุ่ม จะได้ไม่ล้นจอด้านซ้าย) */
+@media (max-width: 700px) {
+  .hdr .a11y {
+    position: static;
+  }
+  .hdr .a11y-panel {
+    top: calc(100% - 4px);
+    right: 12px;
+  }
+}

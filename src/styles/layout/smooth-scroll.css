@@ -1,0 +1,23 @@
+/* เลื่อนหน้าแบบนุ่มด้วย Lenis (src/scripts/smooth-scroll.js)
+   Lenis ใส่คลาส .lenis ที่ <html> เองตอนทำงาน */
+
+/* Lenis คุมความนุ่มเอง: ปิด scroll-behavior: smooth ของ CSS ไม่ให้ซ้อนกันจนกระตุก */
+html.lenis {
+  scroll-behavior: auto;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+/* หยุดเลื่อนหน้าชั่วคราว (เช่น ตอนเปิดเมนูมือถือ) */
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+/* กล่องที่เลื่อนในตัวเอง: เลื่อนสุดแล้วไม่ไหลต่อไปที่หน้าข้างหลัง */
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+/* ระหว่างหน้ากำลังไหล iframe (เช่น แผนที่) ไม่แย่งล้อเมาส์ */
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}

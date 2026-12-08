@@ -1,0 +1,230 @@
+/* ฉาก 8 · ติดต่อเรา + footer
+   (มาจาก components/sections/Contact.astro) */
+/* ทุกกฎขึ้นต้นด้วย .contact เพื่อไม่ให้ชนกับส่วนอื่น */
+
+.contact {
+  padding-top: 120px;
+  overflow: hidden;
+  background: var(--color-g950);
+  color: var(--color-on-dark);
+}
+.contact .top {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 60px;
+  align-items: start;
+  padding-bottom: 80px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.contact h2 {
+  margin: 16px 0 18px;
+  font-size: clamp(2.25rem, calc(4.6vw * var(--text-scale)), 4rem);
+}
+/* โซเชียล: วงกลมสีประจำแอป เห็นแล้วรู้ทันทีว่าเป็นแอปไหน (โลโก้อยู่ใน components/BrandIcon.astro) */
+.contact .socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.contact .socials a {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.6);
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.25s;
+}
+.contact .socials a:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 28px -12px rgba(0, 0, 0, 0.7);
+}
+.contact .socials .bico {
+  width: 24px;
+  height: 24px;
+}
+.contact .socials a[data-brand="facebook"] {
+  background: var(--color-brand-facebook);
+}
+.contact .socials a[data-brand="instagram"] {
+  background: radial-gradient(
+    circle at 30% 107%,
+    var(--color-brand-ig1) 0%,
+    var(--color-brand-ig1) 5%,
+    var(--color-brand-ig2) 45%,
+    var(--color-brand-ig3) 60%,
+    var(--color-brand-ig4) 90%
+  );
+}
+/* X กับ TikTok พื้นดำ: เพิ่มขอบบางๆ ให้แยกจากพื้นเขียวเข้มได้ */
+.contact .socials a[data-brand="x"],
+.contact .socials a[data-brand="tiktok"] {
+  background: var(--color-brand-x);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 10px 22px -12px rgba(0, 0, 0, 0.6);
+}
+.contact .socials a[data-brand="line"] {
+  background: var(--color-brand-line);
+}
+.contact .info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.contact .box {
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.05);
+  transition: border-color 0.2s;
+}
+.contact .box:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.contact .box small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.8125rem;
+  color: var(--color-on-dark3);
+}
+.contact .box b {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.contact .map {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.contact .sitemap {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 36px;
+  padding: 70px 0;
+}
+.contact h5 {
+  margin-bottom: 16px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--color-gold2);
+}
+.contact .sitemap a {
+  display: block;
+  padding: 4px 0;
+  font-size: 0.875rem;
+  color: var(--color-on-dark2);
+  transition: color 0.2s;
+}
+.contact .sitemap a:hover {
+  color: #fff;
+}
+/* ยอดผู้เข้าชม: ขวาบน เหนือเส้นคั่น footer */
+.contact .visits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 0 0 18px;
+  font-size: 0.8125rem;
+  color: var(--color-on-dark3);
+}
+.contact .vlabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.contact .pulse {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-gold);
+}
+.contact .pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-gold);
+  animation: visit-pulse 2s ease-out infinite;
+}
+@keyframes visit-pulse {
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+.contact .vstat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.contact .vstat b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+@media (max-width: 700px) {
+  .contact .visits {
+    justify-content: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact .pulse::after {
+    animation: none;
+  }
+}
+.contact .legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 26px 0 max(40px, calc(20px + env(safe-area-inset-bottom)));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.8125rem;
+  color: var(--color-on-dark3);
+}
+.contact .legal nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.contact .legal a:hover {
+  color: #fff;
+}
+@media (max-width: 1100px) {
+  .contact .top {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+  .contact .sitemap {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .contact .socials {
+    gap: 10px;
+  }
+  .contact .socials a {
+    width: 46px;
+    height: 46px;
+  }
+  .contact .info {
+    grid-template-columns: 1fr;
+  }
+}
+/* จอสัมผัส: ไม่ต้องยกปุ่มตอนแตะ */
+@media (hover: none) {
+  .contact .socials a:hover {
+    transform: none;
+  }
+}

@@ -1,0 +1,40 @@
+/* แถบแจ้งการใช้คุกกี้ (PDPA)
+   (มาจาก components/CookieBar.astro) */
+/* ทุกกฎขึ้นต้นด้วย .cookie เพื่อไม่ให้ชนกับส่วนอื่น */
+
+.cookie {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  max-width: min(420px, calc(100vw - 32px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 10px;
+  align-items: center;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.45);
+  transform: translateY(160%);
+  transition: transform 0.7s var(--ease);
+}
+.cookie[hidden] {
+  display: none;
+}
+.cookie.show {
+  transform: none;
+}
+.cookie p {
+  flex-basis: 100%;
+  color: var(--color-ink2);
+}
+.cookie a {
+  text-decoration: underline;
+}
+.cookie .btn {
+  padding: 10px 16px;
+  font-size: 0.875rem;
+}

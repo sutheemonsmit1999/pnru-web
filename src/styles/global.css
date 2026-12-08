@@ -1,0 +1,38 @@
+/* ไฟล์หลักของ CSS: รวมทุกไฟล์ตามหมวด (ลำดับมีผล อย่าสลับ)
+   อยากแก้ส่วนไหน เปิดไฟล์ของหมวดนั้นได้เลย */
+@import "tailwindcss";
+
+/* 1) พื้นฐาน: สี ฟอนต์ ค่ากลาง และคลาสที่ใช้ร่วมกัน */
+@import "./base/tokens.css";
+@import "./base/base.css";
+@import "./base/components.css";
+
+/* 2) โครงหน้า: ส่วนหัว กล่องค้นหา แถบคุกกี้ */
+@import "./layout/layout.css";
+@import "./layout/header.css";
+@import "./layout/search.css";
+@import "./layout/cookie-bar.css";
+@import "./layout/page-transition.css";
+@import "./layout/smooth-scroll.css";
+@import "./layout/page-head.css";
+
+/* 3) ชิ้นส่วนย่อย */
+@import "./components/faculty-object.css";
+@import "./components/program-art.css";
+@import "./components/news-card.css";
+@import "./components/pager.css";
+
+/* 4) หน้าแรก: 8 ฉาก เรียงตามลำดับบนหน้า */
+@import "./sections/hero.css";
+@import "./sections/news.css";
+@import "./sections/story.css";
+@import "./sections/faculty.css";
+@import "./sections/life.css";
+@import "./sections/admission.css";
+@import "./sections/units.css";
+@import "./sections/faq.css";
+@import "./sections/contact.css";
+
+/* 5) หน้าอื่นนอกจากหน้าแรก */
+@import "./pages/news-list.css";
+@import "./pages/news-detail.css";
