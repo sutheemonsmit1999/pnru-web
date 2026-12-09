@@ -3,6 +3,9 @@ import "../styles/global.css";
 import Header from "../components/Header.astro";
 import SearchPalette from "../components/SearchPalette.astro";
 import CookieBar from "../components/CookieBar.astro";
+import NewsPop from "../components/NewsPop.astro";
+import AlbumPopItem from "../components/AlbumPopItem.astro";
+import { ALBUMS } from "../data/site.js";
 import { getLang, useText, pathIn } from "../i18n/index.js";
 import { UI } from "../i18n/ui.js";
 import { withBase } from "../lib/links.js";
@@ -51,6 +54,12 @@ const alt = (l) => new URL(pathIn(l, Astro.url.pathname), Astro.url).href;
       <slot />
     </main>
     <SearchPalette />
+    {/* กล่อง popup (ข่าวและอัลบั้ม) มีหน้าละกล่องเดียว + เนื้อหา popup อัลบั้มภาพกิจกรรม
+        ใส่ไว้ทุกหน้า ผลค้นหาที่เป็นอัลบั้มจึงเปิด popup ได้ทุกหน้า ไม่ต้องออกไปเว็บเดิม */}
+    <NewsPop />
+    {ALBUMS.map((a) => (
+      <AlbumPopItem album={a} />
+    ))}
     <CookieBar />
     <span id="newTabHint" hidden>
       {t(UI.meta.newTab)}

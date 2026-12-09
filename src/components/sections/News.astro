@@ -2,9 +2,7 @@
 // ฉาก 2 · ข่าวสาร: ข้อมูลมาจากฐานข้อมูล MySQL ผ่าน src/lib/news.js (ถ้าต่อไม่ได้จะใช้ข่าวสำรอง)
 import Icon from "../Icon.astro";
 import Link from "../Link.astro";
-import NewsPop from "../NewsPop.astro";
 import NewsPopItem from "../NewsPopItem.astro";
-import AlbumPopItem from "../AlbumPopItem.astro";
 import { getHomeNews } from "../../lib/news.js";
 import { ALBUMS, OLD_SITE } from "../../data/site.js";
 import { newsHref, withBase } from "../../lib/links.js";
@@ -27,7 +25,7 @@ const date = (d, style) => formatDate(d, lang, style);
 
 // แท็บข่าว 5 หมวด ตามตาราง categories + แท็บ "กิจกรรม" (อัลบั้มภาพ ALBUMS ใน src/data/site.js) ต่อจากรับสมัครนักศึกษา
 // แท็บแรก "ข่าวมหาวิทยาลัย" มีแถวภาพกิจกรรมต่อท้ายข่าวด้วย
-// กดอัลบั้มที่ไหนก็เปิด popup ดูรูปทั้งหมด (AlbumPopItem.astro)
+// กดอัลบั้มที่ไหนก็เปิด popup ดูรูปทั้งหมด (AlbumPopItem.astro ใส่ไว้ใน Layout.astro)
 const ACTIVITY = { slug: "activity", name: t(ui.activityTab), activity: true };
 const at = categories.findIndex((c) => c.slug === "admission");
 const tabs =
@@ -189,11 +187,7 @@ const albumPop = (a) => `album-${a.album}`;
       );
     })}
   </div>
-  {/* เนื้อหา popup ของอัลบั้มภาพกิจกรรม (ใช้ร่วมกันทั้งแท็บกิจกรรม แถวภาพ และผลค้นหา) */}
-  {ALBUMS.map((a) => (
-    <AlbumPopItem album={a} />
-  ))}
-  <NewsPop />
+  {/* กล่อง popup และเนื้อหา popup อัลบั้มอยู่ใน Layout.astro (ใช้ร่วมกันทุกหน้า) */}
 </section>
 
 <script>

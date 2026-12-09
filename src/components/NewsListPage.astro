@@ -5,7 +5,6 @@
 import Layout from "../layouts/Layout.astro";
 import PageHead from "./PageHead.astro";
 import NewsCard from "./NewsCard.astro";
-import NewsPop from "./NewsPop.astro";
 import NewsPopItem from "./NewsPopItem.astro";
 import Pager from "./Pager.astro";
 import Icon from "./Icon.astro";
@@ -202,8 +201,7 @@ const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
       </div>
     </div>
   </section>
-  <!-- กล่อง popup อยู่นอก #news-results เพราะส่วนนั้นถูกแทนที่ตอนเปลี่ยนหมวด/หน้า (เนื้อหา popup อยู่ข้างในจึงเปลี่ยนตาม) -->
-  <NewsPop />
+  <!-- กล่อง popup (NewsPop) อยู่ใน Layout.astro นอก #news-results เพราะส่วนนั้นถูกแทนที่ตอนเปลี่ยนหมวด/หน้า -->
 </Layout>
 
 <script>
