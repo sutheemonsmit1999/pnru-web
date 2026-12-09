@@ -13,8 +13,9 @@ import { newsHref, isExternal, withBase } from "../lib/links.js";
  * - news: ข่าวจาก src/lib/news.js
  * - big?: boolean  การ์ดใหญ่ (ข่าวเด่นหน้าแรกของรายการ)
  * - heading?: "h2" | "h3"  ระดับหัวข้อ (ค่าเริ่มต้น h2)
+ * - pop?: boolean  กดแล้วเปิด popup สรุปข่าว (หน้าต้องมี NewsPop + NewsPopItem ของข่าวนี้)
  */
-const { news: n, big = false, heading: H = "h2" } = Astro.props;
+const { news: n, big = false, heading: H = "h2", pop = false } = Astro.props;
 const lang = getLang(Astro);
 const t = useText(lang);
 const href = newsHref(n, (p) => pathIn(lang, p));
@@ -22,7 +23,7 @@ const cat = lang === "en" ? (UI.news.categories[n.category_slug] ?? n.category_n
 ---
 
 <article class:list={["ncard", { big, noimg: !n.cover }]}>
-  <Link href={href} class="ncard-link">
+  <Link href={href} class="ncard-link" data-pop={pop ? n.id : undefined}>
     <div class="ph" data-cat={n.category_slug}>
       {n.cover ? (
         <img

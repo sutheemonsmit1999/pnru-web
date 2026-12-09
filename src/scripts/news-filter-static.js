@@ -2,6 +2,8 @@
 // หน้าเว็บมีข่าวทั้งหมดอยู่แล้ว สคริปต์นี้อ่าน ?category= และ ?q= จากที่อยู่ แล้วซ่อนข่าวที่ไม่ตรง
 // โหมดปกติ (Node.js) ไม่ใช้ไฟล์นี้: เซิร์ฟเวอร์กรองให้ และ news-list.js สลับเนื้อหาแทน
 
+import { search } from "./search-match.js";
+
 if (import.meta.env.STATIC_SITE) {
   const items = [...document.querySelectorAll(".nitem")];
   if (items.length) {
@@ -10,18 +12,27 @@ if (import.meta.env.STATIC_SITE) {
     const raw = (sp.get("q") ?? "").trim().slice(0, 100);
     const q = raw.toLowerCase();
 
-    let shown = 0;
-    items.forEach((el) => {
-      const ok = (!cat || el.dataset.ncat === cat) && (!q || el.dataset.ntext.includes(q));
-      el.hidden = !ok;
-      if (ok) shown++;
-    });
+    // หลายคำ = ต้องเจอทุกคำ (เหมือนเวอร์ชันเซิร์ฟเวอร์ใน lib/news.js)
+    const words = q.split(/\s+/).filter(Boolean);
+    const inCat = items.filter((el) => !cat || el.dataset.ncat === cat);
+    let match = inCat.filter((el) => words.every((w) => el.dataset.ntext.includes(w)));
+    // ไม่เจอตรงๆ: ข่าวที่ใกล้เคียง (พิมพ์ผิดนิดหน่อย)
+    const near = !match.length && !!q;
+    if (near)
+      match = search(
+        inCat.map((el) => ({ t: el.dataset.ntext, el })),
+        raw,
+        200,
+      ).map((x) => x.el);
+    items.forEach((el) => (el.hidden = !match.includes(el)));
+    const shown = match.length;
+    document.querySelector(".nlist .near")?.toggleAttribute("hidden", !(near && shown));
 
     // จำนวนข่าว
     const count = document.querySelector(".nlist .count");
     if (count) {
       const locale = document.documentElement.lang === "en" ? "en" : "th";
-      const tpl = (q ? count.dataset.tplQ : count.dataset.tpl) ?? "{n}";
+      const tpl = (q ? (near && shown ? count.dataset.tplNear : count.dataset.tplQ) : count.dataset.tpl) ?? "{n}";
       count.textContent = tpl.replace("{n}", shown.toLocaleString(locale)) + (q ? ` “${raw}”` : "");
     }
     document.getElementById("news-empty")?.toggleAttribute("hidden", shown > 0);

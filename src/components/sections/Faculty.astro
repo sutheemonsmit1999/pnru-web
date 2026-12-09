@@ -145,6 +145,12 @@ const progPhoto = (art) => withBase(`/img/programs/${art}.jpg`);
               </div>
             )}
           </div>
+          {f.photo && (
+            // เครดิตภาพคณะ (เฉพาะภาพจากแหล่งภาพใช้ฟรี) ซ่อนตอนดูรายละเอียดสาขา
+            <p class="pd-credit fac-credit">
+              {t(ui.photo)}: <Link href={f.photo.page}>{f.photo.by}</Link> · {f.photo.license} · {f.photo.site}
+            </p>
+          )}
 
           {list.map((p, j) => {
             const info = PROGRAM_DETAILS[p.art];
@@ -230,8 +236,8 @@ const progPhoto = (art) => withBase(`/img/programs/${art}.jpg`);
   const stop = () => dispatchEvent(new Event("pnru:scroll-stop"));
   const start = () => dispatchEvent(new Event("pnru:scroll-start"));
 
-  document.querySelectorAll<HTMLButtonElement>("#faculty [data-open]").forEach((btn) => {
-    const dlg = document.getElementById(btn.dataset.open!) as HTMLDialogElement;
+  document.querySelectorAll("#faculty [data-open]").forEach((btn) => {
+    const dlg = document.getElementById(btn.dataset.open);
     btn.addEventListener("click", () => {
       showList();
       dlg.showModal();
@@ -240,9 +246,9 @@ const progPhoto = (art) => withBase(`/img/programs/${art}.jpg`);
       document.documentElement.classList.add("fac-lock");
       stop();
     });
-    const scroller = dlg.querySelector<HTMLElement>(".scroll")!;
-    const rail = dlg.querySelector<HTMLElement>(".rail")!;
-    const thumb = rail.querySelector("i")!;
+    const scroller = dlg.querySelector(".scroll");
+    const rail = dlg.querySelector(".rail");
+    const thumb = rail.querySelector("i");
     // แถบทองยาวตามสัดส่วนที่มองเห็น และเลื่อนตามตำแหน่งที่อ่านอยู่
     const sync = () => {
       const { scrollTop, scrollHeight, clientHeight } = scroller;
@@ -256,22 +262,25 @@ const progPhoto = (art) => withBase(`/img/programs/${art}.jpg`);
     scroller.addEventListener("scroll", sync, { passive: true });
 
     // สลับมุมมอง: รายการสาขา <-> รายละเอียดสาขา
-    const panel = dlg.querySelector<HTMLElement>(".panel")!;
-    const details = [...dlg.querySelectorAll<HTMLElement>(".pdetail")];
-    let lastCard: HTMLElement | null = null;
+    const panel = dlg.querySelector(".panel");
+    const details = [...dlg.querySelectorAll(".pdetail")];
+    const credit = dlg.querySelector(".fac-credit");
+    let lastCard = null;
     const showList = () => {
       details.forEach((d) => (d.hidden = true));
       panel.hidden = false;
+      if (credit) credit.hidden = false;
     };
-    dlg.querySelectorAll<HTMLButtonElement>("[data-detail]").forEach((card) => {
+    dlg.querySelectorAll("[data-detail]").forEach((card) => {
       card.addEventListener("click", () => {
-        const detail = document.getElementById(card.dataset.detail!)!;
+        const detail = document.getElementById(card.dataset.detail);
         lastCard = card;
         panel.hidden = true;
+        if (credit) credit.hidden = true;
         details.forEach((d) => (d.hidden = d !== detail));
         scroller.scrollTop = 0;
         sync();
-        detail.querySelector<HTMLElement>("[data-back]")!.focus({ preventScroll: true });
+        detail.querySelector("[data-back]").focus({ preventScroll: true });
       });
     });
     dlg.querySelectorAll("[data-back]").forEach((b) =>
@@ -283,7 +292,7 @@ const progPhoto = (art) => withBase(`/img/programs/${art}.jpg`);
       }),
     );
     addEventListener("resize", () => dlg.open && sync());
-    dlg.querySelector("[data-close]")!.addEventListener("click", () => dlg.close());
+    dlg.querySelector("[data-close]").addEventListener("click", () => dlg.close());
     // คลิกที่พื้นหลังมืด (นอกกล่อง) = ปิด
     dlg.addEventListener("click", (e) => {
       if (e.target === dlg) dlg.close();

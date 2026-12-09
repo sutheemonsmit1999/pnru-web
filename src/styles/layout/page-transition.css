@@ -31,6 +31,14 @@ html.lang-restore .rv {
   transition: none !important;
 }
 
+/* กดเมนูไปฉากที่อยู่ไกล: จางเนื้อหาลงชั่วครู่ระหว่างย้ายตำแหน่ง (scripts/smooth-scroll.js) แถบเมนูด้านบนไม่จาง */
+main {
+  transition: opacity 0.18s ease;
+}
+html.jumping main {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
     navigation: none;

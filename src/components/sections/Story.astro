@@ -1,8 +1,10 @@
 ---
-// ฉาก 3 · แนะนำ: ไทม์ไลน์ 134 ปี (ล็อกจอระหว่างเลื่อน) + วิสัยทัศน์ + ตัวเลข
+// ฉาก 3 · แนะนำ: ไทม์ไลน์ประวัติ (อายุนับขึ้นเอง: lib/age.js) (ล็อกจอระหว่างเลื่อน) + วิสัยทัศน์ + ตัวเลข
 import Icon from "../Icon.astro";
 import Link from "../Link.astro";
 import { MILESTONES, STATS } from "../../data/site.js";
+import AgeText from "../AgeText.astro";
+import { universityAge } from "../../lib/age.js";
 import { getLang, useText, yearIn } from "../../i18n/index.js";
 import { UI } from "../../i18n/ui.js";
 
@@ -19,7 +21,9 @@ const ui = UI.story;
         <span id="year">{yearIn(lang, MILESTONES[0].y)}</span>
         <small>{t(ui.yearUnit)}</small>
       </div>
-      <p class="lead">{t(ui.lead)}</p>
+      <p class="lead">
+        <AgeText text={t(ui.lead)} />
+      </p>
       <div class="bar">
         <i id="storyBar"></i>
       </div>
@@ -59,8 +63,9 @@ const ui = UI.story;
     <div class="grid">
       {STATS.map((s, i) => (
         <div class:list={["stat rv", i && `d${i}`]}>
-          <div class="n" data-count={s.n}>
-            {s.n}
+          {/* อายุมหาวิทยาลัย: data-age ให้ scripts/age.js อัปเดตเป็นปีล่าสุดตอนเปิดดู */}
+          <div class="n" data-count={s.age ? universityAge() : s.n} data-age={s.age ? "" : undefined}>
+            {s.age ? universityAge() : s.n}
           </div>
           <p>{t(s.text)}</p>
         </div>

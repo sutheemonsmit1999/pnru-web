@@ -272,24 +272,6 @@
   font: inherit;
   font-size: 1rem;
 }
-/* ปุ่มลัด / : ตัวเล็กจางๆ และซ่อนเมื่อกำลังพิมพ์ (ตอนนั้นใช้ปุ่มลัดไม่ได้อยู่แล้ว และจะได้ไม่ชนกับปุ่ม ×) */
-.hero .search kbd {
-  display: grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  font: inherit;
-  font-size: 0.75rem;
-  line-height: 1;
-  color: var(--color-ink3);
-  background: var(--color-g50);
-  border-radius: 6px;
-  transition: opacity 0.15s;
-}
-.hero .search:focus-within kbd,
-.hero .search:has(input:not(:placeholder-shown)) kbd {
-  display: none;
-}
 .hero .search .btn {
   padding: 11px 18px;
 }
@@ -459,9 +441,6 @@
   }
   .hero .finder {
     padding: 0 16px 20px;
-  }
-  .hero .search kbd {
-    display: none;
   }
   .hero .c-a,
   .hero .c-b {

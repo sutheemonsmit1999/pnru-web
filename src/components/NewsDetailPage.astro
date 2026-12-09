@@ -2,16 +2,21 @@
 // หน้าอ่านข่าว: /news/12 (ไทย) และ /en/news/12 (อังกฤษ; ตัวข่าวยังเป็นภาษาไทย)
 // หน้า (pages/news/[slug].astro) เป็นคนหาข่าวและตอบ 404 / ส่งต่อไปเว็บเดิม แล้วส่งข่าวมาเป็น prop
 // news = null คือไม่พบข่าว: แสดงข้อความพร้อมลิงก์กลับหน้ารายการ
-// CSS: src/styles/pages/news-detail.css
+// โครงหน้า: หัวหน้า (หมวด วันที่ สถานะ) -> ซ้าย = รูปปก สรุปข่าว เนื้อหา เอกสารและลิงก์
+//          ขวา = กล่องข้อมูลประกาศ + แชร์/พิมพ์ (ติดตามตอนเลื่อน) -> ล่างสุด = ข่าวอื่นในหมวดเดียวกัน
+// CSS: src/styles/pages/news-detail.css (+ .np-facts .np-link ใน components/news-popup.css)
 import Layout from "../layouts/Layout.astro";
 import PageHead from "./PageHead.astro";
 import NewsCard from "./NewsCard.astro";
 import Icon from "./Icon.astro";
+import Link from "./Link.astro";
+import BrandIcon from "./BrandIcon.astro";
 import { getRelated } from "../lib/news.js";
+import { newsInfo } from "../lib/news-info.js";
 import { textToHtml } from "../lib/text.js";
 import { getLang, useText, pathIn, formatDate } from "../i18n/index.js";
 import { UI } from "../i18n/ui.js";
-import { withBase } from "../lib/links.js";
+import { withBase, isExternal } from "../lib/links.js";
 
 const lang = getLang(Astro);
 const t = useText(lang);
@@ -21,8 +26,11 @@ const base = pathIn(lang, "/news");
 /** Props: news = ข่าวจาก getNews() หรือ null */
 const { news } = Astro.props;
 
-const related = news ? getRelated(news, 3) : [];
-const cat = news && (lang === "en" ? (UI.news.categories[news.category_slug] ?? news.category_name) : news.category_name);
+const ni = UI.newsInfo;
+const related = news ? await getRelated(news, 3) : [];
+const info = news && newsInfo(news, lang);
+const cat = info?.cat;
+const links = info?.links ?? [];
 const catUrl = news && `${base}?category=${news.category_slug}`;
 const pageUrl = Astro.url.href;
 const share = {
@@ -30,108 +38,214 @@ const share = {
   line: `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(pageUrl)}`,
 };
 const iso = (d) => (d?.toISOString ? d.toISOString() : d);
+const longDate = (d) => formatDate(d, lang, "long");
+// ปรับปรุงล่าสุด: แสดงเฉพาะเมื่อต่างจากวันเผยแพร่เกิน 1 วัน
+const updated =
+  news?.updated_at && news.published_at && new Date(news.updated_at) - new Date(news.published_at) > 864e5
+    ? news.updated_at
+    : null;
 const title = news ? news.title : t(ui.notFound);
 ---
 
 <Layout title={`${title} | ${t(UI.header.uni)}`} description={news?.excerpt ?? t(ui.lead)}>
-  {
-    news ? (
-      <>
-        <PageHead
-          crumbs={[
-            { label: t(ui.home), href: pathIn(lang, "/") },
-            { label: t(UI.news.eyebrow), href: base },
-            { label: cat, href: catUrl },
-          ]}
-          title={news.title}
-          titleLang="th"
-        >
-          <p class="nmeta">
-            <a class="chip-cat" href={catUrl}>
-              {cat}
-            </a>
+  {news ? (
+    <>
+      <PageHead
+        crumbs={[
+          { label: t(ui.home), href: pathIn(lang, "/") },
+          { label: t(UI.news.eyebrow), href: base },
+          { label: cat, href: catUrl },
+        ]}
+        title={news.title}
+        titleLang="th"
+      >
+        <p class="nmeta">
+          <a class="chip-cat" href={catUrl}>
+            {cat}
+          </a>
+          <span>
+            {t(ui.published)} <time datetime={iso(news.published_at)}>{longDate(news.published_at)}</time>
+          </span>
+          {news.doc_no && (
             <span>
-              {t(ui.published)} <time datetime={iso(news.published_at)}>{formatDate(news.published_at, lang, "long")}</time>
+              {t(ni.f.doc_no)} {news.doc_no}
             </span>
-          </p>
-        </PageHead>
+          )}
+          {info.status && <span class:list={["nstatus", { open: info.status.open }]}>{info.status.text}</span>}
+        </p>
+      </PageHead>
 
-        <div class="ndetail">
-          <div class="wrap">
-            <article class="body">
-              {lang === "en" && <p class="note">{t(UI.news.thaiOnly)}</p>}
-              {news.cover && (
-                <figure class="cover">
-                  <img src={withBase(news.cover)} alt="" width="1200" height="800" decoding="async" />
-                </figure>
-              )}
-              {news.excerpt && (
-                <p class="ex" lang="th">
-                  {news.excerpt}
-                </p>
-              )}
-              <div class="prose" lang="th" set:html={textToHtml(news.body)} />
+      <div class="ndetail">
+        <div class="wrap">
+          <article class="body">
+            {/* ปุ่มกลับ: มุมซ้ายบน เหนือสรุปข่าว เห็นได้ทันที */}
+            <a class="back" href={base}>
+              <Icon name="arrow" class="flip" />
+              {t(ui.back)}
+            </a>
+            {lang === "en" && <p class="note">{t(UI.news.thaiOnly)}</p>}
+            {news.cover && (
+              <figure class="cover">
+                <img src={withBase(news.cover)} alt="" width="1200" height="800" decoding="async" />
+              </figure>
+            )}
+
+            {news.excerpt && (
+              <section class="sum" aria-labelledby="sum-h">
+                <h2 id="sum-h">{t(ni.summary)}</h2>
+                <p lang="th">{news.excerpt}</p>
+              </section>
+            )}
+
+            {news.body && <div class="prose" lang="th" set:html={textToHtml(news.body)} />}
+
+            {links.length > 0 && (
+              <section class="np-links nlinks" aria-labelledby="links-h">
+                <h2 id="links-h">{t(ni.links)}</h2>
+                <ul>
+                  {links.map((l) => (
+                    <li>
+                      <Link class="np-link" href={withBase(l.url)}>
+                        <span class="ic">
+                          <Icon name={l.kind === "pdf" ? "file" : "link"} />
+                        </span>
+                        <span class="lt">
+                          <b>{l.label}</b>
+                          <small>{l.note}</small>
+                        </span>
+                        <Icon name={isExternal(l.url) ? "out" : "arrow"} class="go" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </article>
+
+          <aside class="side">
+            <section class="card" aria-labelledby="info-h">
+              <h2 id="info-h">{t(ni.info)}</h2>
+              <dl class="np-facts">
+                <div>
+                  <dt>{t(ni.f.category)}</dt>
+                  <dd>
+                    <a href={catUrl}>{cat}</a>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t(ni.f.published)}</dt>
+                  <dd>
+                    <time datetime={iso(news.published_at)}>{longDate(news.published_at)}</time>
+                  </dd>
+                </div>
+                {info.facts.map((f) => (
+                  <div>
+                    <dt>{f.label}</dt>
+                    <dd lang="th">{f.value}</dd>
+                  </div>
+                ))}
+                {updated && (
+                  <div>
+                    <dt>{t(ni.f.updated)}</dt>
+                    <dd>
+                      <time datetime={iso(updated)}>{longDate(updated)}</time>
+                    </dd>
+                  </div>
+                )}
+              </dl>
 
               <div class="share">
                 <span class="lbl">{t(ui.share)}</span>
-                <a class="sbtn" href={share.facebook} target="_blank" rel="noopener" aria-label="Facebook">
-                  <Icon name="facebook" />
-                </a>
-                <a class="sbtn" href={share.line} target="_blank" rel="noopener" aria-label="LINE">
-                  <Icon name="line" />
-                </a>
-                <button
-                  class="sbtn copy"
-                  type="button"
-                  data-url={pageUrl}
-                  data-copied={t(ui.copied)}
-                  aria-label={t(ui.copy)}
-                >
-                  <Icon name="link" class="i-link" />
-                  <Icon name="check" class="i-ok" />
-                  <span class="tip" aria-live="polite" />
-                </button>
-              </div>
-
-              <a class="back" href={base}>
-                <Icon name="arrow" class="flip" />
-                {t(ui.back)}
-              </a>
-            </article>
-
-            {related.length > 0 && (
-              <aside class="related" aria-labelledby="related-title">
-                <h2 id="related-title">{t(ui.related)}</h2>
-                <div class="rgrid">
-                  {related.map((n) => (
-                    <NewsCard news={n} heading="h3" />
-                  ))}
+                <div class="sbtns">
+                  <a
+                    class="sbtn brand"
+                    data-brand="facebook"
+                    href={share.facebook}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label="Facebook"
+                  >
+                    <BrandIcon name="facebook" />
+                  </a>
+                  <a
+                    class="sbtn brand"
+                    data-brand="line"
+                    href={share.line}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label="LINE"
+                  >
+                    <BrandIcon name="line" />
+                  </a>
+                  <button
+                    class="sbtn copy"
+                    type="button"
+                    data-url={pageUrl}
+                    data-copied={t(ui.copied)}
+                    aria-label={t(ui.copy)}
+                  >
+                    <Icon name="link" class="i-link" />
+                    <Icon name="check" class="i-ok" />
+                    <span class="tip" aria-live="polite" />
+                  </button>
                 </div>
+              </div>
+            </section>
+          </aside>
+        </div>
+
+        {related.length > 0 && (
+          <section class="related" aria-labelledby="related-title">
+            <div class="wrap">
+              <div class="rhead">
+                <h2 id="related-title">{t(ui.related)}</h2>
                 <a class="more" href={catUrl}>
                   {t(UI.news.more)} {cat} <Icon name="chev" />
                 </a>
-              </aside>
-            )}
-          </div>
-        </div>
-      </>
-    ) : (
-      <>
-        <PageHead
-          crumbs={[{ label: t(ui.home), href: pathIn(lang, "/") }, { label: t(UI.news.eyebrow), href: base }]}
-          title={t(ui.notFound)}
-          lead={t(ui.notFoundText)}
-        >
-          <a class="btn btn-gold nf-btn" href={base}>
-            {t(ui.back)} <Icon name="arrow" />
-          </a>
-        </PageHead>
-      </>
-    )
-  }
+              </div>
+              <div class="rgrid">
+                {related.map((n) => (
+                  <NewsCard news={n} heading="h3" />
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+    </>
+  ) : (
+    <>
+      <PageHead
+        crumbs={[
+          { label: t(ui.home), href: pathIn(lang, "/") },
+          { label: t(UI.news.eyebrow), href: base },
+        ]}
+        title={t(ui.notFound)}
+        lead={t(ui.notFoundText)}
+      >
+        <a class="btn btn-gold nf-btn" href={base}>
+          {t(ui.back)} <Icon name="arrow" />
+        </a>
+      </PageHead>
+    </>
+  )}
 </Layout>
 
 <script>
+  // ปุ่มกลับ: ถ้ามาจากหน้ารายการข่าว ย้อนกลับแบบปุ่ม Back ของเบราว์เซอร์
+  // (หน้าเดิมกลับมาทันที อยู่ตำแหน่งเดิม คงหมวด/คำค้นเดิม ไม่โหลดใหม่จนกระพริบ) ไม่ได้มาจากรายการข่าวก็เปิดลิงก์ตามปกติ
+  document.querySelectorAll(".ndetail .back").forEach((a) =>
+    a.addEventListener("click", (e) => {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || !document.referrer) return;
+      const from = new URL(document.referrer);
+      const list = new URL(a.href);
+      if (from.origin === list.origin && from.pathname.replace(/\/$/, "") === list.pathname.replace(/\/$/, "")) {
+        e.preventDefault();
+        history.back();
+      }
+    }),
+  );
+
   // ปุ่มคัดลอกลิงก์: กดแล้วไอคอนเปลี่ยนเป็น ✓ และขึ้นคำว่า "คัดลอกแล้ว" 2 วินาที
   document.querySelectorAll(".ndetail .copy").forEach((btn) => {
     btn.addEventListener("click", async () => {

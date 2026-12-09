@@ -1,0 +1,17 @@
+---
+// ข้อความที่มี {age} (อายุมหาวิทยาลัย): ใส่ตัวเลขปัจจุบัน และครอบด้วย <span data-age>
+// เพื่อให้ scripts/age.js อัปเดตเป็นปีล่าสุดตอนเปิดดู (เวอร์ชันไฟล์นิ่งบน GitHub Pages)
+import { universityAge } from "../lib/age.js";
+
+/** Props: text = ข้อความที่มี {age} */
+const { text = "" } = Astro.props;
+const age = universityAge();
+const parts = text.split("{age}");
+---
+
+{parts.map((p, i) => (
+  <>
+    {p}
+    {i < parts.length - 1 && <span data-age>{age}</span>}
+  </>
+))}

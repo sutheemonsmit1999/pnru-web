@@ -7,15 +7,11 @@ export const prerender = false;
 // โหมด GitHub Pages สร้างหน้าข่าวทุกข่าวล่วงหน้า (โหมดปกติ render ตอนเปิดหน้า ไม่ใช้ส่วนนี้)
 export const getStaticPaths = import.meta.env.STATIC_SITE ? newsStaticPaths : undefined;
 
-const news = getNews(Astro.params.slug);
-if (news?.url) {
-  // ข่าวสำรอง (ตอนยังไม่มีฐานข้อมูล) มีอยู่บนเว็บเดิมเท่านั้น: ส่งต่อไปอ่านที่นั่น
-  Astro.response.status = 302;
-  Astro.response.headers.set("Location", news.url);
-} else if (!news) {
+const news = await getNews(Astro.params.slug);
+if (!news) {
   // ไม่พบข่าว: บอกเบราว์เซอร์และ Google ว่าไม่มีหน้านี้ (404) แต่ยังแสดงหน้าที่มีลิงก์กลับ
   Astro.response.status = 404;
 }
 ---
 
-<NewsDetailPage news={news?.url ? null : news} />
+<NewsDetailPage news={news} />

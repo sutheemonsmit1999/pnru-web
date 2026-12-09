@@ -16,7 +16,7 @@ const year = yearIn(lang, new Date().getFullYear() + 543);
 let visits = null;
 if (!import.meta.env.STATIC_SITE) {
   try {
-    visits = getVisitStats();
+    visits = await getVisitStats();
   } catch {
     visits = null;
   }
@@ -129,17 +129,17 @@ const SOCIALS = [
     }
     const locale = document.documentElement.lang === "en" ? "en-US" : "th-TH";
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const els = [...box.querySelectorAll<HTMLElement>("[data-k]")];
+    const els = [...box.querySelectorAll("[data-k]")];
     // ค่าเป้าหมายของแต่ละช่อง (เริ่มจากตัวเลขที่เซิร์ฟเวอร์ render มา)
-    const target = new Map(els.map((el) => [el, Number(el.textContent!.replace(/[^\d]/g, "")) || 0]));
+    const target = new Map(els.map((el) => [el, Number(el.textContent.replace(/[^\d]/g, "")) || 0]));
     const shown = new Map(els.map((el) => [el, 0]));
-    const run = new Map<HTMLElement, number>(); // รอบอนิเมชันล่าสุดของแต่ละช่อง (เริ่มรอบใหม่ = หยุดรอบเก่า)
+    const run = new Map(); // รอบอนิเมชันล่าสุดของแต่ละช่อง (เริ่มรอบใหม่ = หยุดรอบเก่า)
     let seen = false;
 
     // นับขึ้นจากค่าที่แสดงอยู่ไปถึงค่าเป้าหมาย: เร็วตอนต้น ช้าลงตอนใกล้ถึง (ease-out)
-    const animate = (el: HTMLElement) => {
-      const from = shown.get(el)!;
-      const to = target.get(el)!;
+    const animate = (el) => {
+      const from = shown.get(el);
+      const to = target.get(el);
       if (reduce || from === to) {
         shown.set(el, to);
         el.textContent = to.toLocaleString(locale);
@@ -149,7 +149,7 @@ const SOCIALS = [
       run.set(el, id);
       const dur = 1800;
       const t0 = performance.now();
-      const step = (now: number) => {
+      const step = (now) => {
         if (run.get(el) !== id) return;
         const p = Math.min(1, (now - t0) / dur);
         const eased = 1 - Math.pow(1 - p, 4);
@@ -182,7 +182,7 @@ const SOCIALS = [
           /* ไม่เป็นไร */
         }
         els.forEach((el) => {
-          const n = stats[el.dataset.k!];
+          const n = stats[el.dataset.k];
           if (typeof n !== "number") return;
           target.set(el, n);
           if (seen) animate(el); // ถ้านับเสร็จไปแล้ว ให้นับต่อไปยังค่าใหม่

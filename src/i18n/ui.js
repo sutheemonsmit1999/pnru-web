@@ -41,10 +41,12 @@ export const UI = {
     line1: { th: "เรียนรู้ สร้างสรรค์", en: "Learn. Create." },
     line2: { th: "ก้าวสู่อนาคต", en: "Shape the future." },
     lead: {
-      th: "134 ปีจากโรงเรียนฝึกหัดอาจารย์ในสมัยรัชกาลที่ 5 สู่มหาวิทยาลัยเพื่อการพัฒนาท้องถิ่น ใจกลางกรุงเทพฯ บนถนนแจ้งวัฒนะ",
-      en: "134 years from a teacher-training school founded under King Rama V to a university for local development, on Chaeng Watthana Road in Bangkok.",
+      // {age} = อายุมหาวิทยาลัย นับขึ้นเองทุก 12 ตุลาคม (src/lib/age.js)
+      th: "{age} ปีจากโรงเรียนฝึกหัดอาจารย์ในสมัยรัชกาลที่ 5 สู่มหาวิทยาลัยเพื่อการพัฒนาท้องถิ่น ใจกลางกรุงเทพฯ บนถนนแจ้งวัฒนะ",
+      en: "{age} years from a teacher-training school founded under King Rama V to a university for local development, on Chaeng Watthana Road in Bangkok.",
     },
-    cta: { th: "ดูหลักสูตรและรอบรับสมัคร", en: "Programs and admissions" },
+    // ปุ่มหลักหน้าแรก: เลื่อนไปฉากคณะ/วิทยาลัย (#faculty)
+    cta: { th: "ดูหลักสูตรและสมัครเรียน", en: "Explore programs and apply" },
     about: { th: "รู้จักเรา", en: "About us" },
     caption: { th: "อาคารเรียน มหาวิทยาลัยราชภัฏพระนคร บางเขน", en: "Campus building, Bang Khen, Bangkok" },
     badge: { th: "ปี แห่งการสร้างครูและคนให้แผ่นดิน", en: "years of shaping teachers for the nation" },
@@ -59,8 +61,8 @@ export const UI = {
     eyebrow: { th: "แนะนำมหาวิทยาลัย", en: "About the university" },
     yearUnit: { th: "พ.ศ.", en: "AD" },
     lead: {
-      th: "เลื่อนลงเพื่อเดินทางผ่าน 134 ปี ของสถาบันที่สร้างครูรุ่นแรกให้ประเทศ",
-      en: "Scroll down to travel through 134 years of the institution that trained Thailand's first teachers.",
+      th: "เลื่อนลงเพื่อเดินทางผ่าน {age} ปี ของสถาบันที่สร้างครูรุ่นแรกให้ประเทศ",
+      en: "Scroll down to travel through {age} years of the institution that trained Thailand's first teachers.",
     },
     history: { th: "อ่านประวัติฉบับเต็ม", en: "Read the full history" },
     vision: { th: "วิสัยทัศน์", en: "Vision" },
@@ -174,16 +176,18 @@ export const UI = {
     latest: { th: "ล่าสุด", en: "Latest" },
     empty: { th: "ยังไม่มีข่าวในหมวดนี้", en: "No news in this category yet." },
     more: { th: "ดูทั้งหมดในหมวด", en: "See all in" },
-    // แท็บข่าวกิจกรรม (อัลบั้มภาพ)
-    activity: { th: "ข่าวกิจกรรม", en: "Activities" },
-    albums: { th: "ดูอัลบั้มทั้งหมด", en: "All albums" },
-    row: { th: "ภาพข่าวกิจกรรม เลื่อนซ้ายขวาได้", en: "Activity photos, scroll sideways" },
+    // แถวภาพกิจกรรม (อัลบั้ม) ใต้ข่าวในแท็บข่าวมหาวิทยาลัย
+    activity: { th: "ภาพกิจกรรม", en: "Activity photos" },
+    // แท็บ "กิจกรรม" (อัลบั้มภาพ ต่อจากแท็บรับสมัครนักศึกษา)
+    activityTab: { th: "กิจกรรม", en: "Activities" },
+    activityMore: { th: "อัลบั้มก่อนหน้า", en: "Earlier albums" },
+    albums: { th: "ดูกิจกรรมทั้งหมด", en: "All activities" },
+    row: { th: "ภาพกิจกรรม เลื่อนซ้ายขวาได้", en: "Activity photos, scroll sideways" },
     // ชื่อหมวดข่าวภาษาอังกฤษ (ชื่อภาษาไทยมาจากฐานข้อมูล) อ้างตาม slug ของหมวด
     categories: {
-      pr: "Press releases",
+      news: "University news",
+      announcement: "Official announcements",
       admission: "Admissions",
-      announcement: "Announcements",
-      "pnru-news": "PNRU News",
       procurement: "Procurement",
       jobs: "Careers",
     },
@@ -193,8 +197,8 @@ export const UI = {
   newsPage: {
     title: { th: "ข่าวสารและกิจกรรม", en: "News & activities" },
     lead: {
-      th: "ข่าวประชาสัมพันธ์ กิจกรรม ประกาศ รับสมัคร และจัดซื้อจัดจ้าง ของมหาวิทยาลัยราชภัฏพระนคร",
-      en: "Press releases, activities, announcements, admissions and procurement notices from Phranakhon Rajabhat University.",
+      th: "ข่าวและกิจกรรม ประกาศ รับสมัครนักศึกษา จัดซื้อจัดจ้าง และร่วมงานกับมหาวิทยาลัยราชภัฏพระนคร",
+      en: "News and activities, official announcements, admissions, procurement and careers at Phranakhon Rajabhat University.",
     },
     home: { th: "หน้าแรก", en: "Home" },
     crumbs: { th: "เส้นทางนำทาง", en: "Breadcrumb" },
@@ -204,9 +208,20 @@ export const UI = {
     searchHint: { th: "ค้นหาจากหัวข้อข่าว…", en: "Search headlines…" },
     searchBtn: { th: "ค้นหา", en: "Search" },
     clear: { th: "ล้างคำค้น", en: "Clear search" },
+    // รายการคำค้นล่าสุดใต้ช่องค้นหา (เก็บในเครื่องผู้ใช้เท่านั้น)
+    recent: { th: "ค้นหาล่าสุด", en: "Recent searches" },
+    recentRemove: { th: "ลบคำค้นนี้", en: "Remove this search" },
+    // ค้นหาในหน้าข่าวเจอหน้าอื่นของเว็บด้วย (ใช้ข้อมูลเดียวกับช่องค้นหาทั้งเว็บ)
+    siteGroup: { th: "หน้าในเว็บไซต์", en: "Pages on this site" },
+    siteTitle: { th: "พบในหน้าอื่นของเว็บไซต์", en: "Also found on the website" },
+    near: {
+      th: "ไม่พบคำนี้ตรงๆ จึงแสดงข่าวที่ใกล้เคียง",
+      en: "No exact match, so similar news is shown.",
+    },
     // {n} = จำนวนข่าว
     count: { th: "พบ {n} ข่าว", en: "{n} news items" },
     countQ: { th: "พบ {n} ข่าวที่มีคำว่า", en: "{n} results for" },
+    countNear: { th: "พบ {n} ข่าวที่ใกล้เคียงกับ", en: "{n} similar results for" },
     empty: { th: "ไม่พบข่าว", en: "No news found" },
     emptyHint: { th: 'ลองคำค้นอื่น หรือเลือกหมวด "ทั้งหมด"', en: 'Try another word or choose "All".' },
     featured: { th: "ข่าวเด่น", en: "Featured" },
@@ -226,6 +241,77 @@ export const UI = {
     notFoundText: {
       th: "ข่าวอาจถูกลบหรือยังไม่เผยแพร่ ลองดูข่าวทั้งหมดแทน",
       en: "It may have been removed or not published yet. See all news instead.",
+    },
+  },
+
+  // popup ข่าว และกล่องข้อมูลในหน้าอ่านข่าว (ใช้กับ src/lib/news-info.js)
+  // popup อัลบั้มภาพกิจกรรม (AlbumPopItem.astro) และตัวดูภาพใหญ่ (NewsPop.astro)
+  album: {
+    count: { th: "{n} ภาพ", en: "{n} photos" },
+    photos: { th: "ภาพในอัลบั้ม", en: "Photos in this album" },
+    open: { th: "ดูภาพที่ {n} แบบใหญ่", en: "View photo {n} larger" },
+    facebook: { th: "ดูอัลบั้มบน Facebook", en: "View album on Facebook" },
+    prev: { th: "ภาพก่อนหน้า", en: "Previous photo" },
+    next: { th: "ภาพถัดไป", en: "Next photo" },
+    back: { th: "กลับไปที่อัลบั้ม", en: "Back to album" },
+  },
+
+  newsInfo: {
+    summary: { th: "สรุปข่าว", en: "In brief" },
+    info: { th: "ข้อมูลประกาศ", en: "Notice details" },
+    links: { th: "เอกสารและลิงก์", en: "Documents & links" },
+    readFull: { th: "อ่านแบบเต็ม", en: "Read in full" },
+    close: { th: "ปิด", en: "Close" },
+    pdf: { th: "ไฟล์ PDF", en: "PDF file" },
+    web: { th: "หน้าเว็บ", en: "Web page" },
+    // ป้ายสถานะ: {d} = วันปิดรับ
+    openUntil: { th: "เปิดรับถึง {d}", en: "Open until {d}" },
+    closed: { th: "ปิดรับแล้ว", en: "Closed" },
+    // ชื่อช่องข้อมูล (key ตรงกับคอลัมน์และ details ใน news-info.js)
+    f: {
+      category: { th: "หมวด", en: "Category" },
+      published: { th: "วันที่เผยแพร่", en: "Published" },
+      updated: { th: "ปรับปรุงล่าสุด", en: "Last updated" },
+      doc_no: { th: "เลขที่ประกาศ", en: "Notice no." },
+      issuer: { th: "หน่วยงาน", en: "Issued by" },
+      closes_at: { th: "ปิดรับ", en: "Closes" },
+      effective: { th: "มีผลตั้งแต่", en: "Effective from" },
+      level: { th: "ระดับ / ภาค", en: "Level" },
+      round: { th: "รอบ", en: "Round" },
+      year: { th: "ปีการศึกษา", en: "Academic year" },
+      term: { th: "ภาคการศึกษา", en: "Semester" },
+      type: { th: "ประเภทประกาศ", en: "Notice type" },
+      work: { th: "ลักษณะงาน", en: "Purchase type" },
+      method: { th: "วิธีจัดหา", en: "Method" },
+      budget: { th: "วงเงินงบประมาณ", en: "Budget" },
+      qty: { th: "จำนวน", en: "Quantity" },
+      fy: { th: "ปีงบประมาณ", en: "Fiscal year" },
+      egp: { th: "เลขที่โครงการ e-GP", en: "e-GP project no." },
+      position: { th: "ตำแหน่ง", en: "Position" },
+      seats: { th: "จำนวนที่รับ", en: "Openings" },
+      stage: { th: "ขั้นตอน", en: "Stage" },
+    },
+    // ค่าที่เป็นรหัส แปลเป็นข้อความ
+    v: {
+      type: {
+        plan: { th: "แผนการจัดซื้อจัดจ้าง", en: "Procurement plan" },
+        price: { th: "ราคากลาง", en: "Reference price" },
+        draft: { th: "ร่างเอกสาร (รับฟังคำวิจารณ์)", en: "Draft documents (for comment)" },
+        invite: { th: "ประกาศเชิญชวน", en: "Invitation to bid" },
+        winner: { th: "ประกาศผู้ชนะ", en: "Award announcement" },
+        cancel: { th: "ยกเลิกประกาศ", en: "Cancellation" },
+        summary: { th: "สรุปผลการจัดซื้อจัดจ้าง", en: "Procurement summary" },
+      },
+      work: {
+        buy: { th: "ซื้อ", en: "Purchase" },
+        hire: { th: "จ้าง", en: "Service contract" },
+        rent: { th: "เช่า", en: "Rental" },
+      },
+      stage: {
+        apply: { th: "เปิดรับสมัคร", en: "Applications open" },
+        eligible: { th: "รายชื่อผู้มีสิทธิ์สอบ", en: "Eligible candidates" },
+        result: { th: "ประกาศผล", en: "Results" },
+      },
     },
   },
 
@@ -268,10 +354,17 @@ export const UI = {
   search: {
     label: { th: "ค้นหา", en: "Search" },
     hint: {
-      th: "พิมพ์เพื่อค้นหา เช่น ตารางเรียน, กยศ., คณะวิทยาการจัดการ",
-      en: "Type to search, e.g. timetable, student loan, management",
+      th: "ค้นหาทุกอย่าง เช่น ตารางเรียน, กยศ., ข่าวรับสมัคร",
+      en: "Search everything, e.g. timetable, student loan, admission news",
     },
     systems: { th: "ระบบและบริการ", en: "Systems and services" },
+    contact: { th: "ติดต่อมหาวิทยาลัย", en: "Contact" },
+    albums: { th: "ภาพกิจกรรม", en: "Activity photos" },
+    recent: { th: "ค้นหาล่าสุด", en: "Recent searches" },
+    recentRemove: { th: "ลบคำค้นนี้", en: "Remove this search" },
+    latestNews: { th: "ข่าวล่าสุด", en: "Latest news" },
+    // {n} = จำนวนข่าวที่เจอ
+    newsCount: { th: "พบ {n} ข่าว", en: "{n} news items" },
     faculties: { th: "คณะ/วิทยาลัย", en: "Faculties" },
     units: { th: "หน่วยงาน", en: "Offices" },
     sections: { th: "ไปที่ส่วนนี้ในหน้า", en: "Jump to section" },
@@ -291,8 +384,10 @@ export const UI = {
       { th: "เบอร์โทร", en: "Phone" },
     ],
     // {q} = คำที่พิมพ์
-    searchNews: { th: "ค้นหา “{q}” ในข่าวสารและกิจกรรม", en: "Search news for “{q}”" },
+    searchNews: { th: "ดูข่าวทั้งหมดที่มีคำว่า “{q}”", en: "See all news for “{q}”" },
     newsGroup: { th: "ข่าวสาร", en: "News" },
+    // กลุ่มผลค้นหาที่เป็นข่าวแต่ละข่าว
+    newsResults: { th: "ข่าวและประกาศ", en: "News and announcements" },
     keysMove: { th: "เลื่อน", en: "move" },
     keysOpen: { th: "เปิด", en: "open" },
   },

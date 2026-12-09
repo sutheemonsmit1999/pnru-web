@@ -96,6 +96,55 @@
   font-size: 0.9375rem;
   color: var(--color-ink2);
 }
+/* ไม่พบคำตรงๆ: บอกว่าเป็นข่าวที่ใกล้เคียง */
+.nlist .near {
+  margin: -10px 0 20px;
+  font-size: 0.875rem;
+  color: var(--color-gold-ink);
+}
+/* พบในหน้าอื่นของเว็บไซต์ (scripts/news-site.js) */
+.nsite {
+  margin-bottom: 28px;
+  padding: 18px 20px;
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: #fff;
+}
+.nsite[hidden] {
+  display: none;
+}
+.nsite h2 {
+  margin-bottom: 10px;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.nsite ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nsite a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-g700) 18%, transparent);
+  border-radius: 999px;
+  background: var(--color-g50);
+  color: var(--color-g700);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.nsite a:hover {
+  background: var(--color-g100);
+}
+.nsite .g {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--color-ink3);
+}
 .nlist .count mark {
   padding: 0 6px;
   border-radius: 6px;

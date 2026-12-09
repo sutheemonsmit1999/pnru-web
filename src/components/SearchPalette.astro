@@ -1,12 +1,26 @@
 ---
-// ช่องค้นหาแบบ command palette: เปิดด้วยปุ่ม [data-open-search] หรือกด /
+// ช่องค้นหาแบบ command palette: เปิดด้วยปุ่ม [data-open-search] หรือช่องค้นหาในหน้าส่งคำมา (pnru:search)
 // วิธีค้น (ตรงตัว คำพ้อง คำใกล้เคียง) อยู่ที่ src/scripts/search-match.js
 // คำพ้องเพิ่มเติม แก้ที่ src/data/search-keywords.js
 import Icon from "./Icon.astro";
-import { NAV, MENU, PERSONAS, FACULTIES, FAQ } from "../data/site.js";
+import {
+  NAV,
+  MENU,
+  PERSONAS,
+  FACULTIES,
+  FAQ,
+  UNITS,
+  UNIT_TILES,
+  SITEMAP,
+  ALBUMS,
+  CONTACT,
+  OLD_SITE,
+} from "../data/site.js";
 import { KEYWORDS } from "../data/search-keywords.js";
-import { getLang, useText, pathIn, pagePath } from "../i18n/index.js";
+import { getLang, useText, pathIn, pagePath, formatDate } from "../i18n/index.js";
 import { UI } from "../i18n/ui.js";
+import { listNews, getCategories } from "../lib/news.js";
+import { newsHref } from "../lib/links.js";
 
 const lang = getLang(Astro);
 const t = useText(lang);
@@ -25,18 +39,24 @@ const stripHtml = (s) => s.replace(/<[^>]+>/g, " ");
  * รายการค้นหา 1 ตัว
  * t = ชื่อที่แสดง, k = คำค้นเพิ่มเติม, u = ลิงก์, g = กลุ่ม, open = id แท็บ/คำถามที่จะเปิดให้, top = แสดงตอนยังไม่พิมพ์
  */
-const item = (label, u, g, { open, extra = "", top = false } = {}) => ({
+const item = (label, u, g, { open, pop, extra = "", top = false } = {}) => ({
   t: t(label),
   k: [...both(label), KEYWORDS[thOf(label)] ?? "", extra].join(" "),
   u: fixHref(u),
   g: t(g),
   open,
+  pop,
   top,
 });
 
 const facultyDesc = new Map(FACULTIES.map((f) => [f.u, both(f.d).join(" ")]));
 const faqAnswer = new Map(FAQ.map((f, i) => [`faq-${i}`, stripHtml(both(f.a).join(" "))]));
 const chapterName = (id) => NAV.find((n) => n.id === id)?.label ?? "";
+const newsPath = pathIn(lang, "/news");
+
+// หมวดข่าว (หน้า /news?category=...) ใช้ทั้งเป็นผลค้นหา และชื่อหมวดบนแถวข่าว
+const categories = await getCategories();
+const catName = (slug, name) => (lang === "en" ? (UI.news.categories[slug] ?? name) : name);
 
 const all = [
   // ระบบที่ใช้บ่อย (แสดงตอนยังไม่พิมพ์)
@@ -52,12 +72,77 @@ const all = [
         }),
       ),
     ),
+  // ติดต่อมหาวิทยาลัย: เบอร์โทร อีเมล ที่อยู่ โซเชียล
+  item(
+    { th: `โทร ${CONTACT.phone}`, en: `Call ${CONTACT.phone}` },
+    `tel:${CONTACT.phone.replace(/-/g, "")}`,
+    ui.contact,
+    {
+      extra: "เบอร์โทร โทรศัพท์ ติดต่อ เบอร์ phone call contact tel",
+    },
+  ),
+  item({ th: `อีเมล ${CONTACT.email}`, en: `Email ${CONTACT.email}` }, `mailto:${CONTACT.email}`, ui.contact, {
+    extra: "อีเมล์ เมล ติดต่อ สารบรรณ email mail contact",
+  }),
+  item(CONTACT.address, CONTACT.map, ui.contact, {
+    extra: "ที่อยู่ แผนที่ ที่ตั้ง เดินทาง การเดินทาง ไปยังไง address map location direction",
+  }),
+  item("LINE Official", CONTACT.line, ui.contact, { extra: "ไลน์ แชท ติดต่อ line chat" }),
+  item("Facebook", CONTACT.facebook, ui.contact, { extra: "เฟซบุ๊ก เฟสบุ๊ค เพจ fb page" }),
+  item("Instagram", CONTACT.instagram, ui.contact, { extra: "ไอจี อินสตาแกรม ig" }),
+  item("X (Twitter)", CONTACT.x, ui.contact, { extra: "ทวิตเตอร์ twitter" }),
+  // หน่วยงาน และกล่องในฉากหน่วยงาน/วิจัย
+  ...UNITS.map((x) => item(x.t, x.u, ui.units)),
+  ...UNIT_TILES.map((x) => item(x.t, x.u, ui.units, { extra: both(x.d).join(" ") })),
+  // แผนผังเว็บไซต์ท้ายหน้า
+  ...SITEMAP.flatMap((sec) => sec.items.map((x) => item(x.t, x.u, sec.h))),
+  // หน้าข่าวสาร และแต่ละหมวดข่าว
+  item(UI.news.eyebrow, newsPath, chapterName("news"), {
+    extra: "ข่าว ประกาศ กิจกรรม news announcement",
+  }),
+  ...categories.map((c) =>
+    item({ th: c.name, en: catName(c.slug, c.name) }, `${newsPath}?category=${c.slug}`, chapterName("news"), {
+      extra: `ข่าว ${c.slug}`,
+    }),
+  ),
+  // ภาพกิจกรรม
+  ...ALBUMS.map((a) =>
+    item(a.t, `${OLD_SITE}/album/${a.album}`, ui.albums, {
+      extra: `ภาพ รูป อัลบั้ม กิจกรรม photo album ${a.date}`,
+      pop: `album-${a.album}`,
+    }),
+  ),
   // ไปที่ฉากบนหน้านี้
   ...NAV.filter((n) => n.id !== "home").map((n) => item(n.label, `#${n.id}`, ui.sections)),
 ];
-// ชื่อและลิงก์ซ้ำกัน เก็บไว้อันแรก
-const seen = new Set();
-const index = all.filter((x) => !seen.has(x.t + x.u) && seen.add(x.t + x.u));
+// ลิงก์ซ้ำกัน: เก็บอันแรก แล้วเอาชื่ออื่นของลิงก์เดียวกันไปเป็นคำค้นเพิ่ม (ค้นด้วยชื่อไหนก็เจอ)
+const byUrl = new Map();
+for (const x of all) {
+  const key = x.open ? `${x.u}#${x.open}` : x.u;
+  const first = byUrl.get(key);
+  if (first) first.k += ` ${x.t} ${x.k}`;
+  else byUrl.set(key, x);
+}
+// ชื่อซ้ำในกลุ่มเดียวกัน (เช่น หมวดข่าวในเมนู กับหน้าหมวดข่าว): เก็บอันแรก
+const seenTitle = new Set();
+const index = [...byUrl.values()].filter((x) => {
+  const key = `${x.g}|${x.t}`;
+  return !seenTitle.has(key) && seenTitle.add(key);
+});
+
+// ข่าวที่ค้นได้: ข่าวล่าสุดที่ฝังไว้ในหน้า (ค้นในเครื่องผู้ใช้เท่านั้น ไม่ถามเซิร์ฟเวอร์)
+const { items: latest } = await listNews({ perPage: 100 });
+const short = (s, n) => (s && s.length > n ? `${s.slice(0, n)}…` : (s ?? ""));
+const news = latest.map((n) => ({
+  id: n.id,
+  t: n.title,
+  // ไม่ใส่ชื่อหมวดเป็นคำค้น: จำนวนข่าวจะได้ตรงกับหน้าข่าว (ค้นหมวดเจอจากหน้าหมวดข่าวแทน)
+  k: [short(n.excerpt, 160), n.doc_no ?? ""].join(" "),
+  u: newsHref(n, (p) => pathIn(lang, p)),
+  c: n.category_slug,
+  cn: catName(n.category_slug, n.category_name),
+  d: formatDate(n.published_at, lang),
+}));
 
 const strings = {
   empty: t(ui.empty),
@@ -66,10 +151,16 @@ const strings = {
   viaNear: t(ui.viaNear),
   tryThese: t(ui.tryThese),
   suggest: ui.suggest.map(t),
-  // แถวท้ายผลค้นหา: ค้นคำเดียวกันในหน้าข่าว
+  recent: t(ui.recent),
+  recentRemove: t(ui.recentRemove),
+  latestNews: t(ui.latestNews),
+  // แถวท้ายผลข่าว: ค้นคำเดียวกันในหน้าข่าว
   searchNews: t(ui.searchNews),
-  newsGroup: t(ui.newsGroup),
-  newsUrl: pathIn(lang, "/news"),
+  newsGroup: t(ui.newsResults),
+  newsCount: t(ui.newsCount),
+  newsUrl: newsPath,
+  lang,
+  cats: Object.fromEntries(categories.map((c) => [c.slug, catName(c.slug, c.name)])),
 };
 ---
 
@@ -80,6 +171,7 @@ const strings = {
       <input
         id="sovInput"
         type="search"
+        maxlength="60"
         autocomplete="off"
         placeholder={t(ui.hint)}
         role="combobox"
@@ -90,16 +182,22 @@ const strings = {
       <kbd>Esc</kbd>
     </div>
     <div class="res" id="sovRes" role="listbox"></div>
-    <p class="keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> {t(ui.keysMove)} <kbd>Enter</kbd> {t(ui.keysOpen)}</p>
+    <p class="keys" aria-hidden="true">
+      <kbd>↑</kbd>
+      <kbd>↓</kbd> {t(ui.keysMove)} <kbd>Enter</kbd> {t(ui.keysOpen)}
+    </p>
   </div>
 </div>
 <script type="application/json" id="search-index" set:html={JSON.stringify(index)} />
+<script type="application/json" id="search-news" set:html={JSON.stringify(news)} />
 <script type="application/json" id="search-strings" set:html={JSON.stringify(strings)} />
 <script>
   import { isExternal, NEW_TAB_HTML } from "../lib/links.js";
   import { search } from "../scripts/search-match.js";
+  import { readRecent, saveRecent, removeRecent } from "../scripts/search-recent.js";
 
   const items = JSON.parse(document.getElementById("search-index").textContent);
+  const NEWS = JSON.parse(document.getElementById("search-news").textContent);
   const S = JSON.parse(document.getElementById("search-strings").textContent);
   const html = document.documentElement;
   const sov = document.getElementById("sov");
@@ -107,10 +205,14 @@ const strings = {
   const res = document.getElementById("sovRes");
   let lastFocus = null;
   let active = 0; // ลำดับผลลัพธ์ที่เลือกอยู่ (ลูกศรขึ้น-ลง)
+  const SITE_MAX = 8; // ผลจากหน้าในเว็บ
+  const NEWS_MAX = 5; // ผลข่าว
 
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = (s) =>
+    String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   // ผลค้นหาที่เป็นเว็บอื่นเปิดในแท็บใหม่ (เหมือน <Link>)
   const newTab = (u) => (isExternal(u) ? NEW_TAB_HTML : "");
+  const go = `<span class="go" aria-hidden="true">→</span>`;
 
   /** ใส่ <mark> รอบส่วนที่ตรงกับคำค้น */
   function highlight(text, ranges = []) {
@@ -123,53 +225,108 @@ const strings = {
     return out + esc(text.slice(pos));
   }
 
+  const grp = (label) => `<div class="grp">${esc(label)}</div>`;
+
   function row(x, i) {
-    const why = x.via ? `<small>${esc(x.near ? S.viaNear : S.via)} “${esc(x.via)}”</small>` : "";
+    // "ตรงกับ …" แสดงเฉพาะคำพ้องสั้นๆ (ไม่แสดงท่อนยาวจากคำตอบถาม-ตอบหรือคำอธิบาย)
+    const why = x.via && x.via.length <= 24 ? `<small>${esc(x.near ? S.viaNear : S.via)} “${esc(x.via)}”</small>` : "";
     const open = x.open ? ` data-open="${esc(x.open)}"` : "";
+    // อัลบั้มภาพกิจกรรม: หน้าที่มี popup ของอัลบั้มนี้ กดแล้วเปิด popup แทนไปเว็บเดิม
+    const pop = x.pop && document.getElementById(`npop-${x.pop}`) ? ` data-pop="${esc(x.pop)}"` : "";
     return (
-      `<a id="sov-${i}" href="${esc(x.u)}"${open}${newTab(x.u)} role="option" aria-selected="false">` +
-      `<span class="t"><span>${highlight(x.t, x.ranges)}</span>${why}</span><span class="go" aria-hidden="true">→</span></a>`
+      `<a id="sov-${i}" href="${esc(x.u)}"${open}${pop}${pop ? "" : newTab(x.u)} role="option" aria-selected="false">` +
+      `<span class="t"><span>${highlight(x.t, x.ranges)}</span>${why}</span>${go}</a>`
     );
   }
 
-  /** แถว "ค้นหา “คำ” ในข่าวสาร": พาไปหน้า /news?q=คำ */
-  function newsRow(q, i) {
+  /** แถวข่าว: หมวด + วันที่ แล้วหัวข้อข่าว (หน้าที่มี popup ของข่าวนี้ กดแล้วเปิด popup) */
+  function newsRow(n, i) {
+    const pop = document.getElementById(`npop-${n.id}`) ? ` data-pop="${n.id}"` : "";
+    return (
+      `<a id="sov-${i}" class="nr" href="${esc(n.u)}"${pop} role="option" aria-selected="false">` +
+      `<span class="t"><span class="nm"><span class="chip cat-bg" data-cat="${esc(n.c)}">${esc(n.cn)}</span>${esc(n.d)}</span>` +
+      `<span>${highlight(n.t, n.ranges)}</span></span>${go}</a>`
+    );
+  }
+
+  /** แถว "ดูข่าวทั้งหมดที่มีคำว่า …": พาไปหน้า /news?q=คำ */
+  function allNewsRow(q, i, total) {
     const u = `${S.newsUrl}?q=${encodeURIComponent(q)}`;
-    const label = S.searchNews.replace("{q}", q);
+    const count = total ? `<small>${esc(S.newsCount.replace("{n}", total.toLocaleString(S.lang)))}</small>` : "";
     return (
-      `<div class="grp">${esc(S.newsGroup)}</div>` +
-      `<a id="sov-${i}" href="${esc(u)}" role="option" aria-selected="false">` +
-      `<span class="t"><span>${esc(label)}</span></span><span class="go" aria-hidden="true">→</span></a>`
+      `<a id="sov-${i}" class="all" href="${esc(u)}" role="option" aria-selected="false">` +
+      `<span class="t"><span>${esc(S.searchNews.replace("{q}", q))}</span>${count}</span>${go}</a>`
     );
   }
 
-  function render() {
-    const q = input.value.trim();
-    const list = q ? search(items, q) : items.filter((x) => x.top).slice(0, 12);
-    active = 0;
+  /** ข่าวที่ตรงกับคำค้น (ค้นจากข่าวที่ฝังไว้ในหน้าเท่านั้น) total = จำนวนข่าวที่เจอทั้งหมด */
+  function newsFor(q) {
+    const found = search(NEWS, q, NEWS.length);
+    return { list: found.slice(0, NEWS_MAX), total: found.length };
+  }
 
-    if (!list.length) {
-      // ไม่เจอเลย: ลองค้นในข่าว หรือกดคำที่คนค้นบ่อยแทน
+  function renderEmpty() {
+    // ยังไม่พิมพ์: คำค้นล่าสุด, ระบบที่ใช้บ่อย, ข่าวล่าสุด
+    let i = 0;
+    let out = "";
+    const recent = readRecent();
+    if (recent.length) {
+      out +=
+        grp(S.recent) +
+        `<div class="sug recent">${recent
+          .map(
+            (w) =>
+              `<span class="rc"><button type="button" data-q="${esc(w)}">${esc(w)}</button>` +
+              `<button type="button" class="x" data-del="${esc(w)}" aria-label="${esc(S.recentRemove)}: ${esc(w)}">×</button></span>`,
+          )
+          .join("")}</div>`;
+    }
+    const top = items.filter((x) => x.top).slice(0, 8);
+    if (top.length) out += grp(top[0].g) + top.map((x) => row(x, i++)).join("");
+    const latest = NEWS.slice(0, 3);
+    if (latest.length) out += grp(S.latestNews) + latest.map((n) => newsRow(n, i++)).join("");
+    res.innerHTML = out;
+    setActive(0);
+  }
+
+  function render(keep = false) {
+    const q = input.value.trim();
+    const prev = keep ? active : 0;
+    if (!q) return renderEmpty();
+
+    const site = search(items, q, SITE_MAX);
+    const { list: news, total } = newsFor(q);
+
+    if (!site.length && !news.length) {
+      // ไม่เจอเลย: ลองค้นในหน้าข่าว หรือกดคำที่คนค้นบ่อยแทน
       res.innerHTML =
         `<p class="empty">${esc(S.empty)}</p>` +
-        (q ? newsRow(q, 0) : "") +
-        `<div class="grp">${esc(S.tryThese)}</div>` +
-        `<div class="sug">${S.suggest.map((w) => `<button type="button">${esc(w)}</button>`).join("")}</div>`;
-      if (q) setActive(0);
-      else input.removeAttribute("aria-activedescendant");
+        grp(S.newsGroup) +
+        allNewsRow(q, 0, 0) +
+        grp(S.tryThese) +
+        `<div class="sug">${S.suggest.map((w) => `<button type="button" data-q="${esc(w)}">${esc(w)}</button>`).join("")}</div>`;
+      setActive(0);
       return;
     }
 
-    // ทุกผลเป็นแค่คำใกล้เคียง: บอกผู้ใช้ก่อน
-    const allNear = q && list.every((x) => x.near);
+    // จัดกลุ่ม แล้วเรียงกลุ่มตามผลที่ตรงที่สุดของกลุ่ม (ตรงจริงก่อนใกล้เคียง)
+    const rank = (x) => (x.near ? 0 : 1000) + x.score;
     const groups = new Map();
-    list.forEach((x) => groups.set(x.g, [...(groups.get(x.g) ?? []), x]));
+    site.forEach((x) => groups.set(x.g, [...(groups.get(x.g) ?? []), x]));
+    const blocks = [...groups].map(([g, list]) => ({ g, list, best: Math.max(...list.map(rank)), news: false }));
+    if (news.length) blocks.push({ g: S.newsGroup, list: news, best: Math.max(...news.map(rank)), news: true });
+    blocks.sort((a, b) => b.best - a.best);
+
+    const allNear = [...site, ...news].every((x) => x.near);
     let i = 0;
-    res.innerHTML =
-      (allNear ? `<p class="note">${esc(S.near)}</p>` : "") +
-      [...groups].map(([g, l]) => `<div class="grp">${esc(g)}</div>` + l.map((x) => row(x, i++)).join("")).join("") +
-      (q ? newsRow(q, i) : "");
-    setActive(0);
+    let out = allNear ? `<p class="note">${esc(S.near)}</p>` : "";
+    for (const b of blocks) {
+      out += grp(b.g) + b.list.map((x) => (b.news ? newsRow(x, i++) : row(x, i++))).join("");
+      if (b.news) out += allNewsRow(q, i++, total);
+    }
+    if (!news.length) out += grp(S.newsGroup) + allNewsRow(q, i++, 0);
+    res.innerHTML = out;
+    setActive(Math.min(prev, i - 1));
   }
 
   function options() {
@@ -177,7 +334,7 @@ const strings = {
   }
   function setActive(n) {
     const opts = options();
-    if (!opts.length) return;
+    if (!opts.length) return input.removeAttribute("aria-activedescendant");
     active = (n + opts.length) % opts.length;
     opts.forEach((o, i) => {
       o.classList.toggle("on", i === active);
@@ -195,13 +352,14 @@ const strings = {
     render();
     requestAnimationFrame(() => input.focus());
   }
-  function close() {
+  function close(refocus = true) {
     sov.hidden = true;
     html.classList.remove("sov-open");
-    lastFocus?.focus?.();
+    // คืนโฟกัสโดยไม่ให้เบราว์เซอร์เลื่อนหน้าไปหา (ไม่ชนกับการเลื่อนไปฉากที่เลือก)
+    if (refocus) lastFocus?.focus?.({ preventScroll: true });
   }
 
-  input.addEventListener("input", render);
+  input.addEventListener("input", () => render());
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -213,17 +371,30 @@ const strings = {
   });
   res.addEventListener("mousemove", (e) => {
     const o = e.target.closest("[role=option]");
-    if (o) setActive(options().indexOf(o));
+    if (o && !o.classList.contains("on")) setActive(options().indexOf(o));
   });
   sov.addEventListener("click", (e) => {
-    const sug = e.target.closest(".sug button");
-    if (sug) {
-      input.value = sug.textContent;
+    const del = e.target.closest("[data-del]");
+    if (del) {
+      removeRecent(del.dataset.del);
       render();
       input.focus();
       return;
     }
-    if (e.target === sov || e.target.closest("a")) close();
+    const pick = e.target.closest("button[data-q]");
+    if (pick) {
+      input.value = pick.dataset.q;
+      render();
+      input.focus();
+      return;
+    }
+    const link = e.target.closest("a");
+    if (link) {
+      // จำคำค้นไว้ (ใช้ร่วมกับช่องค้นหาหน้าข่าว)
+      saveRecent(input.value);
+      // ข่าวที่เปิดเป็น popup: ไม่ต้องคืนโฟกัสไปที่ปุ่มค้นหา (popup จัดการเอง)
+      close(!link.dataset.pop);
+    } else if (e.target === sov) close();
   });
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-open-search]");
@@ -234,11 +405,6 @@ const strings = {
   });
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !sov.hidden) close();
-    const tag = document.activeElement?.tagName ?? "";
-    if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(tag)) {
-      e.preventDefault();
-      open();
-    }
   });
   // ให้ช่องค้นหาอื่นในหน้าส่งคำค้นมาที่นี่ได้
   window.addEventListener("pnru:search", (e) => open(e.detail ?? ""));

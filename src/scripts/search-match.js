@@ -133,7 +133,10 @@ function mergeRanges(list) {
  * (กันกรณี "การเงิน" ไปเจอ "การเดินทาง")
  */
 export function search(items, query, limit = 12) {
-  const tokens = query.split(/\s+/).map((w) => fold(w).text).filter(Boolean);
+  const tokens = query
+    .split(/\s+/)
+    .map((w) => fold(w).text)
+    .filter(Boolean);
   if (!tokens.length) return [];
   const found = items.map((item, i) => ({ item, i, m: matchItem(item, tokens) })).filter((r) => r.m);
   const exact = found.filter((r) => !r.m.near);

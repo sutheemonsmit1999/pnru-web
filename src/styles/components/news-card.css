@@ -69,7 +69,7 @@
   line-height: 1.2;
   color: rgba(255, 255, 255, 0.12);
 }
-/* สีประจำหมวด (ตรงกับ slug ใน categories)
+/* สีประจำหมวด (ตรงกับ slug ใน categories) หมวด news ใช้สีเขียวตั้งต้น
    ใช้ร่วมกับการ์ดข่าวล่าสุดบนหน้าแรก (.news .feat ใน sections/news.css) */
 .ncard .ph[data-cat="admission"],
 .news .feat .ph[data-cat="admission"] {
@@ -78,10 +78,6 @@
 .ncard .ph[data-cat="announcement"],
 .news .feat .ph[data-cat="announcement"] {
   background: linear-gradient(135deg, var(--color-fac-blue-900), var(--color-fac-blue-500));
-}
-.ncard .ph[data-cat="pnru-news"],
-.news .feat .ph[data-cat="pnru-news"] {
-  background: linear-gradient(135deg, var(--color-g950), var(--color-g650));
 }
 .ncard .ph[data-cat="procurement"],
 .news .feat .ph[data-cat="procurement"] {

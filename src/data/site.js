@@ -28,6 +28,18 @@ export const LINKS = {
   complaints: `${OLD_SITE}/article/33`,
 };
 
+/**
+ * ปุ่มลิงก์ประจำหมวดข่าว (แสดงใน popup ข่าวและหน้าอ่านข่าว ต่อจากลิงก์ของข่าวนั้น)
+ * key = slug ของหมวด, ค่า = [[ชื่อปุ่ม, ลิงก์], ...]
+ */
+export const NEWS_CATEGORY_LINKS = {
+  news: [[{ th: "ภาพกิจกรรมทั้งหมด", en: "All activity albums" }, LINKS.albums]],
+  admission: [[{ th: "สมัครเรียนออนไลน์", en: "Apply online" }, ADMISSION_URL]],
+  procurement: [
+    [{ th: "ระบบจัดซื้อจัดจ้างภาครัฐ (e-GP)", en: "Government e-procurement (e-GP)" }, "https://www.gprocurement.go.th"],
+  ],
+};
+
 /** ทางลัดตามกลุ่มผู้ใช้ ("ฉันคือ"): links = [ชื่อ, ลิงก์] */
 export const PERSONAS = [
   {
@@ -86,7 +98,7 @@ export const PERSONAS = [
     links: [
       [{ th: "ระบบภาวะการมีงานทำ", en: "Graduate employment survey" }, "https://jobs.pnru.ac.th/login"],
       [{ th: "ขอเอกสารทางการศึกษา", en: "Request academic documents" }, "https://acade.pnru.ac.th/"],
-      [{ th: "ข่าวสรรหาบุคลากร", en: "Job openings" }, "#news"],
+      [{ th: "ร่วมงานกับเรา", en: "Job openings" }, "#news"],
       ["PNRU Lifelong", "https://lifelong.pnru.ac.th/"],
     ],
   },
@@ -94,7 +106,7 @@ export const PERSONAS = [
     id: "pub",
     label: { th: "บุคคลทั่วไป/สื่อ", en: "Public and media" },
     links: [
-      [{ th: "ข่าวประชาสัมพันธ์", en: "Press releases" }, "#news"],
+      [{ th: "ข่าวมหาวิทยาลัย", en: "University news" }, "#news"],
       [{ th: "บริการวิชาการ", en: "Academic services" }, "https://irdp.pnru.ac.th/"],
       [{ th: "ศูนย์วัฒนธรรมพระนคร", en: "Phranakhon Cultural Center" }, "https://pcc.pnru.ac.th/"],
       [{ th: "จัดซื้อจัดจ้าง", en: "Procurement" }, "#news"],
@@ -151,7 +163,8 @@ export const MILESTONES = [
 
 export const STATS = [
   {
-    n: 134,
+    // age = อายุมหาวิทยาลัย นับขึ้นเองทุก 12 ตุลาคม (src/lib/age.js) ไม่ต้องแก้ตัวเลขเอง
+    age: true,
     text: { th: "ปีแห่งการผลิตครูและบัณฑิตให้ประเทศ", en: "years of educating teachers and graduates for the country" },
   },
   {
@@ -213,6 +226,13 @@ export const FACULTIES = [
     u: "https://sci.pnru.ac.th",
     c: ["var(--color-fac-cyan-900)", "var(--color-fac-cyan-500)", "var(--color-fac-cyan-950)"],
     obj: "atom",
+    // ภาพจากแหล่งภาพใช้ฟรี ต้องแสดงเครดิต (แสดงใต้รายชื่อสาขาใน popup คณะ)
+    photo: {
+      by: "CDC Global Health",
+      license: "CC BY 2.0",
+      page: "https://www.flickr.com/photos/89075068@N07/52245700950",
+      site: "Flickr",
+    },
   },
   {
     name: { th: "วิทยาลัยชัยบาดาลพิพัฒน์", en: "Chaibadan Piphat College" },
@@ -338,7 +358,7 @@ export const UNITS = [
   { t: { th: "ศูนย์วัฒนธรรมพระนคร (PCC)", en: "Phranakhon Cultural Center (PCC)" }, u: "https://pcc.pnru.ac.th/" },
 ];
 
-/** ภาพข่าวกิจกรรม: date = ปี ค.ศ.-เดือน-วัน (หน้าไทยแสดงเป็น พ.ศ. ให้เอง), img = ไฟล์ใน public/img, album = เลขอัลบั้มบนเว็บเดิม */
+/** ภาพกิจกรรม (แถวใต้ข่าวในแท็บข่าวมหาวิทยาลัย): date = ปี ค.ศ.-เดือน-วัน (หน้าไทยแสดงเป็น พ.ศ. ให้เอง), img = ไฟล์ใน public/img, album = เลขอัลบั้มบนเว็บเดิม */
 export const ALBUMS = [
   {
     date: "2026-11-27",
@@ -761,12 +781,12 @@ export const MENU = {
   },
   news: {
     items: [
-      { t: { th: "ข่าวประชาสัมพันธ์", en: "Press releases" }, u: "#news", open: "nt-pr" },
-      { t: { th: "ข่าวรับสมัครนักศึกษา", en: "Admissions" }, u: "#news", open: "nt-admission" },
-      { t: { th: "ประกาศ", en: "Announcements" }, u: "#news", open: "nt-announcement" },
-      { t: "PNRU News", u: "#news", open: "nt-pnru-news" },
+      { t: { th: "ข่าวมหาวิทยาลัย", en: "University news" }, u: "#news", open: "nt-news" },
+      { t: { th: "ประกาศมหาวิทยาลัย", en: "Official announcements" }, u: "#news", open: "nt-announcement" },
+      { t: { th: "รับสมัครนักศึกษา", en: "Admissions" }, u: "#news", open: "nt-admission" },
+      { t: { th: "กิจกรรม", en: "Activities" }, u: "#news", open: "nt-activity" },
       { t: { th: "จัดซื้อจัดจ้าง", en: "Procurement" }, u: "#news", open: "nt-procurement" },
-      { t: { th: "สรรหาบุคลากร", en: "Jobs" }, u: "#news", open: "nt-jobs" },
+      { t: { th: "ร่วมงานกับเรา", en: "Careers" }, u: "#news", open: "nt-jobs" },
       { t: { th: "อัลบั้มภาพกิจกรรม", en: "Photo albums" }, u: LINKS.albums },
     ],
   },

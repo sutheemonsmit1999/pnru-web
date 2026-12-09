@@ -13,7 +13,7 @@ yarn-error.log*
 pnpm-debug.log*
 
 
-# ฐานข้อมูล SQLite (ข้อมูลจริง ไม่ขึ้น Git)
+# ไฟล์ฐานข้อมูล SQLite เดิม (เลิกใช้แล้ว ตอนนี้ใช้ MySQL) กันไม่ให้หลุดขึ้น Git
 data/*.db
 data/*.db-wal
 data/*.db-shm

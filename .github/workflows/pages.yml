@@ -19,6 +19,22 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # MySQL ชั่วคราวสำหรับตอน build: สร้างตาราง ใส่ข่าวตัวอย่าง แล้วดึงข่าวมาทำเป็นหน้าเว็บ (ลบทิ้งเมื่อ build เสร็จ)
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: build-only
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pbuild-only"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: build-only
+      DB_NAME: pnru
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,7 +42,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # ฐานข้อมูลใหม่จาก database/schema.sql (มีข่าวตัวอย่าง ไม่มียอดผู้เข้าชม)
+      # สร้างตารางจาก database/migrations/ แล้วใส่ข่าวตัวอย่างจาก database/seed.sql (ไม่มียอดผู้เข้าชม)
       - run: npm run db:init
       - run: npm run build:pages
       - uses: actions/upload-pages-artifact@v3

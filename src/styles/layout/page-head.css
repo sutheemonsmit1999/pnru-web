@@ -3,15 +3,22 @@
 
 .phead {
   position: relative;
-  overflow: hidden;
+  z-index: 2; /* อยู่เหนือเนื้อหาถัดไป รายการที่ลอยออกนอกแถบจึงไม่ถูกบัง */
+  /* ไม่ตัดขอบ: รายการที่ลอยออกนอกแถบได้ (เช่น ค้นหาล่าสุดของหน้าข่าว) ลายวงกลมถูกตัดใน .phead-deco แทน */
   padding: 132px 0 56px; /* เว้นที่ให้แถบเมนูด้านบน (สูง 72px) */
   color: #fff;
   background:
     radial-gradient(900px 420px at 85% 0%, var(--color-g650) 0%, transparent 65%),
     linear-gradient(180deg, var(--color-g950), var(--color-g900));
 }
-/* ลายเส้นทองจางๆ มุมขวา ให้แถบไม่โล่งเกินไป */
-.phead::after {
+/* ลายเส้นทองจางๆ มุมขวา ให้แถบไม่โล่งเกินไป (อยู่ในกล่องที่ตัดขอบเท่าแถบพอดี) */
+.phead-deco {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.phead-deco::after {
   content: "";
   position: absolute;
   right: -120px;
@@ -85,7 +92,7 @@
   .phead {
     padding: 104px 0 36px;
   }
-  .phead::after {
+  .phead-deco::after {
     width: 260px;
     height: 260px;
     right: -110px;

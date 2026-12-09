@@ -1,0 +1,145 @@
+/* รายการใต้ช่องค้นหา: ค้นหาล่าสุด + หน้าในเว็บไซต์ (scripts/search-dropdown.js)
+   ใช้กับช่องค้นหาหน้าแรก และหน้าข่าว: ลอยอยู่บนสุดเสมอ (ทับเนื้อหาส่วนอื่นได้ อยู่ใต้กล่องค้นหาทั้งเว็บ .sov)
+   หน้าตาแบบเดียวกับเมนูย่อยของแถบด้านบน (.hdr .dd-bg / .panel ใน layout/header.css):
+   การ์ดขาวมุมโค้ง เงาฟุ้ง มีหัวลูกศรชี้ขึ้นไปที่ช่องค้นหา
+   ตำแหน่ง ความกว้างสูงสุด ความสูงสูงสุด: สคริปต์คำนวณให้ */
+.nrecent {
+  position: fixed;
+  z-index: 60;
+  /* กว้างพอดีคำ: อย่างน้อย 240px สูงสุด 360px (สคริปต์ลดให้ไม่เกินกล่องค้นหาบนจอแคบ)
+     คำยาวเกินกล่อง ตัดเป็น … (เก็บคำค้นได้ไม่เกิน 60 ตัวอักษร: scripts/search-recent.js) */
+  width: max-content;
+  min-width: min(240px, 100%);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 6%, transparent),
+    0 24px 50px -20px color-mix(in srgb, var(--color-shadow) 40%, transparent);
+  animation: nrecent-in 0.25s var(--ease);
+}
+.nrecent[hidden] {
+  display: none;
+}
+/* หัวลูกศรเล็ก ชี้ขึ้นไปที่ช่องค้นหา ตรงหลังตัวอักษรตัวแรก (--arrow-x ตั้งจากสคริปต์) */
+.nrecent::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: var(--arrow-x, 22px);
+  width: 12px;
+  height: 12px;
+  border-radius: 3px 0 0 0;
+  background: #fff;
+  box-shadow: -1px -1px 0 color-mix(in srgb, var(--color-ink) 6%, transparent);
+  rotate: 45deg;
+}
+@keyframes nrecent-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nrecent {
+    animation: none;
+  }
+}
+.nr-list {
+  position: relative; /* ทับครึ่งล่างของหัวลูกศร */
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
+}
+.nrecent .grp {
+  padding: 6px 12px 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--color-ink3);
+}
+.nrecent .grp:not(:first-child) {
+  margin-top: 6px;
+  border-top: 1px solid var(--color-line);
+  padding-top: 12px;
+}
+.nrecent .row {
+  display: flex;
+  align-items: center;
+  margin-top: 2px;
+  border-radius: 10px;
+  color: var(--color-ink2);
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+/* แถวที่ชี้หรือเลือกด้วยลูกศร: พื้นเขียวอ่อน ตัวเขียว (เหมือนเมนูย่อย) */
+.nrecent .row:hover,
+.nrecent .row:has([aria-selected="true"]) {
+  background: var(--color-g50);
+  color: var(--color-g700);
+}
+.nrecent .opt,
+.nrecent .page a {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  font-size: 0.9062rem;
+  line-height: 1.45;
+  color: inherit;
+  cursor: pointer;
+}
+.nrecent .opt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* หน้าในเว็บไซต์: ชื่อหน้า + กลุ่ม (ฉาก/เมนู) ตัวเล็กด้านขวา */
+.nrecent .page a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nrecent .page .t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nrecent .page .g {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--color-ink3);
+}
+.nrecent mark,
+.nsite mark {
+  background: color-mix(in srgb, var(--color-gold) 30%, transparent);
+  color: inherit;
+  border-radius: 3px;
+}
+/* ปุ่ม × ลบ: จางเหมือนลูกศรในเมนูย่อย ชี้ที่แถวแล้วชัดขึ้น */
+.nrecent .del {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 4px;
+  border-radius: 50%;
+  color: inherit;
+  font-size: 1.125rem;
+  line-height: 1;
+  opacity: 0.4;
+  cursor: pointer;
+  transition:
+    opacity 0.18s,
+    background 0.18s;
+}
+.nrecent .row:hover .del,
+.nrecent .row:has([aria-selected="true"]) .del {
+  opacity: 1;
+}
+.nrecent .del:hover {
+  background: color-mix(in srgb, var(--color-g700) 10%, transparent);
+}

@@ -13,7 +13,9 @@
     "start": "node ./dist/server/entry.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "db:init": "node --env-file-if-exists=.env scripts/db-init.js",
+    "db:migrate": "node --env-file-if-exists=.env scripts/db-migrate.js",
+    "db:seed": "node --env-file-if-exists=.env scripts/db-seed.js",
+    "db:init": "npm run db:migrate && npm run db:seed",
     "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js",
     "astro": "astro"
   },
@@ -24,6 +26,7 @@
     "bcrypt": "^6.0.0",
     "gsap": "^3.15.1",
     "lenis": "^1.3.30",
+    "mysql2": "^3.26.2",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {

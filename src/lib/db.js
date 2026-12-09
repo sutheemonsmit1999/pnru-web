@@ -1,41 +1,81 @@
-// การเชื่อมต่อฐานข้อมูล SQLite ผ่าน node:sqlite (มากับ Node.js ไม่ต้องติดตั้งอะไรเพิ่ม)
-// ไฟล์ฐานข้อมูลอยู่ที่ DB_FILE ใน .env (ค่าเริ่มต้น data/pnru.db) สร้างด้วย npm run db:init
-import { DatabaseSync } from "node:sqlite";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+// การเชื่อมต่อฐานข้อมูล MySQL ผ่าน mysql2 (ตั้งค่าใน .env: DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME)
+// สร้างตารางด้วย npm run db:migrate และใส่ข้อมูลตัวอย่างด้วย npm run db:seed
+// ถ้ายังไม่ได้ตั้งค่า หรือต่อ MySQL ไม่ได้ ฟังก์ชันจะ error ออกไป แล้ว news.js จะใช้ข่าวสำรองแทน
+import mysql from "mysql2/promise";
 
-export const DB_FILE = resolve(import.meta.env?.DB_FILE ?? process.env.DB_FILE ?? "data/pnru.db");
+/** อ่านค่าจาก .env (ฝั่ง Astro ใช้ import.meta.env, สคริปต์ใน scripts/ ใช้ process.env) */
+const env = (key, fallback) => import.meta.env?.[key] ?? process.env[key] ?? fallback;
 
-let db;
-
-/** เปิดฐานข้อมูลครั้งเดียว แล้วใช้ตัวเดิมร่วมกันทั้งเว็บ */
-export function getDb() {
-  if (!db) {
-    // ถ้ายังไม่มีไฟล์ ให้ error ออกไป (news.js จะใช้ข่าวสำรองแทน) แทนที่จะสร้างไฟล์เปล่าขึ้นมา
-    if (!existsSync(DB_FILE)) {
-      const err = new Error(`ไม่พบไฟล์ฐานข้อมูล ${DB_FILE} (รัน npm run db:init ก่อน)`);
-      err.code = "DB_NOT_FOUND";
-      throw err;
-    }
-    db = new DatabaseSync(DB_FILE);
-    db.exec("PRAGMA foreign_keys = ON;"); // ให้ REFERENCES ทำงานจริง
-    db.exec("PRAGMA journal_mode = WAL;"); // อ่านกับเขียนพร้อมกันได้ดีขึ้น
-    db.exec("PRAGMA busy_timeout = 3000;"); // ถ้ามีคนเขียนอยู่ รอได้ 3 วินาที
-  }
-  return db;
+/** ค่าการเชื่อมต่อ ใช้ร่วมกับสคริปต์ db:migrate / db:seed */
+export function dbConfig() {
+  return {
+    host: env("DB_HOST", "127.0.0.1"),
+    port: Number(env("DB_PORT", 3306)),
+    user: env("DB_USER", "root"),
+    password: env("DB_PASSWORD", ""),
+    database: env("DB_NAME"),
+    charset: "utf8mb4", // รองรับภาษาไทยและอีโมจิ
+    timezone: "+07:00",
+    dateStrings: true, // วันเวลาได้เป็นข้อความ 'YYYY-MM-DD HH:MM:SS' (เวลาไทย) ไม่แปลงเป็นเวลาเครื่อง
+    connectTimeout: 3000,
+  };
 }
 
-/** SELECT หลายแถว: ใช้ ? แทนค่าเสมอ (กัน SQL injection) */
+let pool;
+let downUntil = 0; // ต่อไม่ได้เมื่อไร ให้พักไว้ 30 วินาที หน้าเว็บจะไม่ต้องรอ MySQL ทุกครั้ง
+
+/** เปิด pool ครั้งเดียว แล้วใช้ตัวเดิมร่วมกันทั้งเว็บ */
+export function getDb() {
+  const config = dbConfig();
+  if (!config.database) {
+    const err = new Error("ยังไม่ได้ตั้งค่า DB_NAME ใน .env");
+    err.code = "DB_NOT_CONFIGURED";
+    throw err;
+  }
+  if (Date.now() < downUntil) {
+    const err = new Error("ต่อ MySQL ไม่ได้ (จะลองใหม่ใน 30 วินาที)");
+    err.code = "DB_DOWN";
+    throw err;
+  }
+  if (!pool) {
+    pool = mysql.createPool({ ...config, connectionLimit: 10 });
+    // ให้ NOW() และ CURDATE() เป็นเวลาไทยทุก connection
+    pool.pool.on("connection", (conn) => conn.query("SET time_zone = '+07:00'"));
+  }
+  return pool;
+}
+
+/** รัน SQL: ใช้ ? แทนค่าเสมอ (mysql2 จะ escape ให้ กัน SQL injection) */
+async function exec(sql, params) {
+  try {
+    const [result] = await getDb().query(sql, params);
+    return result;
+  } catch (err) {
+    if (["ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND", "ER_ACCESS_DENIED_ERROR", "ER_BAD_DB_ERROR"].includes(err.code)) {
+      downUntil = Date.now() + 30_000;
+    }
+    throw err;
+  }
+}
+
+/** SELECT หลายแถว */
 export function query(sql, params = []) {
-  return getDb().prepare(sql).all(...params);
+  return exec(sql, params);
 }
 
 /** SELECT แถวเดียว (ไม่เจอได้ undefined) */
-export function queryOne(sql, params = []) {
-  return getDb().prepare(sql).get(...params);
+export async function queryOne(sql, params = []) {
+  const rows = await exec(sql, params);
+  return rows[0];
 }
 
-/** INSERT / UPDATE / DELETE: คืน { changes, lastInsertRowid } */
+/** INSERT / UPDATE / DELETE: คืน { affectedRows, insertId } */
 export function run(sql, params = []) {
-  return getDb().prepare(sql).run(...params);
+  return exec(sql, params);
+}
+
+/** ปิดการเชื่อมต่อ (ใช้ในสคริปต์ที่รันจบแล้วต้องออก) */
+export async function closeDb() {
+  if (pool) await pool.end();
+  pool = undefined;
 }

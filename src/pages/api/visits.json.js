@@ -11,21 +11,21 @@ const json = (body, status = 200) =>
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 
-export function GET() {
+export async function GET() {
   try {
-    return json(getVisitStats());
+    return json(await getVisitStats());
   } catch {
     return json({ error: "unavailable" }, 503);
   }
 }
 
-export function POST({ request }) {
+export async function POST({ request }) {
   // รับเฉพาะคำขอจากหน้าเว็บของเราเอง (กันเว็บอื่นยิงปั๊มยอด)
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return json({ error: "forbidden" }, 403);
   try {
-    addVisit();
-    return json(getVisitStats());
+    await addVisit();
+    return json(await getVisitStats());
   } catch {
     return json({ error: "unavailable" }, 503);
   }

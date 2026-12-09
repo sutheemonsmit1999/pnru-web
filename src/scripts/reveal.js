@@ -1,4 +1,5 @@
 // แอนิเมชันทั่วไป: ค่อยๆ โผล่เมื่อเลื่อนถึง (.rv) และตัวเลขนับขึ้น ([data-count])
+import "./age.js"; // อัปเดตอายุมหาวิทยาลัย ([data-age]) ก่อนเริ่มนับตัวเลข
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 

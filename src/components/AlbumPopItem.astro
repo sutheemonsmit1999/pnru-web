@@ -1,0 +1,63 @@
+---
+// เนื้อหา popup ของอัลบั้มภาพกิจกรรม 1 อัลบั้ม เก็บไว้ใน <template id="npop-album-{id}">
+// ใช้กล่อง popup เดียวกับข่าว (NewsPop.astro): กดลิงก์ที่มี data-pop="album-{id}" แล้วเปิด
+// ในกล่องเลื่อนดูรูปทั้งหมดได้เลย กดรูปเพื่อดูภาพใหญ่ (ตัวดูภาพอยู่ใน NewsPop.astro)
+// ข้อมูล: ALBUMS (site.js) + ALBUM_DETAILS (album-details.js) / CSS: src/styles/components/news-popup.css
+import Icon from "./Icon.astro";
+import Link from "./Link.astro";
+import { ALBUM_DETAILS } from "../data/album-details.js";
+import { withBase } from "../lib/links.js";
+import { getLang, useText, formatDate } from "../i18n/index.js";
+import { UI } from "../i18n/ui.js";
+
+/** Props: album = รายการหนึ่งใน ALBUMS */
+const { album: a } = Astro.props;
+const lang = getLang(Astro);
+const t = useText(lang);
+const ui = UI.album;
+const d = ALBUM_DETAILS[a.album];
+const photos = d?.photos ?? [];
+const src = (i, small) => withBase(`/img/albums/${a.album}/${String(i + 1).padStart(2, "0")}${small ? "-s" : ""}.webp`);
+const title = lang === "th" ? (d?.full ?? t(a.t)) : t(a.t);
+---
+
+<template id={`npop-album-${a.album}`}>
+  <div class="np-top cat-bg" data-cat="activity">
+    <img src={photos.length ? src(0) : withBase(`/img/${a.img}`)} alt="" decoding="async" />
+    <span class="np-chip">{t(UI.news.activityTab)}</span>
+  </div>
+  <div class="np-body">
+    <p class="np-meta">
+      <time datetime={a.date}>{formatDate(a.date, lang, "long")}</time>
+      {photos.length > 0 && <span class="np-count">{t(ui.count).replace("{n}", String(photos.length))}</span>}
+    </p>
+    <h2 class="np-title" id="npop-title" lang={lang === "th" ? "th" : undefined}>
+      {title}
+    </h2>
+    {photos.length > 0 && (
+      <ul class="np-photos" aria-label={t(ui.photos)}>
+        {photos.map(([w, h], i) => (
+          <li>
+            <button
+              type="button"
+              data-full={src(i)}
+              data-w={w}
+              data-h={h}
+              aria-label={t(ui.open).replace("{n}", String(i + 1))}
+            >
+              <img src={src(i, true)} alt="" width={w} height={h} loading="lazy" decoding="async" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+  {d?.fb && (
+    <div class="np-foot">
+      <Link class="np-more" href={d.fb}>
+        {t(ui.facebook)}
+        <Icon name="out" />
+      </Link>
+    </div>
+  )}
+</template>

@@ -1,0 +1,89 @@
+---
+// เนื้อหา popup ของข่าว 1 ข่าว เก็บไว้ใน <template> (ยังไม่แสดง)
+// กดลิงก์ข่าวที่มี data-pop={id} แล้ว NewsPop.astro จะคัดลอกเนื้อหานี้ไปแสดงในกล่อง popup
+// หน้าตาเปลี่ยนตามหมวด: สีหัวกล่อง ข้อมูลเฉพาะหมวด (news-info.js) และปุ่มลิงก์ประจำหมวด
+// CSS: src/styles/components/news-popup.css
+import Icon from "./Icon.astro";
+import Link from "./Link.astro";
+import { newsInfo } from "../lib/news-info.js";
+import { newsHref, withBase, isExternal } from "../lib/links.js";
+import { getLang, useText, pathIn, formatDate } from "../i18n/index.js";
+import { UI } from "../i18n/ui.js";
+
+/** Props: news = ข่าวจาก src/lib/news.js */
+const { news: n } = Astro.props;
+const lang = getLang(Astro);
+const t = useText(lang);
+const ui = UI.newsInfo;
+const { cat, status, facts, links } = newsInfo(n, lang);
+const full = newsHref(n, (p) => pathIn(lang, p));
+const listUrl = `${pathIn(lang, "/news")}?category=${n.category_slug}`;
+const iso = (d) => (d?.toISOString ? d.toISOString() : d);
+---
+
+<template id={`npop-${n.id}`}>
+  <div class="np-top cat-bg" data-cat={n.category_slug}>
+    {n.cover ? <img src={withBase(n.cover)} alt="" decoding="async" /> : <span class="np-mark">PNRU</span>}
+    <span class="np-chip">{cat}</span>
+  </div>
+  <div class="np-body">
+    <p class="np-meta">
+      <time datetime={iso(n.published_at)}>{formatDate(n.published_at, lang, "long")}</time>
+      {status && <span class:list={["np-status", { open: status.open }]}>{status.text}</span>}
+    </p>
+    <h2 class="np-title" id="npop-title" lang="th">
+      {n.title}
+    </h2>
+
+    {n.excerpt && (
+      <section class="np-sum">
+        <h3>{t(ui.summary)}</h3>
+        <p lang="th">{n.excerpt}</p>
+      </section>
+    )}
+
+    {facts.length > 0 && (
+      <dl class="np-facts">
+        {facts.map((f) => (
+          <div>
+            <dt>{f.label}</dt>
+            <dd lang="th">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    )}
+
+    {links.length > 0 && (
+      <section class="np-links">
+        <h3>{t(ui.links)}</h3>
+        <ul>
+          {links.map((l) => (
+            <li>
+              <Link class="np-link" href={withBase(l.url)}>
+                <span class="ic">
+                  <Icon name={l.kind === "pdf" ? "file" : "link"} />
+                </span>
+                <span class="lt">
+                  <b>{l.label}</b>
+                  <small>{l.note}</small>
+                </span>
+                <Icon name={isExternal(l.url) ? "out" : "arrow"} class="go" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+  <!-- ท้ายกล่อง: ดูทั้งหมดในหมวด (ซ้าย) อ่านแบบเต็ม (ขวา) -->
+  <div class="np-foot">
+    <a class="np-more" href={listUrl}>
+      {t(UI.news.more)} {cat}
+      <Icon name="chev" />
+    </a>
+    <a class="btn btn-gold" href={full}>
+      {t(ui.readFull)}
+      <Icon name="arrow" />
+    </a>
+  </div>
+</template>

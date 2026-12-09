@@ -40,6 +40,8 @@ if (root && results && !import.meta.env.STATIC_SITE) {
       centerActive();
 
       if (push) history.pushState(null, "", url);
+      // บอกสคริปต์อื่นว่าเนื้อหาเปลี่ยนแล้ว (เช่น news-site.js เติมผลจากหน้าอื่นของเว็บใหม่)
+      dispatchEvent(new Event("pnru:news-swapped"));
     } catch (err) {
       if (err.name === "AbortError") return;
       location.href = url; // โหลดไม่ได้: เปิดแบบปกติ

@@ -917,6 +917,13 @@ button.prog {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+/* เครดิตภาพคณะ: ใต้รายชื่อสาขาใน popup */
+.fac .fac-credit {
+  margin-top: 14px;
+}
+.fac .fac-credit[hidden] {
+  display: none;
+}
 
 /* แท็บเล็ต */
 @media (max-width: 1023px) {

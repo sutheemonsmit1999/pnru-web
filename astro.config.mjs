@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import node from '@astrojs/node';
 
 // 2 โหมด:
-// - ปกติ (npm run build): เว็บเต็มรูปแบบ รันด้วย Node.js + ฐานข้อมูล SQLite
+// - ปกติ (npm run build): เว็บเต็มรูปแบบ รันด้วย Node.js + ฐานข้อมูล MySQL
 // - GitHub Pages (npm run build:pages): สร้างเป็นไฟล์นิ่งทั้งหมดไว้ใต้ /pnru-web/
 //   ข่าวเป็นข้อมูล ณ ตอน build, ยอดผู้เข้าชมซ่อนไว้ (ไม่มีเซิร์ฟเวอร์ให้นับ)
 const STATIC = process.env.STATIC_SITE === '1';

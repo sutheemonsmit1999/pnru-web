@@ -33,6 +33,39 @@ function init() {
   // ลิงก์ #ฉาก ในหน้าเดียวกัน (เมนู ปุ่ม "รู้จักเรา" ฯลฯ): ไหลไปแบบนุ่มแทนการกระโดด
   // (ตัวเลือก anchors ของ Lenis ปล่อยให้เบราว์เซอร์กระโดดไปก่อน จึงเขียนเอง)
   // ฟังที่ document = ทำหลังสคริปต์อื่นของลิงก์นั้น (เช่น ปิดเมนูมือถือก่อน แล้วค่อยเลื่อน)
+  /**
+   * เลื่อนไปที่ฉาก target แบบนุ่ม
+   * - ใกล้ (ไม่เกิน ~2.5 จอ): ไหลไปตรงๆ เวลาตามระยะ
+   * - ไกล: ไหลผ่านหลายฉาก (ฉากที่ล็อกจอ แอนิเมชันโผล่) จะกระตุก จึงค่อยๆ จางหน้าลง
+   *   ย้ายไปใกล้ฉากปลายทางทันที แล้วจางกลับพร้อมไหลช่วงสุดท้ายแบบนุ่ม (CSS: html.jumping ใน layout/page-transition.css)
+   */
+  const FAR = 2.5; // ไกลกว่ากี่จอถึงนับว่าไกล
+  let busy = false;
+  function glide(target) {
+    const vh = innerHeight;
+    const dist = target.getBoundingClientRect().top;
+    const near = Math.abs(dist) <= FAR * vh;
+    if (near) {
+      lenis.scrollTo(target, { duration: Math.min(0.7 + (Math.abs(dist) / vh) * 0.25, 1.3) });
+      return;
+    }
+    if (busy) return;
+    busy = true;
+    const root = document.documentElement;
+    root.classList.add("jumping");
+    setTimeout(() => {
+      // ย้ายไปห่างจากฉากปลายทาง ~0.8 จอ (ฝั่งที่มา) แล้วไหลช่วงสุดท้าย
+      const y = lenis.scroll + target.getBoundingClientRect().top - Math.sign(dist) * vh * 0.8;
+      lenis.scrollTo(y, { immediate: true, force: true });
+      ScrollTrigger.update();
+      requestAnimationFrame(() => {
+        root.classList.remove("jumping");
+        lenis.scrollTo(target, { duration: 0.9, onComplete: () => (busy = false) });
+        setTimeout(() => (busy = false), 1200); // กันค้าง ถ้าถูกขัดจังหวะ
+      });
+    }, 180);
+  }
+
   document.addEventListener("click", (e) => {
     if (reduce || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (!(e.target instanceof Element)) return;
@@ -44,7 +77,7 @@ function init() {
     if (!target) return;
     e.preventDefault();
     lenis.start(); // เผื่อยังหยุดอยู่ (เช่น เพิ่งปิดเมนู)
-    lenis.scrollTo(target, { duration: 1.2 });
+    glide(target);
     // ใส่ #ฉาก ในแถบที่อยู่ให้เหมือนเดิม (กดย้อนกลับ/คัดลอกลิงก์ได้) โดยไม่ให้เบราว์เซอร์กระโดด
     if (location.hash !== url.hash) history.pushState(null, "", url.hash);
   });

@@ -1,4 +1,4 @@
-/* กล่องค้นหา (กด /)
+/* กล่องค้นหาทั้งเว็บ
    (มาจาก components/SearchPalette.astro) */
 
 /* เปิดกล่องค้นหาอยู่: หน้าเว็บข้างหลังเลื่อนไม่ได้
@@ -136,6 +136,71 @@ html.sov-open {
   background: var(--color-g50);
   border-color: var(--color-g600);
 }
+/* แถวข่าว: ป้ายหมวด (สีประจำหมวด .cat-bg) + วันที่ อยู่เหนือหัวข้อข่าว */
+.sov .res .nr .t {
+  gap: 4px;
+  min-width: 0;
+}
+.sov .res .nm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--color-ink3);
+}
+.sov .res .chip {
+  padding: 2px 9px;
+  border-radius: 99px;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+/* หัวข้อข่าวยาว: แสดงไม่เกิน 2 บรรทัด */
+.sov .res .nr .t > span:last-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* ดูข่าวทั้งหมดที่มีคำนี้: ตัวสีเขียว */
+.sov .res .all {
+  color: var(--color-g700);
+  font-weight: 600;
+}
+.sov .res .all small {
+  font-weight: 400;
+}
+/* คำค้นล่าสุด: ปุ่มคำ + ปุ่ม × ลบ */
+.sov .recent .rc {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: 99px;
+  background: #fff;
+}
+.sov .recent .rc button {
+  border: 0;
+  background: none;
+}
+.sov .recent .rc button:first-child {
+  padding-right: 6px;
+}
+.sov .recent .rc .x {
+  padding: 6px 12px 6px 4px;
+  color: var(--color-ink3);
+  font-size: 1rem;
+  line-height: 1;
+}
+.sov .recent .rc .x:hover {
+  color: var(--color-fac-red-600);
+  background: none;
+}
+.sov .recent .rc:hover {
+  border-color: var(--color-g600);
+}
+
 /* แถบบอกปุ่มลัดด้านล่าง (ซ่อนบนมือถือ เพราะไม่มีคีย์บอร์ด) */
 .sov .keys {
   display: flex;

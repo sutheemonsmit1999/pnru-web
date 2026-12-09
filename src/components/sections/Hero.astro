@@ -2,6 +2,7 @@
 // ฉาก 1 · หน้าหลัก: พาดหัว + รูปซ้อน 3D + "ฉันคือ" + ค้นหา
 import Icon from "../Icon.astro";
 import Link from "../Link.astro";
+import AgeText from "../AgeText.astro";
 import { PERSONAS, OPEN_ROUND } from "../../data/site.js";
 import { getLang, useText } from "../../i18n/index.js";
 import { UI } from "../../i18n/ui.js";
@@ -27,9 +28,11 @@ const ui = UI.hero;
           <span class="gold">{t(ui.line2)}</span>
         </span>
       </h1>
-      <p class="lead">{t(ui.lead)}</p>
+      <p class="lead">
+        <AgeText text={t(ui.lead)} />
+      </p>
       <div class="ctas">
-        <a href="#admission" class="btn btn-gold">
+        <a href="#faculty" class="btn btn-gold">
           {t(ui.cta)} <Icon name="arrow" />
         </a>
         <a href="#about" class="btn btn-ghost">
@@ -50,7 +53,9 @@ const ui = UI.hero;
           <img src={withBase("/img/life5.jpg")} width="450" height="300" alt="" />
         </figure>
         <div class="badge">
-          <span class="n">134</span>
+          <span class="n">
+            <AgeText text="{age}" />
+          </span>
           <small>{t(ui.badge)}</small>
         </div>
       </div>
@@ -72,13 +77,36 @@ const ui = UI.hero;
           </button>
         ))}
       </div>
-      <form class="search" action="#" id="heroSearchForm">
+      <!-- ช่องค้นหา: กดค้นหาแล้วเปิดกล่องค้นหาทั้งเว็บ (SearchPalette.astro)
+           แตะช่องแล้วมีรายการ "ค้นหาล่าสุด" ของเว็บเอง (scripts/search-dropdown.js) แทนรายการของเบราว์เซอร์ -->
+      <form class="search" action="#" id="heroSearchForm" role="search" data-search-dropdown>
         <Icon name="search" class="muted" />
-        <input id="heroSearch" type="search" placeholder={t(ui.searchHint)} aria-label={t(ui.searchLabel)} />
-        <kbd>/</kbd>
+        <input
+          id="heroSearch"
+          type="search"
+          maxlength="60"
+          placeholder={t(ui.searchHint)}
+          aria-label={t(ui.searchLabel)}
+          enterkeyhint="search"
+          autocomplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="heroRecent"
+        />
         <button class="btn btn-gold" type="submit">
           {t(ui.searchLabel)}
         </button>
+        <div
+          class="nrecent"
+          id="heroRecent"
+          role="listbox"
+          aria-label={t(UI.newsPage.recent)}
+          data-remove={t(UI.newsPage.recentRemove)}
+          data-recent={t(UI.newsPage.recent)}
+          data-site={t(UI.newsPage.siteGroup)}
+          hidden
+        ></div>
       </form>
       {PERSONAS.map((p, i) => (
         <div class="quick" id={`quick-${p.id}`} role="tabpanel" aria-labelledby={`who-${p.id}`} hidden={i !== 0}>
@@ -104,6 +132,7 @@ const ui = UI.hero;
 </section>
 
 <script>
+  import "../../scripts/search-dropdown.js";
   // แท็บ "ฉันคือ"
   const tabs = [...document.querySelectorAll(".who [role=tab]")];
   tabs.forEach((tab) =>

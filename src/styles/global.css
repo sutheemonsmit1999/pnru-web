@@ -20,6 +20,8 @@
 @import "./components/faculty-object.css";
 @import "./components/program-art.css";
 @import "./components/news-card.css";
+@import "./components/news-popup.css";
+@import "./components/search-dropdown.css";
 @import "./components/pager.css";
 
 /* 4) หน้าแรก: 8 ฉาก เรียงตามลำดับบนหน้า */

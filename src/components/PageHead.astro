@@ -21,6 +21,7 @@ const t = useText(getLang(Astro));
 ---
 
 <header class="phead" data-dark>
+  <span class="phead-deco" aria-hidden="true"></span>
   <div class="wrap">
     <!-- data-swap: หน้าที่เปลี่ยนเนื้อหาโดยไม่โหลดใหม่ (เช่น รายการข่าว) จะแทนที่ข้างในส่วนนี้ -->
     <nav class="crumbs" aria-label={t(UI.newsPage.crumbs)} data-swap="crumbs">

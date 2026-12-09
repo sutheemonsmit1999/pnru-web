@@ -88,7 +88,7 @@
 .news .feat.noimg .ph {
   aspect-ratio: 16 / 9;
 }
-/* สีพื้นตั้งต้น (หมวดข่าวประชาสัมพันธ์): ตัวเลือกเบากว่า สีประจำหมวดจึงทับได้ */
+/* สีพื้นตั้งต้น (หมวดข่าวมหาวิทยาลัย): ตัวเลือกเบากว่า สีประจำหมวดจึงทับได้ */
 .news .noimg .ph {
   background: linear-gradient(135deg, var(--color-g800), var(--color-g600));
 }
@@ -145,6 +145,28 @@
   transform: translateX(4px);
   color: var(--color-g700);
 }
+/* แท็บกิจกรรม: รายการอัลบั้มมีรูปย่อด้านซ้าย */
+.news .item.album {
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: 16px;
+}
+.news .item.album img {
+  width: 112px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+}
+@media (max-width: 480px) {
+  .news .item.album {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .news .item.album img {
+    width: 88px;
+  }
+  .news .item.album .ico {
+    display: none;
+  }
+}
 /* ปุ่ม "ดูทั้งหมดในหมวด ..." ใต้รายการข่าว: พื้นเขียวอ่อน ตัวหนังสือเขียว (เด่นแต่ไม่ทึบ) */
 .news .more {
   display: inline-flex;
@@ -182,21 +204,92 @@
 .news .empty {
   color: var(--color-ink3);
 }
-/* แท็บข่าวกิจกรรม: แถวภาพอัลบั้ม เลื่อนซ้ายขวาได้ */
+/* ภาพกิจกรรม: อยู่ใต้ข่าวในแท็บข่าวมหาวิทยาลัย (หัวข้อ, แถวภาพ, ลิงก์ดูอัลบั้มทั้งหมด) */
+.news .albums {
+  margin-top: 56px;
+  padding-top: 32px;
+  border-top: 1px solid var(--color-line);
+}
+.news .albums h3 {
+  margin-bottom: 20px;
+  font-size: clamp(1.25rem, calc(1.8vw * var(--text-scale)), 1.5rem);
+}
+/* แถวภาพอัลบั้ม เลื่อนซ้ายขวาได้ */
 .news .row {
   display: flex;
   gap: 18px;
   padding-bottom: 12px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
+  /* ซ่อนแถบเลื่อนของเบราว์เซอร์ ใช้แถบสีทอง .hrail แทน (แบบเดียวกับ popup) */
+  scrollbar-width: none;
+  cursor: grab;
+}
+.news .row::-webkit-scrollbar {
+  display: none;
+}
+/* กำลังลากด้วยเมาส์: ปิดการดูดเข้าการ์ดชั่วคราว ไม่ให้กระตุกระหว่างลาก */
+.news .row.dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+.news .row.dragging a {
+  pointer-events: none;
+}
+.news .row img {
+  -webkit-user-drag: none;
+}
+/* แถบเลื่อนแนวนอนสีทองใต้แถวภาพ (สร้างและคุมโดยสคริปต์ใน News.astro) */
+.news .hrail {
+  position: relative;
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-mist2);
+}
+.news .hrail[hidden] {
+  display: none;
+}
+.news .hrail i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--color-gold);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-gold) 60%, transparent);
 }
 /* ภาพกิจกรรม: ทุกรูปสูงเท่ากัน กว้างตามสัดส่วนจริงของแต่ละรูป ไม่ตัดขอบ
    การ์ดกว้างเท่ารูป ชื่อกิจกรรมขึ้นบรรทัดใหม่ในความกว้างนั้น */
 .news .row a {
+  position: relative;
   flex: none;
   width: min-content;
+  padding-bottom: 10px;
   scroll-snap-align: start;
+}
+/* โฟกัสด้วยคีย์บอร์ด (และตอนปิด popup แล้วกลับมาที่การ์ด): ขีดเส้นทองใต้การ์ดเส้นเดียว แทนกรอบทั้งใบ */
+.news .row a:focus-visible {
+  outline: none;
+}
+.news .row a::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--color-gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease);
+}
+.news .row a:focus-visible::after {
+  transform: scaleX(1);
 }
 .news .row .ph {
   overflow: hidden;

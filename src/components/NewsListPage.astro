@@ -1,10 +1,12 @@
 ---
 // หน้ารายการข่าว: /news (ไทย) และ /en/news (อังกฤษ)
-// กรองหมวด ?category=pr  ค้นหา ?q=คำ  เลขหน้า ?page=2  (ใช้ร่วมกันได้ เช่น /news?category=pr&q=กีฬา)
+// กรองหมวด ?category=news  ค้นหา ?q=คำ  เลขหน้า ?page=2  (ใช้ร่วมกันได้ เช่น /news?category=news&q=กีฬา)
 // CSS: src/styles/pages/news-list.css
 import Layout from "../layouts/Layout.astro";
 import PageHead from "./PageHead.astro";
 import NewsCard from "./NewsCard.astro";
+import NewsPop from "./NewsPop.astro";
+import NewsPopItem from "./NewsPopItem.astro";
 import Pager from "./Pager.astro";
 import Icon from "./Icon.astro";
 import { listNews, getCategories } from "../lib/news.js";
@@ -15,7 +17,7 @@ const lang = getLang(Astro);
 const t = useText(lang);
 const ui = UI.newsPage;
 
-const categories = getCategories();
+const categories = await getCategories();
 const params = Astro.url.searchParams;
 // หมวดที่ไม่มีอยู่จริงถือว่าไม่ได้เลือก
 const category = categories.some((c) => c.slug === params.get("category")) ? params.get("category") : "";
@@ -24,9 +26,9 @@ const q = (params.get("q") ?? "").trim().slice(0, 100);
 const lead = q ? 0 : 1;
 // โหมด GitHub Pages: ไม่มีเซิร์ฟเวอร์รับ ?category / ?q จึงใส่ข่าวทั้งหมดในหน้าเดียว แล้วกรองในเบราว์เซอร์ (สคริปต์ท้ายไฟล์)
 const STATIC = import.meta.env.STATIC_SITE;
-const { items, total, page, pages } = STATIC
-  ? listNews({ perPage: 100, lead: 900 })
-  : listNews({ category, q, page: params.get("page"), perPage: 12, lead });
+const { items, total, page, pages, near } = STATIC
+  ? await listNews({ perPage: 100, lead: 900 })
+  : await listNews({ category, q, page: params.get("page"), perPage: 12, lead });
 
 const base = pathIn(lang, "/news");
 /** ลิงก์หน้ารายการ โดยเก็บตัวกรองที่เลือกไว้ (ไม่ใส่ค่าที่ว่าง จะได้ลิงก์สั้น) */
@@ -44,7 +46,10 @@ const catName = (c) => (lang === "en" ? (UI.news.categories[c.slug] ?? c.name) :
 const current = categories.find((c) => c.slug === category);
 // หน้าแรกของรายการ ไม่ได้กรองอะไร: ข่าวล่าสุดเป็นการ์ดใหญ่
 const bigFirst = page === 1 && lead === 1 && items.length > 2;
-const countText = t(q ? ui.countQ : ui.count).replace("{n}", total.toLocaleString(lang === "en" ? "en" : "th"));
+const countText = t(q ? (near && total ? ui.countNear : ui.countQ) : ui.count).replace(
+  "{n}",
+  total.toLocaleString(lang === "en" ? "en" : "th"),
+);
 
 const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
 ---
@@ -59,8 +64,10 @@ const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
     title={current ? catName(current) : t(ui.title)}
     lead={t(ui.lead)}
   >
-    <!-- ค้นหา: ส่งแบบ GET จึงใช้ได้แม้ปิด JavaScript และแชร์ลิงก์ผลค้นหาได้ -->
-    <form class="nsearch" action={base} method="get" role="search">
+    <!-- ค้นหา: ส่งแบบ GET จึงใช้ได้แม้ปิด JavaScript และแชร์ลิงก์ผลค้นหาได้
+         "ค้นหาล่าสุด" เป็นรายการของเว็บเอง (scripts/search-dropdown.js) ปิดรายการประวัติของเบราว์เซอร์ไว้ (autocomplete="off")
+         เพราะตำแหน่งของเบราว์เซอร์จัดไม่ได้ -->
+    <form class="nsearch" action={base} method="get" role="search" data-search-dropdown>
       {category && <input type="hidden" name="category" value={category} />}
       <Icon name="search" class="muted" />
       <input
@@ -69,12 +76,27 @@ const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
         value={q}
         placeholder={t(ui.searchHint)}
         aria-label={t(ui.search)}
-        maxlength="100"
+        maxlength="60"
         enterkeyhint="search"
+        autocomplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="nrecent"
       />
       <button class="btn btn-gold" type="submit">
         {t(ui.searchBtn)}
       </button>
+      <div
+        class="nrecent"
+        id="nrecent"
+        role="listbox"
+        aria-label={t(ui.recent)}
+        data-remove={t(ui.recentRemove)}
+        data-recent={t(ui.recent)}
+        data-site={t(ui.siteGroup)}
+        hidden
+      ></div>
     </form>
   </PageHead>
 
@@ -104,6 +126,7 @@ const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
             aria-live="polite"
             data-tpl={STATIC ? t(ui.count) : undefined}
             data-tpl-q={STATIC ? t(ui.countQ) : undefined}
+            data-tpl-near={STATIC ? t(ui.countNear) : undefined}
           >
             {countText}
             {q && (
@@ -119,16 +142,32 @@ const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
           </p>
           {lang === "en" && <p class="note">{t(UI.news.thaiOnly)}</p>}
         </div>
+        {/* ไม่พบคำตรงๆ (โหมด GitHub Pages ใส่ไว้ก่อน แล้วสคริปต์กรองข่าวเป็นคนเปิด) */}
+        {(STATIC || (near && total > 0)) && (
+          <p class="near" hidden={STATIC}>
+            {t(ui.near)}
+          </p>
+        )}
+
+        {/* ผลจากหน้าอื่นของเว็บไซต์ (เมนู ระบบ คณะ ถาม-ตอบ ฯลฯ) เติมโดย scripts/news-site.js ตอนมีคำค้น */}
+        <section class="nsite" aria-labelledby="nsite-h" hidden>
+          <h2 id="nsite-h">{t(ui.siteTitle)}</h2>
+          <ul></ul>
+        </section>
 
         {items.length ? (
           <div class="grid">
             {items.map((n, i) =>
               STATIC ? (
-                <div class="nitem" data-ncat={n.category_slug} data-ntext={`${n.title} ${n.excerpt ?? ""}`.toLowerCase()}>
-                  <NewsCard news={n} big={bigFirst && i === 0} />
+                <div
+                  class="nitem"
+                  data-ncat={n.category_slug}
+                  data-ntext={`${n.title} ${n.excerpt ?? ""}`.toLowerCase()}
+                >
+                  <NewsCard news={n} big={bigFirst && i === 0} pop />
                 </div>
               ) : (
-                <NewsCard news={n} big={bigFirst && i === 0} />
+                <NewsCard news={n} big={bigFirst && i === 0} pop />
               ),
             )}
           </div>
@@ -155,12 +194,21 @@ const title = current ? `${catName(current)} | ${t(ui.title)}` : t(ui.title);
         )}
 
         <Pager page={page} pages={pages} href={(p) => listUrl({ page: p })} />
+
+        {/* popup สรุปข่าว: กดการ์ดแล้วเปิด popup ปุ่ม "อ่านแบบเต็ม" ไปหน้าข่าว */}
+        {items.map((n) => (
+          <NewsPopItem news={n} />
+        ))}
       </div>
     </div>
   </section>
+  <!-- กล่อง popup อยู่นอก #news-results เพราะส่วนนั้นถูกแทนที่ตอนเปลี่ยนหมวด/หน้า (เนื้อหา popup อยู่ข้างในจึงเปลี่ยนตาม) -->
+  <NewsPop />
 </Layout>
 
 <script>
   import "../scripts/news-list.js";
   import "../scripts/news-filter-static.js";
+  import "../scripts/search-dropdown.js";
+  import "../scripts/news-site.js";
 </script>

@@ -1,11 +1,11 @@
-// GET /api/news.json?category=pr&q=คำค้น&page=1&perPage=12
+// GET /api/news.json?category=news&q=คำค้น&page=1&perPage=12
 import { listNews } from "../../lib/news.js";
 
 export const prerender = false;
 
-export function GET({ url }) {
+export async function GET({ url }) {
   const p = url.searchParams;
-  const result = listNews({
+  const result = await listNews({
     category: p.get("category") || undefined,
     q: p.get("q") || undefined,
     page: p.get("page"),
