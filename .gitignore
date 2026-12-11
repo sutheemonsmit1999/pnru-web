@@ -27,3 +27,10 @@ data/*.db-shm
 
 # jetbrains setting folder
 .idea/
+
+# ค่าตั้งส่วนตัวของ Claude Code ในแต่ละเครื่อง (สิทธิ์ที่กดอนุญาตไว้) ไม่ขึ้น git
+.claude/settings.local.json
+
+# skill ของ Claude (งานของคนอื่น ไม่มี license ให้เผยแพร่ต่อ) เก็บในเครื่องเท่านั้น
+# ที่บ้านให้คัดลอกโฟลเดอร์นี้เองผ่าน USB หรือ OneDrive
+.claude/skills/

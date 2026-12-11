@@ -24,7 +24,7 @@
 - `.env` ให้คัดลอกจาก `.env.example` แล้วใส่ค่า MySQL ของเครื่องนั้น (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `SESSION_SECRET`)
 - `node_modules/` รัน `npm install` หลัง pull ทุกครั้งที่ `package.json` เปลี่ยน
 - ข้อมูลใน MySQL เปิด service MySQL แล้วรัน `npm run db:init` (สร้างตาราง + ข่าวตัวอย่าง)
-- `.claude/launch.json` (สำหรับปุ่ม preview ในแอป Claude) อยู่ในโฟลเดอร์ที่ครอบ repo ไว้ ไม่ได้อยู่ใน repo
+- `.claude/settings.local.json` (สิทธิ์ที่กดอนุญาตใน Claude ของแต่ละเครื่อง) และ `.claude/skills/` ไม่ขึ้น git ต้องคัดลอกเอง ส่วน `.claude/launch.json` อยู่ใน repo แล้ว (2026-12-11) **ให้เปิด Claude ที่โฟลเดอร์ `pnru-web` เพื่อให้โหลด skill และ CLAUDE.md**
 - ความจำ (memory) ของ Claude อยู่ใน `C:\Users\<ชื่อ>\.claude\` ไม่ sync ข้ามเครื่อง เรื่องที่ต้องใช้ร่วมกันให้จดลง `CLAUDE.md` หรือไฟล์นี้ ส่วนที่มาของการตัดสินใจจดลง `docs/decisions.md` (ความจำของ Claude เครื่องที่ทำงานย้ายไปไว้ที่นั่นแล้วเมื่อ 2026-12-11)
 
 ## สถานะโปรเจกต์ตอนนี้
@@ -44,6 +44,15 @@
 ---
 
 ## บันทึกการทำงาน (ใหม่อยู่บน)
+
+### 2026-12-11 (สาย) · เครื่องที่ทำงาน
+
+- สรุปความจำและแชตของ Claude เครื่องนี้ลง `docs/decisions.md` (โหลดอัตโนมัติผ่าน `CLAUDE.md`) push แล้ว
+- คัดลอก skill ดีไซน์ 20 ตัว และ skill `business-web-docs` มาไว้ที่ `pnru-web/.claude/skills/` แต่**ไม่ขึ้น git** ตามที่ผู้ใช้ตัดสินใจ (repo เป็นแบบสาธารณะ และหลาย skill ไม่มี license) ถ้าที่บ้านอยากได้ ให้คัดลอกโฟลเดอร์นี้เองผ่าน USB หรือ OneDrive
+- `.claude/launch.json` ขึ้น git แล้ว ใช้ได้เมื่อเปิด Claude ที่โฟลเดอร์ `pnru-web`
+- ESLint และ Prettier ตั้งให้ข้าม `.claude/`
+- ไม่ขึ้น git: `.env`, `.claude/settings.local.json`, `.claude/skills/`, `node_modules/`, `dist/`, `.astro/`
+- ขั้นต่อไป (เครื่องที่บ้าน): `cd D:\PNRU\pnru-web` แล้ว `git pull` เปิด Claude ที่โฟลเดอร์นี้ แล้วทดสอบ MySQL (เปิด service `MySQL80`, สร้าง `.env`, รัน `npm run db:init`)
 
 ### 2026-12-11 · เครื่องที่ทำงาน
 
