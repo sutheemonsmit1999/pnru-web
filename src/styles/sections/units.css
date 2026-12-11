@@ -150,6 +150,19 @@
     grid-row: auto;
     min-height: 280px;
   }
+  /* มือถือ: ลูกกลมเล็กลงไปอยู่มุมขวาบน และเว้นที่ด้านบนไว้ให้ลูกกลม
+     ข้อความเริ่มใต้ลูกกลมเสมอ ไม่ทับหัวข้อ ไม่ว่าข้อความจะยาวแค่ไหน (อังกฤษ/ตัวอักษรใหญ่) */
+  .units .big {
+    justify-content: flex-start;
+    min-height: 0;
+    padding-top: 150px;
+  }
+  .units .orb {
+    right: -34px;
+    top: -26px;
+    width: 220px;
+    height: 220px;
+  }
   .units .list {
     grid-template-columns: 1fr;
   }
