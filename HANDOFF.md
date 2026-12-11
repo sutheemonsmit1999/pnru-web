@@ -25,7 +25,7 @@
 - `node_modules/` รัน `npm install` หลัง pull ทุกครั้งที่ `package.json` เปลี่ยน
 - ข้อมูลใน MySQL เปิด service MySQL แล้วรัน `npm run db:init` (สร้างตาราง + ข่าวตัวอย่าง)
 - `.claude/launch.json` (สำหรับปุ่ม preview ในแอป Claude) อยู่ในโฟลเดอร์ที่ครอบ repo ไว้ ไม่ได้อยู่ใน repo
-- ความจำ (memory) ของ Claude อยู่ใน `C:\Users\<ชื่อ>\.claude\` ไม่ sync ข้ามเครื่อง เรื่องที่ต้องใช้ร่วมกันให้จดลง `CLAUDE.md` หรือไฟล์นี้
+- ความจำ (memory) ของ Claude อยู่ใน `C:\Users\<ชื่อ>\.claude\` ไม่ sync ข้ามเครื่อง เรื่องที่ต้องใช้ร่วมกันให้จดลง `CLAUDE.md` หรือไฟล์นี้ ส่วนที่มาของการตัดสินใจจดลง `docs/decisions.md` (ความจำของ Claude เครื่องที่ทำงานย้ายไปไว้ที่นั่นแล้วเมื่อ 2026-12-11)
 
 ## สถานะโปรเจกต์ตอนนี้
 
