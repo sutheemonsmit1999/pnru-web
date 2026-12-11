@@ -288,7 +288,7 @@ export const OPEN_ROUND = {
   title: { th: "ภาคปกติ รอบรับตรง 2 (สายอาชีพ)", en: "Regular program, direct admission round 2 (vocational)" },
   year: { th: "ปีการศึกษา 2570", en: "Academic year 2027" },
   level: { th: "ปริญญาตรี", en: "Bachelor's degree" },
-  url: "https://www.pnru.ac.th/announcement/2472",
+  url: "https://www.pnru.ac.th/announcement/2479",
 };
 
 /** กล่องในฉาก "หน่วยงาน/วิจัย" (กล่องใหญ่ของสถาบันวิจัยฯ อยู่ใน src/i18n/ui.js) */
