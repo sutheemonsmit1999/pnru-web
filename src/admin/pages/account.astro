@@ -1,0 +1,257 @@
+---
+// บัญชีของฉัน /admin/account: เปลี่ยนรหัสผ่าน และออกจากระบบเครื่องอื่น
+// ถ้าผู้ดูแลตั้งรหัสชั่วคราวให้ ระบบจะบังคับมาหน้านี้ก่อน (must_change_password)
+import AdminLayout from "../../components/admin/AdminLayout.astro";
+import PageTitle from "../../components/admin/PageTitle.astro";
+import Csrf from "../../components/admin/Csrf.astro";
+import AdminIcon from "../../components/admin/AdminIcon.astro";
+import { passwordProblem, hashPassword, verifyPassword } from "../../lib/auth.js";
+import { query, queryOne, run } from "../../lib/db.js";
+import { audit } from "../../lib/admin/audit.js";
+import { readPost, str } from "../../lib/admin/forms.js";
+import { saveUpload } from "../../lib/admin/uploads.js";
+import AdminAvatar from "../../components/admin/AdminAvatar.astro";
+import { destroyAllSessions } from "../../lib/admin/session.js";
+import { ROLE_LABEL } from "../../lib/admin/perms.js";
+import { whenWithTime } from "../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+let error = "";
+let avatarError = "";
+let postData = null;
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  postData = fd;
+
+  const doing = str(fd, "do");
+
+  if (doing === "logout-others") {
+    await destroyAllSessions(admin.id, admin.sessionId);
+    await audit(Astro, { admin, action: "logout", entity: "admin", id: admin.id, summary: "ออกจากระบบทุกเครื่องอื่น" });
+    return Astro.redirect("/admin/account?msg=loggedout");
+  }
+
+  // รูปโปรไฟล์: เก็บไฟล์แบบเดียวกับรูปข่าว (เช็กชนิดจากเนื้อไฟล์ ชื่อสุ่ม จดในตาราง media) ไม่เกิน 2 MB
+  if (doing === "avatar") {
+    const saved = await saveUpload(fd.get("avatar"), { kind: "image", maxMB: 2, adminId: admin.id });
+    if ("error" in saved) avatarError = saved.error;
+    else {
+      await run("UPDATE admins SET avatar_path = ? WHERE id = ?", [saved.path, admin.id]);
+      await audit(Astro, { admin, action: "update", entity: "admin", id: admin.id, summary: "เปลี่ยนรูปโปรไฟล์" });
+      return Astro.redirect("/admin/account?msg=avatar");
+    }
+  }
+
+  if (doing === "avatar-remove") {
+    await run("UPDATE admins SET avatar_path = NULL WHERE id = ?", [admin.id]);
+    await audit(Astro, { admin, action: "update", entity: "admin", id: admin.id, summary: "เอารูปโปรไฟล์ออก" });
+    return Astro.redirect("/admin/account?msg=avatar-removed");
+  }
+}
+
+// ฟอร์มเปลี่ยนรหัสผ่าน (ไม่มีช่อง do)
+if (Astro.request.method === "POST" && postData && !str(postData, "do")) {
+  const fd = postData;
+  const current = String(fd.get("current") ?? "");
+  const next = String(fd.get("new") ?? "");
+  const row = await queryOne("SELECT password_hash FROM admins WHERE id = ?", [admin.id]);
+  if (!(await verifyPassword(current, row.password_hash))) error = "รหัสผ่านปัจจุบันไม่ถูกต้อง";
+  else if (next !== String(fd.get("confirm") ?? "")) error = "รหัสผ่านใหม่ 2 ช่องไม่ตรงกัน";
+  else if (next === current) error = "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม";
+  else error = passwordProblem(next);
+
+  if (!error) {
+    await run("UPDATE admins SET password_hash = ?, must_change_password = 0 WHERE id = ?", [
+      await hashPassword(next),
+      admin.id,
+    ]);
+    // เปลี่ยนรหัสแล้ว เครื่องอื่นที่เคยเข้าไว้ต้องเข้าใหม่
+    await destroyAllSessions(admin.id, admin.sessionId);
+    await audit(Astro, { admin, action: "password", entity: "admin", id: admin.id, summary: "เปลี่ยนรหัสผ่านของตัวเอง" });
+    return Astro.redirect("/admin/account?msg=password");
+  }
+}
+
+const sessions = await query(
+  `SELECT id, ip, user_agent, created_at, last_seen_at FROM admin_sessions
+    WHERE admin_id = ? AND expires_at > NOW() ORDER BY last_seen_at DESC`,
+  [admin.id],
+);
+const force = admin.mustChangePassword;
+
+/** ชื่อเบราว์เซอร์/ระบบแบบย่อ จาก user agent */
+function device(ua = "") {
+  const b = /Edg\//.test(ua)
+    ? "Edge"
+    : /Chrome\//.test(ua)
+      ? "Chrome"
+      : /Firefox\//.test(ua)
+        ? "Firefox"
+        : /Safari\//.test(ua)
+          ? "Safari"
+          : "เบราว์เซอร์อื่น";
+  const os = /Windows/.test(ua)
+    ? "Windows"
+    : /Android/.test(ua)
+      ? "Android"
+      : /iPhone|iPad/.test(ua)
+        ? "iOS"
+        : /Mac OS/.test(ua)
+          ? "macOS"
+          : /Linux/.test(ua)
+            ? "Linux"
+            : "";
+  return os ? `${b} / ${os}` : b;
+}
+---
+
+<AdminLayout title="บัญชีของฉัน" active="/admin/account">
+  <PageTitle
+    title="บัญชีของฉัน"
+    sub={`${admin.name} · ${ROLE_LABEL[admin.role]}${admin.email ? ` · ${admin.email}` : ""}`}
+  />
+
+  {force && (
+    <p class="adm-alert" role="alert">
+      ผู้ดูแลระบบตั้งรหัสผ่านชั่วคราวให้คุณ กรุณาตั้งรหัสผ่านใหม่ก่อนใช้งานต่อ
+    </p>
+  )}
+
+  <div class="split">
+    <section class="card">
+      <div class="card-head">
+        <h2>เปลี่ยนรหัสผ่าน</h2>
+        <p>อย่างน้อย 12 ตัว · เปลี่ยนแล้วเครื่องอื่นที่เข้าระบบไว้จะต้องเข้าใหม่</p>
+      </div>
+      {error && (
+        <p class="adm-alert" role="alert">
+          {error}
+        </p>
+      )}
+      <form method="post" class="aform-narrow">
+        <Csrf />
+        {/* ชื่อผู้ใช้ (ซ่อน) ให้ Chrome รู้ว่าเปลี่ยนรหัสของบัญชีไหน แล้วอัปเดตรหัสที่จำไว้ให้ */}
+        <input type="text" name="username" value={admin.username} autocomplete="username" hidden readonly />
+        <label class="field">
+          <span>รหัสผ่านปัจจุบัน{force && " (รหัสชั่วคราว)"}</span>
+          <input class="inp" type="password" name="current" autocomplete="current-password" required />
+        </label>
+        <label class="field">
+          <span>รหัสผ่านใหม่</span>
+          <input class="inp" type="password" name="new" autocomplete="new-password" minlength="12" required />
+        </label>
+        <label class="field">
+          <span>พิมพ์รหัสผ่านใหม่อีกครั้ง</span>
+          <input class="inp" type="password" name="confirm" autocomplete="new-password" minlength="12" required />
+        </label>
+        <div class="aform-actions">
+          <button type="submit" class="btn btn-gold">
+            บันทึกรหัสผ่านใหม่
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <aside>
+      {/* รูปโปรไฟล์: แสดงที่แถบเมนู คนออนไลน์ หน้าผู้ดูแลระบบ และบันทึกการแก้ไข */}
+      <section class="card">
+        <div class="card-head">
+          <h2>รูปโปรไฟล์</h2>
+          <p>JPG, PNG หรือ WebP ไม่เกิน 2 MB · รูปจะถูกตัดเป็นวงกลม</p>
+        </div>
+        {avatarError && (
+          <p class="adm-alert" role="alert">
+            {avatarError}
+          </p>
+        )}
+        {/* เลือกรูปแล้วเปิดตัวครอบรูป: ลากเลือกตำแหน่ง เลื่อนแถบขยาย แล้วส่งเฉพาะส่วนในวงกลม (avatar-crop.js)
+            ปิด JavaScript ก็ยังอัปโหลดได้ ระบบจะตัดกลางรูปเป็นวงกลมให้เอง */}
+        <form method="post" enctype="multipart/form-data" class="avatar-edit" data-avatar-form>
+          <Csrf />
+          <input type="hidden" name="do" value="avatar" />
+          <span class="avatar-big" data-avatar-current>
+            <AdminAvatar class="uavatar" name={admin.name} src={admin.avatar} />
+          </span>
+          <div class="avatar-crop" data-avatar-crop hidden>
+            <div
+              class="crop-stage"
+              tabindex="0"
+              role="application"
+              aria-label="ตำแหน่งรูป: ลากรูป หรือกดลูกศรเพื่อเลื่อน กด + หรือ - เพื่อขยายหรือย่อ"
+              data-crop-stage
+            >
+              <img alt="" draggable="false" data-crop-img />
+            </div>
+            <label class="crop-zoom">
+              <AdminIcon name="image" />
+              <input type="range" min="1" max="4" step="0.01" value="1" aria-label="ขนาดรูป" data-crop-zoom />
+              <AdminIcon name="image" class="big" />
+            </label>
+            <small class="muted">ลากรูปเพื่อเลือกตำแหน่ง · เลื่อนแถบหรือหมุนล้อเมาส์เพื่อขยาย</small>
+          </div>
+          <div class="avatar-form">
+            <label class="btn btn-sm avatar-pick">
+              <AdminIcon name="image" />
+              <span data-pick-label>เลือกรูป</span>
+              <input class="sr-only" type="file" name="avatar" accept="image/jpeg,image/png,image/webp" required />
+            </label>
+            <button type="submit" class="btn btn-gold btn-sm">
+              บันทึกรูป
+            </button>
+            <button type="button" class="btn btn-sm" data-crop-cancel hidden>
+              ยกเลิก
+            </button>
+          </div>
+        </form>
+        {admin.avatar && (
+          <form method="post" class="avatar-remove">
+            <Csrf />
+            <button
+              type="submit"
+              class="btn-link"
+              name="do"
+              value="avatar-remove"
+              data-confirm="เอารูปโปรไฟล์ออก?"
+              data-confirm-ok="เอาออก"
+            >
+              เอารูปออก
+            </button>
+          </form>
+        )}
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>เครื่องที่เข้าระบบอยู่</h2>
+          <p>{sessions.length} เครื่อง</p>
+        </div>
+        <ul class="alist">
+          {sessions.map((s) => (
+            <li>
+              <strong>
+                {device(s.user_agent)}
+                {s.id === admin.sessionId && <span class="pill on">เครื่องนี้</span>}
+              </strong>
+              <small class="muted">
+                {s.ip ?? "ไม่ทราบ IP"} · ใช้ล่าสุด {whenWithTime(s.last_seen_at)}
+              </small>
+            </li>
+          ))}
+        </ul>
+        {sessions.length > 1 && (
+          <form method="post">
+            <Csrf />
+            <button class="btn btn-danger btn-sm" name="do" value="logout-others" data-confirm="ออกจากระบบทุกเครื่องอื่น?">
+              ออกจากระบบเครื่องอื่นทั้งหมด
+            </button>
+          </form>
+        )}
+      </section>
+    </aside>
+  </div>
+  <script>
+    import "../../scripts/admin/avatar-crop.js";
+  </script>
+</AdminLayout>

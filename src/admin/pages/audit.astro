@@ -1,0 +1,179 @@
+---
+// บันทึกการแก้ไข /admin/audit: ใครทำอะไร เมื่อไร (แก้จุดอ่อนเว็บเดิมที่ไม่รู้ว่าใครแก้อะไร)
+// บันทึกทุกการเพิ่ม แก้ ลบ เผยแพร่ เข้าระบบ และเข้าระบบไม่สำเร็จ · หน้านี้อ่านอย่างเดียว แก้หรือลบบันทึกไม่ได้
+import AdminLayout from "../../components/admin/AdminLayout.astro";
+import AdminAvatar from "../../components/admin/AdminAvatar.astro";
+import PageTitle from "../../components/admin/PageTitle.astro";
+import AdminIcon from "../../components/admin/AdminIcon.astro";
+import APager from "../../components/admin/APager.astro";
+import { query } from "../../lib/db.js";
+import { can, forbidden } from "../../lib/admin/perms.js";
+import { ACTION_LABEL, ENTITY_LABEL } from "../../lib/admin/audit.js";
+import { RANGES, actorName, auditFilters, countAudit, fromScript, listAudit } from "../../lib/admin/audit-query.js";
+import { dayLabel } from "../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "audit")) return forbidden();
+
+const f = auditFilters(Astro.url);
+const PER = 50;
+const total = await countAudit(f);
+const pages = Math.max(1, Math.ceil(total / PER));
+const page = Math.min(pages, Math.max(1, Number(Astro.url.searchParams.get("page")) || 1));
+const rows = await listAudit(f, PER, (page - 1) * PER);
+const people = await query("SELECT id, display_name FROM admins ORDER BY display_name");
+
+// จัดกลุ่มตามวัน: วันนี้ / เมื่อวาน / 9 ธ.ค. 2569
+const groups = [];
+for (const r of rows) {
+  const label = dayLabel(r.created_at);
+  if (groups.at(-1)?.label !== label) groups.push({ label, rows: [] });
+  groups.at(-1).rows.push(r);
+}
+
+// ลิงก์ไปสิ่งที่ถูกแก้ (ถ้ายังมีหน้าให้เปิด)
+const LINKS = { news: "/admin/news/", album: "/admin/albums/", page: "/admin/pages/" };
+const FIELD = {
+  title: "หัวข้อ",
+  category_id: "หมวด",
+  excerpt: "สรุป",
+  body: "เนื้อหา",
+  cover: "รูปปก",
+  status: "สถานะ",
+  doc_no: "เลขที่ประกาศ",
+  issuer: "ผู้ออกประกาศ",
+  role: "บทบาท",
+  slug: "ลิงก์",
+  event_date: "วันที่",
+  group_id: "กลุ่ม",
+};
+const changed = (c) =>
+  c && typeof c === "object"
+    ? Object.keys(c)
+        .map((k) => FIELD[k] ?? k)
+        .join(", ")
+    : "";
+/** เบราว์เซอร์/ระบบแบบย่อ */
+const device = (ua = "") =>
+  [
+    /Edg\//.test(ua)
+      ? "Edge"
+      : /Chrome\//.test(ua)
+        ? "Chrome"
+        : /Firefox\//.test(ua)
+          ? "Firefox"
+          : /Safari\//.test(ua)
+            ? "Safari"
+            : "",
+    /Windows/.test(ua)
+      ? "Windows"
+      : /Android/.test(ua)
+        ? "Android"
+        : /iPhone|iPad/.test(ua)
+          ? "iOS"
+          : /Mac OS/.test(ua)
+            ? "macOS"
+            : "",
+  ]
+    .filter(Boolean)
+    .join(" / ");
+/** IP แบบซ่อนท้าย (10.20.x.x) ไม่ต้องโชว์เต็ม */
+const maskIp = (ip) => (ip ? ip.replace(/^(::ffff:)?(\d+\.\d+)\.\d+\.\d+$/, "$2.x.x") : "");
+const csv = `/admin/audit.csv${Astro.url.search}`;
+---
+
+<AdminLayout title="บันทึกการแก้ไข" active="/admin/audit">
+  <PageTitle title="บันทึกการแก้ไข" sub="ใครทำอะไร เมื่อไร · แก้หรือลบบันทึกไม่ได้">
+    <a slot="actions" class="btn" href={csv}>
+      <AdminIcon name="download" /> ดาวน์โหลด CSV
+    </a>
+  </PageTitle>
+
+  <section class="card">
+    <form class="toolbar first" method="get">
+      <label>
+        <span class="sr-only">ผู้ใช้</span>
+        <select class="sel" name="who" data-autosubmit>
+          <option value="">ทุกคน</option>
+          {people.map((p) => (
+            <option value={p.id} selected={p.id === f.who}>
+              {p.display_name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span class="sr-only">การกระทำ</span>
+        <select class="sel" name="action" data-autosubmit>
+          <option value="">ทุกการกระทำ</option>
+          {Object.entries(ACTION_LABEL).map(([k, v]) => (
+            <option value={k} selected={k === f.action}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span class="sr-only">ช่วงเวลา</span>
+        <select class="sel" name="days" data-autosubmit>
+          {Object.entries(RANGES).map(([k, v]) => (
+            <option value={k} selected={Number(k) === f.days}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label class="search">
+        <AdminIcon name="search" />
+        <span class="sr-only">ค้นหา</span>
+        <input class="inp" type="search" name="q" value={f.q} placeholder="ค้นหาชื่อข่าว หรือผู้ใช้…" />
+      </label>
+      <button class="btn btn-sm" type="submit">
+        ค้นหา
+      </button>
+    </form>
+
+    {groups.map((g) => (
+      <div class="tl-day">
+        <h2>{g.label}</h2>
+        <ol class="timeline">
+          {g.rows.map((r) => (
+            <li class={`tl-${r.action}`}>
+              <time>{String(r.created_at).slice(11, 16)} น.</time>
+              {r.name ? (
+                <AdminAvatar class="uavatar" name={r.name} src={r.avatar} />
+              ) : (
+                <span class:list={["uavatar", "unknown", { script: fromScript(r) }]}>{fromScript(r) ? ">_" : "?"}</span>
+              )}
+              <div class="tl-body">
+                <div class="tl-line">
+                  <strong>{actorName(r)}</strong>
+                  <span class={`pill act-${r.action}`}>{ACTION_LABEL[r.action] ?? r.action}</span>
+                  <span>
+                    {r.entity_type && r.entity_type !== "admin" && `${ENTITY_LABEL[r.entity_type] ?? r.entity_type} `}
+                    {r.summary}
+                  </span>
+                </div>
+                {changed(r.changes) && <small>→ เปลี่ยน{changed(r.changes)}</small>}
+                {fromScript(r) && <small>{r.user_agent.replace(/^create-admin · /, "")}</small>}
+                {(r.action === "login" || r.action === "login_failed") && (
+                  <small>
+                    จาก {maskIp(r.ip) || "ไม่ทราบ IP"}
+                    {device(r.user_agent) && ` · ${device(r.user_agent)}`}
+                  </small>
+                )}
+              </div>
+              {LINKS[r.entity_type] && r.entity_id && r.action !== "delete" && (
+                <a class="btn-link" href={`${LINKS[r.entity_type]}${r.entity_id}`}>
+                  ดู
+                </a>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+    ))}
+    {rows.length === 0 && <p class="muted empty-note">ไม่มีบันทึกในช่วงนี้</p>}
+    <APager page={page} pages={pages} total={total} perPage={PER} unit="รายการ" />
+  </section>
+</AdminLayout>

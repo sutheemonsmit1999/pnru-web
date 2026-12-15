@@ -1,0 +1,357 @@
+---
+// ผู้ดูแลระบบ /admin/users (เฉพาะบทบาท admin)
+// 3 บทบาท: ผู้ดูแลระบบ · บรรณาธิการ · ผู้เขียนข่าว · ปิดบัญชีที่ไม่ได้ใช้ได้ · ตั้งรหัสชั่วคราว · ออกจากระบบทุกเครื่อง
+// บัญชีใหม่/รีเซ็ตรหัส: ระบบสุ่มรหัสชั่วคราวให้ แสดงครั้งเดียว แล้วบังคับเปลี่ยนเมื่อเข้าระบบครั้งแรก
+import AdminLayout from "../../components/admin/AdminLayout.astro";
+import AdminAvatar from "../../components/admin/AdminAvatar.astro";
+import RowMenu from "../../components/admin/RowMenu.astro";
+import PageTitle from "../../components/admin/PageTitle.astro";
+import AdminIcon from "../../components/admin/AdminIcon.astro";
+import Csrf from "../../components/admin/Csrf.astro";
+import { query, queryOne, run } from "../../lib/db.js";
+import { PERM_TABLE, ROLE_LABEL, can, forbidden } from "../../lib/admin/perms.js";
+import { audit } from "../../lib/admin/audit.js";
+import { intOrNull, readPost, str, strOrNull } from "../../lib/admin/forms.js";
+import { destroyAllSessions } from "../../lib/admin/session.js";
+import { hashPassword, tempPassword } from "../../lib/auth.js";
+import { whenWithTime } from "../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "admins")) return forbidden();
+
+const ROLES = Object.keys(ROLE_LABEL);
+let error = "";
+let shownPassword = null; // รหัสชั่วคราวที่เพิ่งสร้าง (แสดงครั้งเดียวในหน้านี้ ไม่เก็บที่ไหน)
+let form = null; // ค่าที่กรอกไว้ (กรณีบันทึกไม่ผ่าน)
+let focusId = null; // บัญชีที่เพิ่งสร้าง/รีเซ็ต ให้เปิดค้างไว้ทางขวา
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  const act = str(fd, "do", 20);
+  const id = intOrNull(fd, "id");
+  const user = id
+    ? await queryOne("SELECT id, username, display_name, role, is_active FROM admins WHERE id = ?", [id])
+    : null;
+  const self = user?.id === admin.id;
+
+  if (user && act === "toggle") {
+    if (self) error = "ปิดบัญชีของตัวเองไม่ได้";
+    else {
+      await run("UPDATE admins SET is_active = 1 - is_active WHERE id = ?", [user.id]);
+      if (Number(user.is_active)) await destroyAllSessions(user.id);
+      await audit(Astro, {
+        admin,
+        action: "update",
+        entity: "admin",
+        id: user.id,
+        summary: `${Number(user.is_active) ? "ปิดใช้" : "เปิดใช้"}บัญชี ${user.username}`,
+      });
+      return Astro.redirect(`/admin/users?edit=${user.id}&msg=saved`);
+    }
+  }
+  if (user && act === "logout-all") {
+    await destroyAllSessions(user.id, self ? admin.sessionId : "");
+    await audit(Astro, {
+      admin,
+      action: "logout",
+      entity: "admin",
+      id: user.id,
+      summary: `ออกจากระบบทุกเครื่องของ ${user.username}`,
+    });
+    return Astro.redirect(`/admin/users?edit=${user.id}&msg=loggedout`);
+  }
+  if (user && act === "reset") {
+    shownPassword = tempPassword();
+    await run(
+      "UPDATE admins SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL WHERE id = ?",
+      [await hashPassword(shownPassword), user.id],
+    );
+    await destroyAllSessions(user.id, self ? admin.sessionId : "");
+    await audit(Astro, {
+      admin,
+      action: "password",
+      entity: "admin",
+      id: user.id,
+      summary: `ตั้งรหัสชั่วคราวให้ ${user.username}`,
+    });
+    focusId = user.id;
+  }
+
+  if (act === "save") {
+    form = {
+      id: user?.id ?? null,
+      username: user ? user.username : str(fd, "username", 50).toLowerCase(),
+      display_name: str(fd, "display_name", 100),
+      email: strOrNull(fd, "email", 190)?.toLowerCase() ?? null,
+      role: ROLES.includes(str(fd, "role")) ? str(fd, "role") : "writer",
+      unit: strOrNull(fd, "unit", 200),
+    };
+    if (self && form.role !== admin.role) error = "เปลี่ยนบทบาทของตัวเองไม่ได้ (กันไม่ให้ไม่มีผู้ดูแลระบบเหลือ)";
+    else if (!/^[a-z0-9._-]{3,50}$/.test(form.username)) error = "ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 จุด ขีด ยาว 3-50 ตัว";
+    else if (!form.display_name) error = "ใส่ชื่อที่แสดง";
+    else if (form.email && !/^[^\s@]+@pnru\.ac\.th$/.test(form.email)) error = "รับเฉพาะอีเมล @pnru.ac.th ของมหาวิทยาลัย";
+    else {
+      try {
+        if (user) {
+          await run("UPDATE admins SET display_name = ?, email = ?, role = ?, unit = ? WHERE id = ?", [
+            form.display_name,
+            form.email,
+            form.role,
+            form.unit,
+            user.id,
+          ]);
+          await audit(Astro, {
+            admin,
+            action: user.role !== form.role ? "role" : "update",
+            entity: "admin",
+            id: user.id,
+            summary:
+              user.role !== form.role ? `บัญชี ${user.username} → ${ROLE_LABEL[form.role]}` : `บัญชี ${user.username}`,
+            changes: user.role !== form.role ? { role: [user.role, form.role] } : null,
+          });
+          return Astro.redirect(`/admin/users?edit=${user.id}&msg=saved`);
+        }
+        shownPassword = tempPassword();
+        const res = await run(
+          `INSERT INTO admins (username, display_name, email, role, unit, password_hash, must_change_password, is_active)
+           VALUES (?, ?, ?, ?, ?, ?, 1, 1)`,
+          [form.username, form.display_name, form.email, form.role, form.unit, await hashPassword(shownPassword)],
+        );
+        await audit(Astro, {
+          admin,
+          action: "create",
+          entity: "admin",
+          id: res.insertId,
+          summary: `บัญชี ${form.username} (${ROLE_LABEL[form.role]})`,
+        });
+        focusId = res.insertId;
+        form = null;
+      } catch (err) {
+        if (err.code !== "ER_DUP_ENTRY") throw err;
+        shownPassword = null;
+        error = "ชื่อผู้ใช้หรืออีเมลนี้มีบัญชีอยู่แล้ว";
+      }
+    }
+  }
+}
+
+const users = await query(
+  `SELECT a.id, a.username, a.display_name, a.email, a.role, a.unit, a.avatar_path, a.is_active, a.last_login_at,
+          a.locked_until > NOW() AS locked,
+          EXISTS (SELECT 1 FROM admin_sessions s WHERE s.admin_id = a.id AND s.last_seen_at > NOW() - INTERVAL 5 MINUTE
+                    AND s.expires_at > NOW()) AS online
+     FROM admins a ORDER BY a.is_active DESC, FIELD(a.role, 'admin', 'editor', 'writer'), a.display_name`,
+);
+const editParam = Astro.url.searchParams.get("edit") ?? "";
+const editing =
+  form ??
+  (editParam === "new" && !focusId
+    ? { id: null, role: "writer" }
+    : (users.find((u) => u.id === (focusId ?? Number(editParam))) ?? null));
+const active = users.filter((u) => Number(u.is_active)).length;
+---
+
+<AdminLayout title="ผู้ดูแลระบบ" active="/admin/users">
+  <PageTitle title="ผู้ดูแลระบบ" sub={`${users.length} บัญชี · ใช้งาน ${active} · ปิดใช้ ${users.length - active}`}>
+    <a slot="actions" class="btn btn-gold" href="/admin/users?edit=new">
+      <AdminIcon name="plus" /> เพิ่มผู้ดูแล
+    </a>
+  </PageTitle>
+
+  {error && (
+    <p class="adm-alert" role="alert">
+      {error}
+    </p>
+  )}
+
+  <div class="split">
+    <div>
+      <section class="card">
+        <div class="card-head">
+          <h2>บัญชีผู้ดูแล</h2>
+          <p>แต่ละคนเห็นเมนูตามบทบาท</p>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>ชื่อ</th>
+                <th>บทบาท</th>
+                <th>เข้าระบบล่าสุด</th>
+                <th></th>
+                <th class="menu-col">
+                  <span class="sr-only">ตัวเลือก</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr class:list={{ sel: editing?.id === u.id, dim: !Number(u.is_active) }}>
+                  <td>
+                    <div class="usercell">
+                      <AdminAvatar class="uavatar" name={u.display_name} src={u.avatar_path} />
+                      <span>
+                        <a href={`/admin/users?edit=${u.id}`}>{u.display_name}</a>
+                        <small>{u.email ?? u.username}</small>
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class={`pill role-${u.role}`}>{ROLE_LABEL[u.role]}</span>
+                  </td>
+                  <td class="muted nowrap">
+                    {Number(u.online) ? (
+                      <span class="pill on">ออนไลน์</span>
+                    ) : u.last_login_at ? (
+                      whenWithTime(u.last_login_at)
+                    ) : (
+                      "ยังไม่เคยเข้า"
+                    )}
+                  </td>
+                  <td class="nowrap">
+                    {!Number(u.is_active) && <span class="pill off">ปิดใช้</span>}
+                    {Number(u.locked) ? <span class="pill pending">ถูกพัก</span> : null}
+                  </td>
+                  <td class="menu-col">
+                    <RowMenu label={`ตัวเลือกของ ${u.display_name}`}>
+                      <a href={`/admin/users?edit=${u.id}`}>
+                        <AdminIcon name="edit" /> แก้ไขบัญชีและสิทธิ์
+                      </a>
+                    </RowMenu>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>สิทธิ์ตามบทบาท</h2>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl permtbl">
+            <thead>
+              <tr>
+                <th></th>
+                {ROLES.map((r) => (
+                  <th>{ROLE_LABEL[r]}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {PERM_TABLE.map((p) => (
+                <tr>
+                  <td>{p.label}</td>
+                  {ROLES.map((r) => (
+                    <td class="c">
+                      {p.roles.includes(r) ? <AdminIcon name="check" class="yes" /> : <span class="muted">—</span>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside>
+      {editing ? (
+        <section class="card">
+          <div class="card-head">
+            <h2>{editing.id ? editing.display_name : "เพิ่มผู้ดูแล"}</h2>
+          </div>
+          {shownPassword && (
+            <div class="temppw" role="status">
+              <strong>รหัสผ่านชั่วคราวของ {editing.username}</strong>
+              <code>{shownPassword}</code>
+              <small>แสดงครั้งเดียว · ส่งให้เจ้าของบัญชีทางช่องทางที่ปลอดภัย ระบบจะบังคับให้เปลี่ยนเมื่อเข้าระบบครั้งแรก</small>
+            </div>
+          )}
+          <form method="post">
+            <Csrf />
+            <input type="hidden" name="id" value={editing.id ?? ""} />
+            <label class="field">
+              <span>ชื่อผู้ใช้ *</span>
+              <input
+                class="inp"
+                name="username"
+                value={editing.username ?? ""}
+                readonly={Boolean(editing.id)}
+                required
+                maxlength="50"
+                lang="en"
+                autocapitalize="none"
+              />
+            </label>
+            <label class="field">
+              <span>ชื่อที่แสดง *</span>
+              <input class="inp" name="display_name" value={editing.display_name ?? ""} required maxlength="100" />
+            </label>
+            <label class="field">
+              <span>อีเมล @pnru.ac.th</span>
+              <input class="inp" type="email" name="email" value={editing.email ?? ""} maxlength="190" lang="en" />
+            </label>
+            <label class="field">
+              <span>หน่วยงาน</span>
+              <input class="inp" name="unit" value={editing.unit ?? ""} maxlength="200" />
+            </label>
+            <label class="field">
+              <span>บทบาท</span>
+              <select class="sel" name="role" disabled={editing.id === admin.id}>
+                {ROLES.map((r) => (
+                  <option value={r} selected={r === editing.role}>
+                    {ROLE_LABEL[r]}
+                  </option>
+                ))}
+              </select>
+              {editing.id === admin.id && <input type="hidden" name="role" value={admin.role} />}
+            </label>
+            <div class="aform-actions">
+              <a class="btn" href="/admin/users">
+                ยกเลิก
+              </a>
+              <button class="btn btn-gold" name="do" value="save">
+                {editing.id ? "บันทึก" : "สร้างบัญชี"}
+              </button>
+            </div>
+            {editing.id && (
+              <div class="useractions">
+                <button
+                  class="btn btn-sm"
+                  name="do"
+                  value="reset"
+                  formnovalidate
+                  data-confirm="ตั้งรหัสผ่านชั่วคราวใหม่ให้บัญชีนี้? (รหัสเดิมใช้ไม่ได้อีก)"
+                >
+                  <AdminIcon name="lock" /> ตั้งรหัสชั่วคราว
+                </button>
+                <button
+                  class="btn btn-sm"
+                  name="do"
+                  value="logout-all"
+                  formnovalidate
+                  data-confirm="ออกจากระบบทุกเครื่องของบัญชีนี้?"
+                >
+                  <AdminIcon name="logout" /> ออกจากระบบทุกเครื่อง
+                </button>
+                {editing.id !== admin.id && (
+                  <button class="btn btn-sm btn-danger" name="do" value="toggle" formnovalidate>
+                    {Number(editing.is_active ?? 1) ? "ปิดใช้บัญชี" : "เปิดใช้บัญชี"}
+                  </button>
+                )}
+              </div>
+            )}
+          </form>
+        </section>
+      ) : (
+        <section class="card">
+          <p class="muted">เลือกบัญชีในตารางเพื่อแก้ไข หรือกด "เพิ่มผู้ดูแล"</p>
+        </section>
+      )}
+    </aside>
+  </div>
+</AdminLayout>

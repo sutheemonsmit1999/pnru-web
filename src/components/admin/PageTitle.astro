@@ -1,0 +1,23 @@
+---
+// หัวหน้าเนื้อหา: ชื่อหน้า + คำอธิบายสั้น + ปุ่มด้านขวา (slot="actions")
+// ใช้: <PageTitle title="ข่าวสาร" sub="ทั้งหมด 2,496 ข่าว"><a slot="actions" ...>...</a></PageTitle>
+// back = { href, label } → ปุ่ม "ย้อนกลับ" ด้านบนชื่อหน้า (ทุกหน้าที่มีปุ่มนี้ใช้ส่วนนี้ที่เดียว)
+import AdminIcon from "./AdminIcon.astro";
+const { title, sub = "", back = "" } = Astro.props;
+---
+
+<div class="adm-head">
+  <div class="adm-head-text">
+    {back && (
+      <a class="adm-back" href={back.href}>
+        <AdminIcon name="back" />
+        <span>กลับไป{back.label}</span>
+      </a>
+    )}
+    <h1 title={title}>{title}</h1>
+    {sub && <p>{sub}</p>}
+  </div>
+  <div class="adm-head-actions">
+    <slot name="actions" />
+  </div>
+</div>

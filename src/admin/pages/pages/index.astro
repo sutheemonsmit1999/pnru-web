@@ -1,0 +1,153 @@
+---
+// หน้าเนื้อหา /admin/pages (แทนบทความ articles ของเว็บเดิม): ประวัติ ITA ค่าธรรมเนียม ร้องเรียน ฯลฯ
+// แยกกลุ่ม · ค้นด้วยชื่อหรือ URL
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+import RowMenu from "../../../components/admin/RowMenu.astro";
+import PageTitle from "../../../components/admin/PageTitle.astro";
+import AdminIcon from "../../../components/admin/AdminIcon.astro";
+import APager from "../../../components/admin/APager.astro";
+import { query, queryOne } from "../../../lib/db.js";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { likeText } from "../../../lib/admin/news-admin.js";
+import { STATUS_LABEL, initials, num, shortWhen } from "../../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "pages")) return forbidden();
+
+const sp = Astro.url.searchParams;
+const group = sp.get("group") ?? ""; // "" = ทั้งหมด, "none" = ไม่อยู่ในกลุ่ม, ตัวเลข = id กลุ่ม
+const q = (sp.get("q") ?? "").trim().slice(0, 100);
+const PER = 30;
+
+const where = ["p.deleted_at IS NULL"];
+const params = [];
+if (group === "none") where.push("p.group_id IS NULL");
+else if (Number(group)) {
+  where.push("p.group_id = ?");
+  params.push(Number(group));
+}
+if (q) {
+  where.push("(p.title LIKE ? OR p.slug LIKE ?)");
+  params.push(likeText(q), likeText(q));
+}
+const total = Number((await queryOne(`SELECT COUNT(*) AS n FROM pages p WHERE ${where.join(" AND ")}`, params)).n);
+const pages = Math.max(1, Math.ceil(total / PER));
+const page = Math.min(pages, Math.max(1, Number(sp.get("page")) || 1));
+const rows = await query(
+  `SELECT p.id, p.title, p.slug, p.status, p.updated_at, g.name AS grp,
+          COALESCE(u.display_name, w.display_name) AS editor
+     FROM pages p
+     LEFT JOIN page_groups g ON g.id = p.group_id
+     LEFT JOIN admins u ON u.id = p.updated_by
+     LEFT JOIN admins w ON w.id = p.created_by
+    WHERE ${where.join(" AND ")}
+    ORDER BY p.updated_at DESC, p.id DESC
+    LIMIT ? OFFSET ?`,
+  [...params, PER, (page - 1) * PER],
+);
+const groups = await query(
+  `SELECT g.id, g.name, COUNT(p.id) AS n FROM page_groups g
+     LEFT JOIN pages p ON p.group_id = g.id AND p.deleted_at IS NULL
+    GROUP BY g.id ORDER BY g.sort_order, g.id`,
+);
+const counts = await queryOne(
+  "SELECT COUNT(*) AS total, SUM(group_id IS NULL) AS none FROM pages WHERE deleted_at IS NULL",
+);
+const link = (g) => `/admin/pages${g ? `?group=${g}` : ""}`;
+---
+
+<AdminLayout title="หน้าเนื้อหา" active="/admin/pages">
+  <PageTitle title="หน้าเนื้อหา" sub={`${num(counts.total)} หน้า · ประวัติ ITA ค่าธรรมเนียม ร้องเรียน และหน้าข้อมูลอื่นๆ`}>
+    <a slot="actions" class="btn btn-gold" href="/admin/pages/new">
+      <AdminIcon name="plus" /> สร้างหน้าใหม่
+    </a>
+  </PageTitle>
+
+  <div class="pages-layout">
+    <section class="card pages-groups">
+      <div class="card-head">
+        <h2>กลุ่มหน้า</h2>
+      </div>
+      <nav class="grouplist" aria-label="กลุ่มหน้า">
+        <a class:list={{ on: !group }} href={link("")}>
+          ทั้งหมด <b>{num(counts.total)}</b>
+        </a>
+        {groups.map((g) => (
+          <a class:list={{ on: Number(group) === g.id }} href={link(g.id)}>
+            {g.name} <b>{num(g.n)}</b>
+          </a>
+        ))}
+        <a class:list={{ on: group === "none" }} href={link("none")}>
+          ไม่อยู่ในกลุ่ม <b>{num(counts.none)}</b>
+        </a>
+      </nav>
+    </section>
+
+    <section class="card">
+      <form class="toolbar first" method="get" role="search">
+        {group && <input type="hidden" name="group" value={group} />}
+        <label class="search">
+          <AdminIcon name="search" />
+          <span class="sr-only">ค้นหา</span>
+          <input class="inp" type="search" name="q" value={q} placeholder="ค้นหาชื่อหน้า หรือ URL…" />
+        </label>
+        <button class="btn btn-sm" type="submit">
+          ค้นหา
+        </button>
+      </form>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>ชื่อหน้า</th>
+              <th>กลุ่ม</th>
+              <th>สถานะ</th>
+              <th>แก้ไขล่าสุด</th>
+              <th class="menu-col">
+                <span class="sr-only">ตัวเลือก</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((p) => (
+              <tr>
+                <td>
+                  <div class="title-cell">
+                    <span>
+                      <a href={`/admin/pages/${p.id}`} title={p.title}>
+                        {p.title}
+                      </a>
+                      <small>pnru.ac.th/{p.slug}</small>
+                    </span>
+                  </div>
+                </td>
+                <td class="muted nowrap">{p.grp ?? "—"}</td>
+                <td>
+                  <span class={`pill ${p.status}`}>{STATUS_LABEL[p.status]}</span>
+                </td>
+                <td class="who muted">
+                  {shortWhen(p.updated_at)} · <b>{p.editor ? initials(p.editor) : "ระบบ"}</b>
+                </td>
+                <td class="menu-col">
+                  <RowMenu label={`ตัวเลือกของหน้า ${p.title}`}>
+                    <a href={`/admin/pages/${p.id}`}>
+                      <AdminIcon name="edit" /> แก้ไข
+                    </a>
+                  </RowMenu>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td class="empty" colspan="5">
+                  ไม่พบหน้าตามเงื่อนไขนี้
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <APager page={page} pages={pages} total={total} perPage={PER} unit="หน้า" />
+    </section>
+  </div>
+</AdminLayout>

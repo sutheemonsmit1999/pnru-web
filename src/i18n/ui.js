@@ -392,6 +392,16 @@ export const UI = {
     keysOpen: { th: "เปิด", en: "open" },
   },
 
+  // แถบประกาศเด่น (ก่อนส่วนข่าวสาร) และหน้าต้อนรับวันสำคัญ (ข้อความตั้งในหลังบ้าน)
+  notice: {
+    label: { th: "ประกาศ", en: "Announcement" },
+    close: { th: "ปิดประกาศ", en: "Close announcement" },
+  },
+  splash: {
+    enter: { th: "เข้าสู่เว็บไซต์", en: "Enter website" },
+    more: { th: "อ่านเพิ่มเติม", en: "Read more" },
+  },
+
   cookie: {
     label: { th: "การใช้คุกกี้", en: "Cookie notice" },
     text: {

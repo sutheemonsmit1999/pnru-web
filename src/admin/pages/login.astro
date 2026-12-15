@@ -1,0 +1,225 @@
+---
+// หน้าเข้าสู่ระบบหลังบ้าน /admin/login
+// - เข้าด้วยชื่อผู้ใช้หรืออีเมล @pnru.ac.th + รหัสผ่าน
+// - ใส่รหัสผิด 5 ครั้งติดกัน บัญชีถูกพัก 15 นาที · IP เดียวผิดเกิน 20 ครั้งใน 15 นาที ก็ถูกพัก
+// - ทุกการเข้าระบบ (สำเร็จ/ไม่สำเร็จ) ถูกจดในบันทึกการแก้ไข
+// - ข้อความเตือนเป็นภาษาไทยทั้งหมด: ตรวจช่องว่าง/อีเมลนอกมหาวิทยาลัยที่นี่ และใน src/scripts/admin/login.js (ก่อนส่ง)
+//   ไม่ใช้ตัวเตือนของเบราว์เซอร์ (ฟอร์มใส่ novalidate) เพราะภาษาเปลี่ยนตามเบราว์เซอร์
+// - บอกตรงช่องที่ผิดแบบ Google/Microsoft (ผู้ใช้เลือก 2026-12-15): ไม่มีบัญชี → "ไม่พบบัญชีนี้" ใต้ชื่อผู้ใช้
+//   มีบัญชีแต่รหัสผิด → "รหัสผ่านไม่ถูกต้อง" ใต้รหัสผ่าน และตั้งแต่ครั้งที่ 3 บอกว่าเหลืออีกกี่ครั้งก่อนถูกพัก
+//   (แลกกับการที่คนนอกรู้ว่าชื่อไหนมีบัญชี จึงมีการพักบัญชี 5 ครั้ง และพัก IP ที่ผิดเกิน 20 ครั้งคอยกันการสุ่มเดา)
+import "../../styles/admin.css";
+import AdminIcon from "../../components/admin/AdminIcon.astro";
+import { verifyDummy, verifyPassword } from "../../lib/auth.js";
+import { queryOne, run } from "../../lib/db.js";
+import { audit } from "../../lib/admin/audit.js";
+import { clientInfo, createSession, purgeExpiredSessions } from "../../lib/admin/session.js";
+
+const MAX_TRIES = 5;
+const LOCK_MINUTES = 15;
+const WARN_AFTER = 3; // ใส่รหัสผิดตั้งแต่ครั้งนี้ บอกว่าเหลืออีกกี่ครั้งก่อนถูกพัก
+const IP_LIMIT = 20; // IP เดียวผิดเกินนี้ใน 15 นาที พักทั้งเครื่อง
+
+// เข้าระบบอยู่แล้ว ไม่ต้องล็อกอินซ้ำ
+if (Astro.locals.admin) return Astro.redirect("/admin");
+
+// ไปหน้าที่ตั้งใจจะเปิดหลังเข้าระบบ (รับเฉพาะ path ในหลังบ้าน กันการพาไปเว็บอื่น)
+const rawNext = Astro.url.searchParams.get("next") ?? "";
+const nextUrl = /^\/admin(\/[\w\-/?=&%.]*)?$/.test(rawNext) && !rawNext.startsWith("/admin/login") ? rawNext : "/admin";
+
+let error = "";
+let username = "";
+/** ข้อความเตือนใต้แต่ละช่อง */
+const fieldErr = { username: "", password: "" };
+
+if (Astro.request.method === "POST") {
+  const fd = await Astro.request.formData();
+  username = String(fd.get("username") ?? "")
+    .trim()
+    .toLowerCase()
+    .slice(0, 190);
+  const password = String(fd.get("password") ?? "").slice(0, 200);
+  const { ip } = clientInfo(Astro);
+
+  // ตรวจช่องก่อน (ไม่นับเป็นการใส่รหัสผิด)
+  if (!username) fieldErr.username = "กรอกชื่อผู้ใช้หรืออีเมล";
+  else if (/[฀-๿]/.test(username)) fieldErr.username = "ชื่อผู้ใช้ต้องเป็นภาษาอังกฤษ";
+  else if (username.includes("@") && !username.endsWith("@pnru.ac.th")) fieldErr.username = "ใช้ได้เฉพาะอีเมล @pnru.ac.th";
+  if (!password) fieldErr.password = "กรอกรหัสผ่าน";
+
+  const ipFails = await queryOne(
+    `SELECT COUNT(*) AS n FROM audit_logs
+      WHERE action = 'login_failed' AND ip <=> ? AND created_at > NOW() - INTERVAL ? MINUTE`,
+    [ip, LOCK_MINUTES],
+  );
+  const user = username
+    ? await queryOne(
+        `SELECT id, password_hash, is_active, failed_logins,
+                locked_until > NOW() AS locked, DATE_FORMAT(locked_until, '%H:%i') AS until
+           FROM admins WHERE LOWER(username) = ? OR LOWER(email) = ? LIMIT 1`,
+        [username, username],
+      )
+    : null;
+
+  if (fieldErr.username || fieldErr.password) {
+    // แสดงข้อความใต้ช่อง ไม่ต้องตรวจรหัส
+  } else if (Number(ipFails?.n) >= IP_LIMIT) {
+    error = `เข้าระบบไม่สำเร็จหลายครั้งเกินไป ลองใหม่ในอีก ${LOCK_MINUTES} นาที`;
+  } else if (user && Number(user.locked)) {
+    error = `บัญชีนี้ถูกพักชั่วคราวเพราะใส่รหัสผิดหลายครั้ง ลองใหม่หลังเวลา ${user.until} น.`;
+  } else {
+    // ไม่พบบัญชี: ยังตรวจรหัสกับค่าหลอกให้ใช้เวลาใกล้เคียงกัน แล้วบอกใต้ช่องชื่อผู้ใช้
+    const ok = user ? await verifyPassword(password, user.password_hash) : await verifyDummy(password);
+
+    if (!user) {
+      fieldErr.username = "ไม่พบบัญชีนี้ ตรวจชื่อผู้ใช้หรืออีเมลอีกครั้ง";
+      await audit(Astro, { admin: null, action: "login_failed", summary: "ชื่อผู้ใช้ที่ไม่มีในระบบ" });
+    } else if (ok && !Number(user.is_active)) {
+      // รหัสถูกแต่บัญชีถูกปิด: บอกตรงๆ (รู้รหัสแล้วจึงไม่ใช่การเดา) และไม่นับเป็นการใส่รหัสผิด
+      error = "บัญชีนี้ถูกปิดการใช้งาน ติดต่อผู้ดูแลระบบ";
+    } else if (ok) {
+      await run("UPDATE admins SET failed_logins = 0, locked_until = NULL, last_login_at = NOW() WHERE id = ?", [
+        user.id,
+      ]);
+      await purgeExpiredSessions();
+      await createSession(Astro, user.id);
+      await audit(Astro, { admin: { id: user.id }, action: "login", entity: "admin", id: user.id, summary: "เข้าระบบ" });
+      return Astro.redirect(nextUrl);
+    } else {
+      const fails = Number(user.failed_logins) + 1;
+      const lock = fails >= MAX_TRIES;
+      await run(
+        `UPDATE admins SET failed_logins = ?, locked_until = IF(?, NOW() + INTERVAL ? MINUTE, locked_until) WHERE id = ?`,
+        [lock ? 0 : fails, lock, LOCK_MINUTES, user.id],
+      );
+      if (lock) error = `ใส่รหัสผ่านผิด ${MAX_TRIES} ครั้ง ระบบพักบัญชีนี้ไว้ ${LOCK_MINUTES} นาที`;
+      else
+        fieldErr.password =
+          fails >= WARN_AFTER
+            ? `รหัสผ่านไม่ถูกต้อง · เหลืออีก ${MAX_TRIES - fails} ครั้ง ก่อนระบบพักบัญชี ${LOCK_MINUTES} นาที`
+            : "รหัสผ่านไม่ถูกต้อง";
+      await audit(Astro, {
+        admin: null,
+        action: "login_failed",
+        entity: "admin",
+        id: user.id,
+        summary: lock ? `ชื่อผู้ใช้ ${username} · ผิด ${MAX_TRIES} ครั้ง ระบบพัก ${LOCK_MINUTES} นาที` : `ชื่อผู้ใช้ ${username}`,
+      });
+    }
+  }
+}
+---
+
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>เข้าสู่ระบบ · หลังบ้าน PNRU</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="adm-body">
+    <main class="adm alogin">
+      <section class="alogin-art">
+        <img src="/img/site/campus.jpg" alt="" />
+        <img class="alogin-logo" src="/img/site/pnru-logo.png" alt="ตรามหาวิทยาลัยราชภัฏพระนคร" width="56" height="56" />
+        <div class="alogin-art-text">
+          <h1>ระบบจัดการเว็บไซต์</h1>
+          <p class="gold">มหาวิทยาลัยราชภัฏพระนคร</p>
+          <p>เขียนข่าว ประกาศ และอัลบั้มกิจกรรม แล้วขึ้นหน้าเว็บได้ทันที</p>
+        </div>
+      </section>
+
+      <section class="alogin-form">
+        <h2>เข้าสู่ระบบ</h2>
+        <p class="muted">สำหรับเจ้าหน้าที่ที่ได้รับสิทธิ์เท่านั้น</p>
+
+        <button type="button" class="btn alogin-google" disabled title="รอตั้งค่าบัญชี Google ของมหาวิทยาลัย">
+          <AdminIcon name="google" /> เข้าสู่ระบบด้วยบัญชี @pnru.ac.th
+        </button>
+        <small class="hint">ปุ่มนี้จะใช้ได้เมื่อตั้งค่าบัญชี Google ของมหาวิทยาลัยแล้ว</small>
+        <div class="alogin-or">
+          <span>หรือ</span>
+        </div>
+
+        {error && (
+          <p class="adm-alert" role="alert">
+            {error}
+          </p>
+        )}
+
+        <form method="post" novalidate data-login>
+          <label class="field">
+            <span>ชื่อผู้ใช้ หรืออีเมล</span>
+            <input
+              class="inp"
+              id="user"
+              name="username"
+              value={username}
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              autofocus={!fieldErr.password}
+              aria-invalid={fieldErr.username ? "true" : undefined}
+              aria-describedby="user-err user-warn"
+            />
+          </label>
+          {/* ข้อความใต้ช่อง: err = ผิด (แดง) · warn = แป้นภาษาไทย/Caps Lock (ทอง) สคริปต์ login.js เติมให้ */}
+          <p class="field-err" id="user-err" hidden={!fieldErr.username}>
+            {fieldErr.username}
+          </p>
+          <p class="field-warn" id="user-warn" hidden></p>
+          <label class="field alogin-pwlabel" for="pw">
+            <span>รหัสผ่าน</span>
+          </label>
+          <div class="alogin-pw">
+            <input
+              class="inp"
+              id="pw"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              autofocus={!!fieldErr.password && !fieldErr.username}
+              aria-invalid={fieldErr.password ? "true" : undefined}
+              aria-describedby="pw-err pw-warn"
+            />
+            {/* ปุ่มรูปตา กดสลับแสดง/ซ่อนรหัสผ่าน (admin.js ข้อ 8) */}
+            <button
+              type="button"
+              class="pw-eye"
+              data-reveal="pw"
+              aria-controls="pw"
+              aria-label="แสดงรหัสผ่าน"
+              title="แสดงรหัสผ่าน"
+              aria-pressed="false"
+            >
+              <AdminIcon name="eye" class="i-show" />
+              <AdminIcon name="eye-off" class="i-hide" />
+            </button>
+          </div>
+          <p class="field-err" id="pw-err" hidden={!fieldErr.password}>
+            {fieldErr.password}
+          </p>
+          <p class="field-warn" id="pw-warn" hidden></p>
+          {/* ไม่มีช่อง "จดจำรหัสผ่าน": Chrome ของแต่ละเครื่องถามบันทึกรหัสให้เองอยู่แล้ว (ช่องตั้ง autocomplete ไว้) */}
+          <button type="submit" class="btn btn-gold alogin-submit">
+            เข้าสู่ระบบ
+          </button>
+        </form>
+      </section>
+    </main>
+    <script>
+      import "../../scripts/admin/admin.js";
+      import "../../scripts/admin/login.js";
+    </script>
+  </body>
+</html>

@@ -358,74 +358,10 @@ export const UNITS = [
   { t: { th: "ศูนย์วัฒนธรรมพระนคร (PCC)", en: "Phranakhon Cultural Center (PCC)" }, u: "https://pcc.pnru.ac.th/" },
 ];
 
-/** ภาพกิจกรรม (แถวใต้ข่าวในแท็บข่าวมหาวิทยาลัย): date = ปี ค.ศ.-เดือน-วัน (หน้าไทยแสดงเป็น พ.ศ. ให้เอง), img = ไฟล์ใน public/img, album = เลขอัลบั้มบนเว็บเดิม */
-export const ALBUMS = [
-  {
-    date: "2026-11-27",
-    t: {
-      th: "พิธีส่งมอบดอกไม้จันทน์ ณ อาคารฝึกประสบการณ์วิชาชีพเชิงบูรณาการ",
-      en: "Handover of sandalwood flowers at the Integrated Professional Experience Building",
-    },
-    img: "life1.jpg",
-    album: 676,
-  },
-  {
-    date: "2026-11-22",
-    t: {
-      th: "พิธีอัญเชิญตราพระราชลัญจกร ไหว้ครู และปฐมนิเทศนักศึกษา ภาค กศ.พบ.",
-      en: "Royal seal procession, Wai Khru ceremony and orientation for weekend-program students",
-    },
-    img: "life2.jpg",
-    album: 675,
-  },
-  {
-    date: "2026-11-20",
-    t: { th: "การประกวดทูตกิจกรรม PNRU Ambassador ครั้งที่ 10", en: "The 10th PNRU Ambassador contest" },
-    img: "life3.jpg",
-    album: 674,
-  },
-  {
-    date: "2026-11-10",
-    t: { th: "โครงการจิตอาสาประดิษฐ์ดอกไม้จันทน์", en: "Volunteers making sandalwood flowers" },
-    img: "life4.jpg",
-    album: 673,
-  },
-  {
-    date: "2026-11-07",
-    t: {
-      th: "อบรมพัฒนาบุคลิกภาพ ทักษะการพูดและการแสดงออก",
-      en: "Workshop on personality, public speaking and self-expression",
-    },
-    img: "life5.jpg",
-    album: 672,
-  },
-  {
-    date: "2026-11-07",
-    t: { th: "กีฬามหาวิทยาลัยแห่งประเทศไทย ครั้งที่ 52 รอบคัดเลือก", en: "The 52nd Thailand University Games, qualifying round" },
-    img: "life6.jpg",
-    album: 671,
-  },
-  {
-    date: "2026-11-06",
-    t: { th: "พิธีมอบสายสะพายทูตกิจกรรม PNRU Ambassador", en: "Sash ceremony for PNRU Ambassadors" },
-    img: "life7.jpg",
-    album: 670,
-  },
-  {
-    date: "2026-10-17",
-    t: {
-      th: "ประกวดสื่อการเรียนรู้ประเภทบอร์ดเกม ด้วยกระบวนการวิศวกรสังคม",
-      en: "Board-game learning media contest using the social engineer process",
-    },
-    img: "life8.jpg",
-    album: 669,
-  },
-];
-
 /** ชีวิตในรั้ว PNRU (ฉากหลังคณะ): คอลาจภาพแนวตั้งจากอัลบั้มกิจกรรม
  *  ภาพแสดงเรียงตามลำดับในนี้ (items ของทุกกลุ่มต่อกัน) หน้าเว็บแบ่งลงคอลัมน์ให้เองตามความกว้างจอ
  *  (off ไม่ได้ใช้แล้ว เก็บไว้เผื่อกลับไปใช้แถวแนวนอน)
- *  ภาพ: img = ชื่อไฟล์ใน public/img/life (.jpg), t = คำบรรยาย, u = ลิงก์ (อัลบั้มบนเว็บเดิม),
+ *  ภาพ: img = ชื่อไฟล์ใน public/img/site/life (.jpg), t = คำบรรยาย, u = ลิงก์ (อัลบั้มบนเว็บเดิม),
  *        w/h = ใช้เป็นสัดส่วนกรอบภาพ (กว้าง:สูง), pos = จุดกึ่งกลางเวลาตัดภาพ (ไม่ใส่ = กลางภาพ) */
 export const LIFE = [
   {

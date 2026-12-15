@@ -1,0 +1,17 @@
+---
+// ปุ่ม … ท้ายแถวหรือมุมการ์ด (ตามแบบ Figma): กดแล้วมีรายการคำสั่งลอยขึ้นมา
+// ใช้: <RowMenu label="ตัวเลือกของข่าว ..."><a href="...">แก้ไข</a><button name="do" value="hide:5">ซ่อน</button></RowMenu>
+// ตำแหน่งกล่องคำนวณใน src/scripts/admin/admin.js (ข้อ 10) จึงไม่ถูกตารางที่เลื่อนได้ตัดขอบ
+import AdminIcon from "./AdminIcon.astro";
+
+const { label = "ตัวเลือก", class: cls = "" } = Astro.props;
+---
+
+<details class:list={["rowmenu", cls]}>
+  <summary aria-label={label} title={label}>
+    <AdminIcon name="more" />
+  </summary>
+  <div class="rowmenu-pop" role="menu">
+    <slot />
+  </div>
+</details>

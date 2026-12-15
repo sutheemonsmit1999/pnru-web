@@ -1,4 +1,4 @@
-/* หน้ารายการข่าว /news (มาจาก components/NewsListPage.astro)
+/* หน้ารายการข่าว /news (มาจาก components/news/NewsListPage.astro)
    ทุกกฎขึ้นต้นด้วย .nsearch หรือ .nlist เพื่อไม่ให้ชนกับส่วนอื่น */
 
 /* ช่องค้นหาข่าว ในแถบหัวหน้าสีเข้ม */
@@ -102,7 +102,7 @@
   font-size: 0.875rem;
   color: var(--color-gold-ink);
 }
-/* พบในหน้าอื่นของเว็บไซต์ (scripts/news-site.js) */
+/* พบในหน้าอื่นของเว็บไซต์ (scripts/news/news-site.js) */
 .nsite {
   margin-bottom: 28px;
   padding: 18px 20px;

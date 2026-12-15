@@ -2,11 +2,12 @@
 // ใช้ที่: ฉากข่าวหน้าแรก, หน้า /news, หน้า /news/[id] และ /api/news.json
 // ทุกฟังก์ชันเป็น async: เรียกด้วย await
 import { query, queryOne } from "./db.js";
-import { search as fuzzy } from "../scripts/search-match.js";
+import { search as fuzzy } from "../scripts/search/search-match.js";
 import { CATEGORIES as FALLBACK_CATS, NEWS as FALLBACK_NEWS } from "../data/news-fallback.js";
 
 // NOW() เป็นเวลาไทย (db.js ตั้ง time_zone = +07:00 ให้ทุก connection)
-const PUBLISHED = `n.status = 'published' AND n.published_at <= NOW()`;
+// ข่าวที่แสดงบนเว็บ: เผยแพร่แล้ว ถึงวันเผยแพร่ และไม่อยู่ในถังขยะ (deleted_at)
+const PUBLISHED = `n.status = 'published' AND n.published_at <= NOW() AND n.deleted_at IS NULL`;
 
 const LIST_SQL = `
   SELECT n.id, n.title, n.slug, n.excerpt, n.doc_no, n.issuer, n.closes_at, n.details, n.links,
@@ -127,7 +128,7 @@ export async function listNews({ category, q, page = 1, perPage = 12, lead = 0 }
   }
 }
 
-/** ข่าวที่ใกล้เคียงคำค้น เรียงจากใกล้ที่สุด (วิธีเทียบเดียวกับช่องค้นหาทั้งเว็บ src/scripts/search-match.js) */
+/** ข่าวที่ใกล้เคียงคำค้น เรียงจากใกล้ที่สุด (วิธีเทียบเดียวกับช่องค้นหาทั้งเว็บ src/scripts/search/search-match.js) */
 function closest(list, keyword) {
   const items = list.map((n) => ({ t: n.title, k: n.excerpt ?? "", n }));
   return fuzzy(items, keyword, 200).map((x) => x.n);

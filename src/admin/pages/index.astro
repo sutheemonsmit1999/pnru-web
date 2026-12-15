@@ -1,0 +1,165 @@
+---
+// แดชบอร์ด /admin: ภาพรวมเมื่อเข้าระบบ
+// ตัวเลขสำคัญ · ข่าวที่แก้ล่าสุดพร้อมคนแก้ · ผู้เข้าชม 6 เดือน · ข่าวแยกตามหมวด · ผู้เข้าชมรายวันเทียบสัปดาห์ก่อน
+import AdminLayout from "../../components/admin/AdminLayout.astro";
+import AdminIcon from "../../components/admin/AdminIcon.astro";
+import BarChart from "../../components/admin/BarChart.astro";
+import DonutChart from "../../components/admin/DonutChart.astro";
+import LineChart from "../../components/admin/LineChart.astro";
+import { query, queryOne } from "../../lib/db.js";
+import { can } from "../../lib/admin/perms.js";
+import { MONTHS_SHORT, STATUS_LABEL, initials, num, shortWhen, todayTH } from "../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+// ผู้เขียนข่าวเห็นเฉพาะข่าวของตัวเองในรายการล่าสุด
+const mine = !can(admin, "news.edit_any");
+
+const counts = await queryOne(
+  `SELECT COUNT(*) AS total,
+          SUM(created_at > NOW() - INTERVAL 7 DAY) AS week,
+          SUM(status = 'pending') AS pending,
+          SUM(status = 'draft') AS drafts,
+          SUM(status = 'rejected') AS rejected
+     FROM news WHERE deleted_at IS NULL`,
+);
+const visits = await query("SELECT day, views FROM visit_daily WHERE day >= CURDATE() - INTERVAL 13 DAY ORDER BY day");
+const byDay = new Map(visits.map((v) => [String(v.day).slice(0, 10), Number(v.views)]));
+const today = byDay.get(todayTH()) ?? 0;
+const yesterday = byDay.get(todayTH(-1)) ?? 0;
+const change = yesterday ? Math.round(((today - yesterday) / yesterday) * 100) : null;
+
+const latest = await query(
+  `SELECT n.id, n.title, n.status, n.updated_at, n.cover, c.name AS cat,
+          COALESCE(u.display_name, w.display_name) AS editor
+     FROM news n
+     JOIN categories c ON c.id = n.category_id
+     LEFT JOIN admins u ON u.id = n.updated_by
+     LEFT JOIN admins w ON w.id = n.created_by
+    WHERE n.deleted_at IS NULL ${mine ? "AND n.created_by = ?" : ""}
+    ORDER BY n.updated_at DESC, n.id DESC
+    LIMIT 3`,
+  mine ? [admin.id] : [],
+);
+
+// ผู้เข้าชม 6 เดือนล่าสุด (รวมรายเดือนจาก visit_daily)
+const monthRows = await query(
+  `SELECT DATE_FORMAT(day, '%Y-%m') AS m, SUM(views) AS v FROM visit_daily
+    WHERE day >= DATE_FORMAT(CURDATE() - INTERVAL 5 MONTH, '%Y-%m-01') GROUP BY m`,
+);
+const monthMap = new Map(monthRows.map((r) => [r.m, Number(r.v)]));
+const months = Array.from({ length: 6 }, (_, i) => {
+  const d = new Date(`${todayTH().slice(0, 7)}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() - (5 - i));
+  const key = d.toISOString().slice(0, 7);
+  return { label: MONTHS_SHORT[d.getUTCMonth()], value: monthMap.get(key) ?? 0 };
+});
+
+const cats = await query(
+  `SELECT c.name AS label, c.color, COUNT(n.id) AS value FROM categories c
+     LEFT JOIN news n ON n.category_id = c.id AND n.status = 'published' AND n.deleted_at IS NULL
+    GROUP BY c.id ORDER BY c.sort_order`,
+);
+
+// ผู้เข้าชมรายวัน: 7 วันล่าสุด เทียบ 7 วันก่อนหน้า
+const DAYS = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+const week = Array.from({ length: 7 }, (_, i) => todayTH(i - 6));
+const dayLabels = week.map((d) => DAYS[new Date(`${d}T00:00:00Z`).getUTCDay()]);
+const thisWeek = week.map((d) => byDay.get(d) ?? 0);
+const lastWeek = Array.from({ length: 7 }, (_, i) => byDay.get(todayTH(i - 13)) ?? 0);
+const greet = admin.name.split(/\s+/)[0];
+---
+
+<AdminLayout title="แดชบอร์ด" active="/admin">
+  {/* ตามแบบ: แดชบอร์ดไม่มีหัวหน้า เริ่มที่การ์ดตัวเลข (ชื่อหน้ายังมีให้โปรแกรมอ่านหน้าจอ) */}
+  <h1 class="sr-only">แดชบอร์ด · สวัสดี {greet}</h1>
+
+  <div class="dash-stats">
+    <a class="dstat gold" href="/admin/news">
+      <span>ข่าวทั้งหมด</span>
+      <strong>{num(counts.total)}</strong>
+      <small>+{num(counts.week)} ในสัปดาห์นี้</small>
+      <AdminIcon name="news" class="dstat-ico" />
+    </a>
+    <a class="dstat green" href={can(admin, "stats") ? "/admin/stats" : "/admin"}>
+      <span>ผู้เข้าชมวันนี้</span>
+      <strong>{num(today)}</strong>
+      <small>{change === null ? "ยังไม่มีข้อมูลเมื่อวาน" : `${change >= 0 ? "+" : ""}${change}% จากเมื่อวาน`}</small>
+      <AdminIcon name="eye" class="dstat-ico" />
+    </a>
+    <a class="dstat dark" href="/admin/news?status=pending">
+      <span>รอตรวจก่อนเผยแพร่</span>
+      <strong>{num(counts.pending)} ข่าว</strong>
+      <small>
+        ร่าง {num(counts.drafts)} · ส่งกลับแก้ {num(counts.rejected)}
+      </small>
+      <AdminIcon name="history" class="dstat-ico" />
+    </a>
+  </div>
+
+  <div class="dash-grid">
+    <section class="card dash-latest">
+      <div class="card-head">
+        <h2>{mine ? "ข่าวของฉัน" : "ข่าวล่าสุด"}</h2>
+        <a class="btn-link" href="/admin/news">
+          ดูทั้งหมด
+        </a>
+        <p>แก้ไขล่าสุด · ใครแก้อะไรเมื่อไร</p>
+      </div>
+      {/* ตามแบบ: แถวแบบ "ตั๋ว" เส้นประคั่น มีรอยเว้าครึ่งวงกลมที่ขอบการ์ดทั้งสองข้าง */}
+      <ul class="ticket" role="table" aria-label="ข่าวที่แก้ล่าสุด">
+        <li class="ticket-head" role="row">
+          <span role="columnheader">ข่าว</span>
+          <span role="columnheader">หมวด</span>
+          <span role="columnheader">สถานะ</span>
+          <span role="columnheader">แก้ไขโดย</span>
+        </li>
+        {latest.map((n) => (
+          <li role="row">
+            <span class="title-cell" role="cell">
+              {n.cover ? <img src={n.cover} alt="" loading="lazy" /> : <span class="noimg" />}
+              <a href={`/admin/news/${n.id}`} title={n.title}>
+                {n.title}
+              </a>
+            </span>
+            <span class="muted ticket-cat" role="cell">
+              {n.cat}
+            </span>
+            <span role="cell">
+              <span class={`pill ${n.status}`}>{STATUS_LABEL[n.status]}</span>
+            </span>
+            <span class="who muted" role="cell">
+              <b>{n.editor ? initials(n.editor) : "ระบบ"}</b> · {shortWhen(n.updated_at)}
+            </span>
+          </li>
+        ))}
+        {latest.length === 0 && <li class="ticket-empty">ยังไม่มีข่าว</li>}
+      </ul>
+    </section>
+
+    <section class="card dash-months">
+      <div class="card-head">
+        <h2>ผู้เข้าชม 6 เดือน</h2>
+        <p>คน (นับจากการเปิดหน้าเว็บ)</p>
+      </div>
+      <BarChart items={months} label="ผู้เข้าชม 6 เดือนล่าสุด" />
+    </section>
+
+    <section class="card dash-cats">
+      <div class="card-head">
+        <h2>ข่าวแยกตามหมวด</h2>
+      </div>
+      <DonutChart
+        items={cats.map((c) => ({ label: c.label, value: Number(c.value), color: c.color }))}
+        caption="ข่าวที่เผยแพร่"
+      />
+    </section>
+
+    <section class="card dash-daily">
+      <div class="card-head">
+        <h2>ผู้เข้าชมรายวัน</h2>
+        <p>7 วันล่าสุด เทียบกับ 7 วันก่อนหน้า</p>
+      </div>
+      <LineChart labels={dayLabels} a={thisWeek} b={lastWeek} aLabel="สัปดาห์นี้" bLabel="สัปดาห์ก่อน" label="ผู้เข้าชมรายวัน" />
+    </section>
+  </div>
+</AdminLayout>

@@ -1,0 +1,144 @@
+---
+// โครงทุกหน้าหลังบ้าน: แถบเมนูเขียวด้านซ้าย (โปรไฟล์ + เมนูตามสิทธิ์ + คนที่ออนไลน์) และพื้นที่เนื้อหาด้านขวา
+// ใช้: <AdminLayout title="ข่าวสาร" active="/admin/news"> ...เนื้อหา... </AdminLayout>
+import "../../styles/admin.css";
+import AdminIcon from "./AdminIcon.astro";
+import AdminAvatar from "./AdminAvatar.astro";
+import { MENU, ROLE_LABEL, can } from "../../lib/admin/perms.js";
+import { csrfToken, onlineAdmins } from "../../lib/admin/session.js";
+import { FLASH } from "../../lib/admin/format.js";
+
+const { title, active = "/admin" } = Astro.props;
+const admin = Astro.locals.admin;
+const menu = MENU.filter((m) => !m.perm || can(admin, m.perm));
+const csrf = csrfToken(admin);
+
+// คนที่ออนไลน์อยู่ตามแบบ Figma: ตัวเองก่อน แล้วตามด้วยคนอื่น (แสดง 4 คน ที่เหลือเป็น +N)
+let others = [];
+try {
+  others = (await onlineAdmins()).filter((a) => a.id !== admin.id);
+} catch {
+  // ต่อฐานข้อมูลไม่ได้ ก็แสดงแค่ตัวเอง
+}
+const online = [{ id: admin.id, name: admin.name, avatar: admin.avatar, me: true }, ...others];
+const flash = FLASH[Astro.url.searchParams.get("msg") ?? ""];
+---
+
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · หลังบ้าน PNRU</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="adm-body">
+    <div class="adm">
+      <!-- แถบบนของมือถือ/แท็บเล็ต: ปุ่มเปิดเมนู -->
+      <header class="adm-top">
+        <button type="button" class="adm-iconbtn" data-drawer-open aria-label="เปิดเมนู" aria-controls="adm-side">
+          <AdminIcon name="menu" />
+        </button>
+        <span class="adm-top-title">{title}</span>
+      </header>
+
+      <aside class="adm-side" id="adm-side">
+        <button type="button" class="adm-iconbtn adm-side-close" data-drawer-close aria-label="ปิดเมนู">
+          <AdminIcon name="close" />
+        </button>
+        <div class="adm-profile">
+          {/* ตามแบบ: รูป ชื่อ หน่วยงาน บทบาท · กดที่รูปหรือชื่อ = บัญชีของฉัน */}
+          <a
+            class="adm-profile-link"
+            href="/admin/account"
+            aria-current={active === "/admin/account" ? "page" : undefined}
+          >
+            <AdminAvatar class="adm-avatar" name={admin.name} src={admin.avatar} eager aria-hidden="true" />
+            <strong class="adm-profile-name">{admin.name}</strong>
+            {admin.unit && <span class="adm-profile-unit">{admin.unit}</span>}
+            <span class="sr-only">(บัญชีของฉัน)</span>
+          </a>
+          <span class="adm-role">{ROLE_LABEL[admin.role]}</span>
+        </div>
+
+        <nav class="adm-nav" aria-label="เมนูหลังบ้าน">
+          <ul>
+            {menu.map((m) => (
+              <li class:list={{ on: m.href === active }}>
+                <a href={m.href} aria-current={m.href === active ? "page" : undefined}>
+                  <AdminIcon name={m.icon} />
+                  <span>{m.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div class="adm-online">
+          <span class="adm-online-title">ออนไลน์อยู่ตอนนี้</span>
+          <div class="adm-online-list">
+            {online.slice(0, 4).map((a) => (
+              <AdminAvatar
+                class="adm-mini"
+                name={a.name}
+                src={a.avatar}
+                eager
+                title={a.me ? `${a.name} (คุณ)` : a.name}
+              />
+            ))}
+            {online.length > 4 && (
+              <span
+                class="adm-mini more"
+                title={online
+                  .slice(4)
+                  .map((a) => a.name)
+                  .join(", ")}
+              >
+                +{online.length - 4}
+              </span>
+            )}
+          </div>
+          <span class="sr-only">{online.length} คน</span>
+          <span class="adm-dots" aria-hidden="true"></span>
+        </div>
+
+        {/* ออกจากระบบ: ล่างสุดของแถบเมนู กดแล้วมีหน้าต่างถามยืนยันก่อน (admin.js ข้อ 2) */}
+        <form class="adm-logout" method="post" action="/admin/logout">
+          <input type="hidden" name="_csrf" value={csrf} />
+          <button
+            type="submit"
+            data-confirm="ถ้าจะกลับมาทำงานต่อ ต้องเข้าระบบใหม่อีกครั้ง"
+            data-confirm-warn="งานที่ยังไม่กดบันทึกจะหายไป"
+            data-confirm-title="ออกจากระบบ?"
+            data-confirm-ok="ออกจากระบบ"
+            data-confirm-tone="main"
+          >
+            <AdminIcon name="logout" />
+            <span>ออกจากระบบ</span>
+          </button>
+        </form>
+      </aside>
+      <div class="adm-backdrop" data-drawer-close></div>
+
+      <main class="adm-main" id="main">
+        {flash && (
+          <p class="adm-flash" role="status">
+            <AdminIcon name="check" /> {flash}
+          </p>
+        )}
+        <slot />
+      </main>
+    </div>
+
+    <script>
+      import "../../scripts/admin/admin.js";
+    </script>
+  </body>
+</html>

@@ -10,6 +10,7 @@
 /* 2) โครงหน้า: ส่วนหัว กล่องค้นหา แถบคุกกี้ */
 @import "./layout/layout.css";
 @import "./layout/header.css";
+@import "./layout/splash.css";
 @import "./layout/search.css";
 @import "./layout/cookie-bar.css";
 @import "./layout/page-transition.css";
@@ -27,6 +28,7 @@
 /* 4) หน้าแรก: 8 ฉาก เรียงตามลำดับบนหน้า */
 @import "./sections/hero.css";
 @import "./sections/news.css";
+@import "./sections/notice-bar.css";
 @import "./sections/story.css";
 @import "./sections/faculty.css";
 @import "./sections/life.css";

@@ -1,0 +1,6 @@
+---
+// ช่องลับกันการส่งฟอร์มข้ามเว็บ ใส่ในทุก <form method="post"> ของหลังบ้าน
+import { csrfToken } from "../../lib/admin/session.js";
+---
+
+<input type="hidden" name="_csrf" value={csrfToken(Astro.locals.admin)} />

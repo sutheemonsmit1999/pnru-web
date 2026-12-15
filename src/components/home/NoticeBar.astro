@@ -1,0 +1,74 @@
+---
+// แถบประกาศเด่น: อยู่ในส่วนข่าวสารของหน้าแรก ก่อนหัวข้อ "ข่าวสารและกิจกรรม"
+// (ตั้งในหลังบ้าน /admin/site แท็บ "แถบประกาศเด่น" หมดเวลาแล้วซ่อนเอง)
+// มีหลายประกาศ: สลับทีละอันทุก 6 วินาที (ผู้ใช้ที่ตั้งลดการเคลื่อนไหวจะเห็นอันแรกอันเดียว)
+// กด × แล้วซ่อนไว้จนปิดแท็บ (sessionStorage)
+import Icon from "../ui/Icon.astro";
+import Link from "../ui/Link.astro";
+import { getLang, useText, pathIn } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+import { getLiveNotices } from "../../lib/home-extras.js";
+
+const lang = getLang(Astro);
+const t = useText(lang);
+const notices = await getLiveNotices();
+const textOf = (n) => (lang === "en" && n.textEn ? n.textEn : n.text);
+const hrefOf = (n) => (n.newsKey ? pathIn(lang, `/news/${n.newsKey}`) : n.link);
+// รหัสชุดประกาศ: เปลี่ยนประกาศแล้วคนที่เคยกดปิดจะเห็นอีกครั้ง
+const key = notices.map((n) => n.id).join("-");
+---
+
+{notices.length > 0 && (
+  <div class="notice" id="notice" data-key={key} role="region" aria-label={t(UI.notice.label)}>
+    <span class="notice-tag">
+      <Icon name="bell" />
+      {t(UI.notice.label)}
+    </span>
+    <div class="notice-list" aria-live="polite">
+      {notices.map((n, i) => (
+        <p class:list={["notice-item", { on: i === 0 }]} aria-hidden={i === 0 ? undefined : "true"}>
+          {hrefOf(n) ? (
+            <Link href={hrefOf(n)}>
+              {textOf(n)}
+              <Icon name="arrow" />
+            </Link>
+          ) : (
+            <span>{textOf(n)}</span>
+          )}
+        </p>
+      ))}
+    </div>
+    <button class="notice-x" type="button" aria-label={t(UI.notice.close)}>
+      <Icon name="close" />
+    </button>
+  </div>
+)}
+
+<!-- is:inline = ทำงานทันทีหลังแถบ คนที่เคยกดปิดในแท็บนี้จึงไม่เห็นแถบโผล่แวบหนึ่ง -->
+<script is:inline>
+  {
+    const bar = document.getElementById("notice");
+    if (bar) {
+      const KEY = `pnru:notice-closed:${bar.dataset.key}`;
+      if (sessionStorage.getItem(KEY)) bar.hidden = true;
+      bar.querySelector(".notice-x").addEventListener("click", () => {
+        sessionStorage.setItem(KEY, "1");
+        bar.hidden = true;
+      });
+      // สลับประกาศทีละอัน
+      const items = [...bar.querySelectorAll(".notice-item")];
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (items.length > 1 && !still) {
+        let i = 0;
+        setInterval(() => {
+          if (bar.hidden || bar.matches(":hover, :focus-within")) return; // กำลังอ่าน/กดอยู่ ไม่สลับ
+          items[i].classList.remove("on");
+          items[i].setAttribute("aria-hidden", "true");
+          i = (i + 1) % items.length;
+          items[i].classList.add("on");
+          items[i].removeAttribute("aria-hidden");
+        }, 6000);
+      }
+    }
+  }
+</script>

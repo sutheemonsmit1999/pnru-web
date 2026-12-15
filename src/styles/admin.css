@@ -1,0 +1,8 @@
+/* CSS ของหลังบ้าน (/admin) แยกจาก global.css ของหน้าเว็บ หน้าเว็บสาธารณะจึงไม่ต้องโหลดส่วนนี้
+   สีใช้ชุดเดียวกับหน้าเว็บ (base/tokens.css) */
+@import "tailwindcss";
+@import "./base/tokens.css";
+
+@import "./admin/layout.css"; /* แถบเมนูซ้าย โปรไฟล์ แถบบนมือถือ */
+@import "./admin/ui.css"; /* ปุ่ม การ์ด ตาราง ฟอร์ม ป้ายสถานะ */
+@import "./admin/pages.css"; /* ส่วนเฉพาะของแต่ละหน้า */

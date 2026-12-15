@@ -1,0 +1,144 @@
+/* แถบประกาศเด่น: อยู่ในส่วนข่าวสารของหน้าแรก ก่อนหัวข้อ "ข่าวสารและกิจกรรม"
+   (มาจาก components/home/NoticeBar.astro) ทุกกฎขึ้นต้นด้วย .notice กันชนส่วนอื่น */
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 3.5rem;
+  margin-bottom: 48px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--color-gold) 16%, #fff);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
+  color: var(--color-ink);
+}
+.notice[hidden] {
+  display: none;
+}
+
+/* ป้าย "ประกาศ" สีทอง */
+.notice .notice-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--color-gold);
+  color: var(--color-g950);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.notice .notice-tag svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ซ้อนทุกประกาศไว้ที่เดียวกัน แสดงทีละอัน (.on) */
+.notice .notice-list {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+}
+.notice .notice-item {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition:
+    opacity 0.4s,
+    transform 0.4s var(--ease),
+    visibility 0.4s;
+}
+.notice .notice-item.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+/* ข้อความยาวเกินบรรทัด: ตัดด้วย … (ในหลังบ้านจึงแนะนำให้เขียนประกาศสั้นๆ) */
+.notice .notice-item > a,
+.notice .notice-item > span {
+  display: block;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.8;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.notice .notice-item > a {
+  color: var(--color-g800);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-g800) 30%, transparent);
+  text-underline-offset: 4px;
+}
+.notice .notice-item > a:hover {
+  text-decoration-color: currentColor;
+}
+.notice .notice-item svg {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+
+/* ปุ่มปิด: 44x44px */
+.notice .notice-x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--color-ink3);
+  cursor: pointer;
+}
+.notice .notice-x:hover {
+  background: color-mix(in srgb, var(--color-gold) 25%, transparent);
+  color: var(--color-ink);
+}
+.notice .notice-x svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* มีแถบประกาศ: ลดที่ว่างด้านบนของส่วนข่าวสาร แถบจะได้ไม่ลอยห่างจากหัวข้อ */
+.news:has(.notice:not([hidden])) {
+  padding-top: 72px;
+}
+
+@media (max-width: 700px) {
+  .notice {
+    gap: 8px;
+    margin-bottom: 32px;
+    padding: 4px 2px 4px 6px;
+  }
+  /* มือถือ: ป้ายเหลือแค่ไอคอนกระดิ่ง ให้ที่กับข้อความ */
+  .notice .notice-tag {
+    padding: 8px;
+    font-size: 0;
+  }
+  .notice .notice-item {
+    font-size: 0.875rem;
+  }
+  .news:has(.notice:not([hidden])) {
+    padding-top: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice .notice-item {
+    transition: none;
+  }
+}

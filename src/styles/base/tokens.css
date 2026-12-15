@@ -20,6 +20,14 @@
   /* เทาอ่อนนุ่ม (พื้นฉากคณะ): อมเขียวนิดๆ ให้เข้ากับสีมหาวิทยาลัย ไม่เทาจืด */
   --color-mist: #eef0ee;
   --color-mist2: #e3e7e4;
+  /* หลังบ้าน: สีสถานะ (แดง = ซ่อน/ลบ) และสีกราฟ */
+  --color-g200: #cddbd2;
+  --color-danger: #b23b2e;
+  --color-danger-50: #fbecea;
+  --color-chart-teal: #2a9d8f;
+  --color-chart-blue: #3d7ea6;
+  --color-chart-gray: #b9c3bd;
+  --color-chart-purple: #8a6bb5;
   /* สีประจำคณะ: ใช้กับการ์ดคณะ (src/data/site.js) ภาพ 3D (FacultyObject.astro) และการ์ดข่าวที่ไม่มีรูป */
   /* ครุศาสตร์ (เขียว) */
   --color-fac-green-100: #cfe9db;

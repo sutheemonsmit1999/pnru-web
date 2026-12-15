@@ -1,0 +1,245 @@
+---
+// แก้ไขหน้าเนื้อหา /admin/pages/new และ /admin/pages/123
+// ไทย/อังกฤษแยกแท็บ และเตือนเมื่อยังไม่มีฉบับอังกฤษ · ชื่อในลิงก์ (slug) ห้ามซ้ำ · ลบแล้วกู้คืนได้จากฐานข้อมูล (deleted_at)
+// หมายเหตุ: หน้าเนื้อหาที่ย้ายมาจากเว็บเดิมเป็น HTML · หน้าเว็บใหม่ยังไม่ได้เปิดแสดงหน้าพวกนี้
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+import PageTitle from "../../../components/admin/PageTitle.astro";
+import AdminIcon from "../../../components/admin/AdminIcon.astro";
+import Csrf from "../../../components/admin/Csrf.astro";
+import { query, queryOne, run } from "../../../lib/db.js";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { audit, diff } from "../../../lib/admin/audit.js";
+import { intOrNull, readPost, slugOrNull, str, strOrNull } from "../../../lib/admin/forms.js";
+import { STATUS_LABEL, num, whenWithTime } from "../../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "pages")) return forbidden();
+
+const isNew = Astro.params.id === "new";
+const groups = await query("SELECT id, name FROM page_groups ORDER BY sort_order, id");
+let pageRow = isNew
+  ? { id: null, title: "", slug: "", status: "draft", group_id: null }
+  : await queryOne(
+      `SELECT p.*, u.display_name AS editor FROM pages p LEFT JOIN admins u ON u.id = p.updated_by
+        WHERE p.id = ? AND p.deleted_at IS NULL`,
+      [Number(Astro.params.id) || 0],
+    );
+if (!pageRow) return new Response("ไม่พบหน้านี้", { status: 404 });
+const errors = [];
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  const act = str(fd, "do", 20);
+
+  if (!isNew && act === "delete") {
+    // ต่อท้ายที่อยู่หน้าด้วย -deleted-id ให้สร้างหน้าใหม่ที่ใช้ที่อยู่เดิมได้
+    await run(
+      "UPDATE pages SET deleted_at = NOW(), slug = LEFT(CONCAT(slug, '-deleted-', id), 200), updated_by = ? WHERE id = ?",
+      [admin.id, pageRow.id],
+    );
+    await audit(Astro, { admin, action: "delete", entity: "page", id: pageRow.id, summary: `หน้า "${pageRow.title}"` });
+    return Astro.redirect("/admin/pages?msg=deleted");
+  }
+
+  const data = {
+    title: str(fd, "title", 500),
+    title_en: strOrNull(fd, "title_en", 500),
+    excerpt: strOrNull(fd, "excerpt", 2000),
+    excerpt_en: strOrNull(fd, "excerpt_en", 2000),
+    body: strOrNull(fd, "body", 500_000),
+    body_en: strOrNull(fd, "body_en", 500_000),
+    keywords: strOrNull(fd, "keywords", 500),
+    slug: slugOrNull(fd.get("slug")),
+    group_id: intOrNull(fd, "group_id"),
+    status: act === "publish" ? "published" : act === "unpublish" ? "draft" : isNew ? "draft" : pageRow.status,
+  };
+  if (!data.title) errors.push("ใส่ชื่อหน้า");
+  if (!data.slug) errors.push("ที่อยู่หน้าใช้ได้เฉพาะ a-z 0-9 ขีด (-) และ / เช่น student/tuition");
+  if (data.group_id && !groups.some((g) => g.id === data.group_id)) data.group_id = null;
+
+  if (!errors.length) {
+    const cols = [
+      "title",
+      "title_en",
+      "excerpt",
+      "excerpt_en",
+      "body",
+      "body_en",
+      "keywords",
+      "slug",
+      "group_id",
+      "status",
+    ];
+    try {
+      let id = pageRow.id;
+      if (isNew) {
+        const res = await run(
+          `INSERT INTO pages (${cols.join(", ")}, published_at, created_by, updated_by)
+           VALUES (${cols.map(() => "?").join(", ")}, IF(? = 'published', NOW(), NULL), ?, ?)`,
+          [...cols.map((c) => data[c]), data.status, admin.id, admin.id],
+        );
+        id = res.insertId;
+      } else {
+        await run(
+          `UPDATE pages SET ${cols.map((c) => `${c} = ?`).join(", ")},
+                  published_at = IF(? = 'published', COALESCE(published_at, NOW()), published_at), updated_by = ?
+            WHERE id = ?`,
+          [...cols.map((c) => data[c]), data.status, admin.id, id],
+        );
+      }
+      await audit(Astro, {
+        admin,
+        action: isNew ? "create" : act === "publish" ? "publish" : "update",
+        entity: "page",
+        id,
+        summary: `หน้า "${data.title}"`,
+        changes: isNew ? null : diff(pageRow, data, cols),
+      });
+      const msg = act === "publish" ? "published" : isNew ? "created" : "saved";
+      return Astro.redirect(`/admin/pages/${id}?msg=${msg}`);
+    } catch (err) {
+      if (err.code !== "ER_DUP_ENTRY") throw err;
+      errors.push(`ที่อยู่ "${data.slug}" มีหน้าอื่นใช้แล้ว`);
+    }
+  }
+  pageRow = { ...pageRow, ...data, slug: data.slug ?? str(fd, "slug", 200) };
+}
+
+// เตือนเมื่อมีเนื้อหาไทยแต่ยังไม่มีอังกฤษ
+const missingEn = Boolean(pageRow.body) && !pageRow.body_en;
+const isHtml = /<[a-z][\s\S]*>/i.test(pageRow.body ?? "");
+---
+
+<AdminLayout title={isNew ? "สร้างหน้าใหม่" : pageRow.title} active="/admin/pages">
+  <PageTitle
+    title={isNew ? "สร้างหน้าใหม่" : pageRow.title}
+    sub={
+      isNew
+        ? "หน้าใหม่เป็นร่างจนกว่าจะกดเผยแพร่"
+        : `แก้ไขล่าสุด ${whenWithTime(pageRow.updated_at)}${pageRow.editor ? ` โดย ${pageRow.editor}` : ""} · ผู้อ่าน ${num(pageRow.view_count)} ครั้ง`
+    }
+    back={{ href: "/admin/pages", label: "หน้าเนื้อหา" }}
+  >
+    <Fragment slot="actions">
+      <button class="btn" form="pageform" name="do" value="save">
+        บันทึก
+      </button>
+      {pageRow.status === "published" ? (
+        <button class="btn" form="pageform" name="do" value="unpublish">
+          เลิกเผยแพร่
+        </button>
+      ) : (
+        <button class="btn btn-gold" form="pageform" name="do" value="publish">
+          เผยแพร่
+        </button>
+      )}
+    </Fragment>
+  </PageTitle>
+
+  {errors.length > 0 && (
+    <p class="adm-alert" role="alert">
+      {errors.join(" · ")}
+    </p>
+  )}
+
+  <form id="pageform" method="post">
+    <Csrf />
+    <div class="split">
+      <section class="card" data-tabs>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" data-tab="th">
+            ไทย
+          </button>
+          <button type="button" role="tab" data-tab="en">
+            English
+          </button>
+        </div>
+        {missingEn && <p class="adm-note warn">ยังไม่มีเนื้อหาฉบับภาษาอังกฤษ หน้า /en/ จะแสดงฉบับไทยแทน</p>}
+
+        <div data-panel="th">
+          <label class="field">
+            <span>ชื่อหน้า *</span>
+            <input class="inp" name="title" value={pageRow.title} maxlength="500" required />
+          </label>
+          <label class="field">
+            <span>ที่อยู่หน้า (URL) *</span>
+            <span class="prefixed">
+              <span>pnru.ac.th/</span>
+              <input class="inp" name="slug" value={pageRow.slug} maxlength="200" required lang="en" />
+            </span>
+          </label>
+          <label class="field">
+            <span>สรุปสั้น</span>
+            <textarea class="txt" name="excerpt" rows="2">{pageRow.excerpt ?? ""}</textarea>
+          </label>
+          <label class="field">
+            <span>เนื้อหา</span>
+            <textarea class="txt tall" name="body">{pageRow.body ?? ""}</textarea>
+            {isHtml && <small>เนื้อหานี้ย้ายมาจากเว็บเดิม เป็นรูปแบบ HTML</small>}
+          </label>
+        </div>
+        <div data-panel="en" hidden>
+          <label class="field">
+            <span>Page title</span>
+            <input class="inp" name="title_en" value={pageRow.title_en ?? ""} maxlength="500" lang="en" />
+          </label>
+          <label class="field">
+            <span>Summary</span>
+            <textarea class="txt" name="excerpt_en" rows="2" lang="en">{pageRow.excerpt_en ?? ""}</textarea>
+          </label>
+          <label class="field">
+            <span>Content</span>
+            <textarea class="txt tall" name="body_en" lang="en">{pageRow.body_en ?? ""}</textarea>
+          </label>
+        </div>
+      </section>
+
+      <aside>
+        <section class="card">
+          <div class="card-head">
+            <h2>การเผยแพร่</h2>
+            <span class={`pill ${pageRow.status}`}>{STATUS_LABEL[pageRow.status]}</span>
+          </div>
+          <label class="field">
+            <span>กลุ่ม</span>
+            <select class="sel" name="group_id">
+              <option value="">ไม่อยู่ในกลุ่ม</option>
+              {groups.map((g) => (
+                <option value={g.id} selected={g.id === pageRow.group_id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label class="field">
+            <span>คำค้น (ช่วยให้ค้นในเว็บเจอ)</span>
+            <input
+              class="inp"
+              name="keywords"
+              value={pageRow.keywords ?? ""}
+              maxlength="500"
+              placeholder="คั่นด้วยจุลภาค"
+            />
+          </label>
+        </section>
+        {!isNew && (
+          <section class="card dangerzone">
+            <div class="dz-head">
+              <span class="dz-icon">
+                <AdminIcon name="trash" />
+              </span>
+              <span>
+                <strong>ลบหน้านี้</strong>
+                <small>หน้านี้จะหายจากหน้าเว็บ ลิงก์ที่ชี้มาที่หน้านี้จะเปิดไม่เจอ</small>
+              </span>
+            </div>
+            <button class="btn dz-btn" name="do" value="delete" data-confirm={`ลบหน้า "${pageRow.title}"?`}>
+              ลบหน้า
+            </button>
+          </section>
+        )}
+      </aside>
+    </div>
+  </form>
+</AdminLayout>

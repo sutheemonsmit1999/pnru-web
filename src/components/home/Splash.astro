@@ -1,0 +1,58 @@
+---
+// หน้าต้อนรับวันสำคัญ (ตั้งในหลังบ้าน /admin/site แท็บ "หน้าต้อนรับวันสำคัญ")
+// แสดงเป็นหน้าต่างบนหน้าแรก วันละครั้ง มีปุ่ม "เข้าสู่เว็บไซต์" เสมอ ไม่วนรีไดเรกต์แบบเว็บเดิม
+// ใช้ <dialog> ของเบราว์เซอร์: กด Esc หรือคลิกพื้นหลังเพื่อปิดได้ โฟกัสอยู่ในหน้าต่าง
+import Link from "../ui/Link.astro";
+import { getLang, useText } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+import { getLiveSplash } from "../../lib/home-extras.js";
+
+const t = useText(getLang(Astro));
+const splash = await getLiveSplash();
+---
+
+{splash && (
+  <dialog class="splash" id="splash" data-version={splash.version} aria-labelledby="splashTitle">
+    <div class="splash-card">
+      {splash.image && <img src={splash.image} alt={splash.alt ?? ""} />}
+      <div class="splash-body">
+        <h2 id="splashTitle" lang="th">
+          {splash.title}
+        </h2>
+        {splash.message && <p lang="th">{splash.message}</p>}
+        <div class="splash-actions">
+          {splash.link && (
+            <Link class="btn btn-line" href={splash.link}>
+              {t(UI.splash.more)}
+            </Link>
+          )}
+          <button class="btn btn-gold" type="button" data-close autofocus>
+            {t(UI.splash.enter)}
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+)}
+
+<script>
+  // เปิดวันละครั้งต่อหน้าต้อนรับ 1 อัน (แก้หน้าต้อนรับแล้ว version เปลี่ยน จะเห็นอีกครั้ง)
+  const box = document.getElementById("splash");
+  if (box instanceof HTMLDialogElement) {
+    const KEY = `pnru:splash:${box.dataset.version}`;
+    const today = new Date().toLocaleDateString("en-CA");
+    if (localStorage.getItem(KEY) !== today) {
+      box.showModal();
+      const close = () => {
+        localStorage.setItem(KEY, today);
+        box.close();
+      };
+      box.querySelector("[data-close]").addEventListener("click", close);
+      box.addEventListener("cancel", () => localStorage.setItem(KEY, today)); // กด Esc
+      // คลิกพื้นหลังรอบหน้าต่าง = ปิด
+      box.addEventListener("click", (e) => {
+        if (e.target === box) close();
+      });
+    }
+  }
+</script>

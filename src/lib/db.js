@@ -8,8 +8,12 @@ const env = (key, fallback) => import.meta.env?.[key] ?? process.env[key] ?? fal
 
 /** ค่าการเชื่อมต่อ ใช้ร่วมกับสคริปต์ db:migrate / db:seed */
 export function dbConfig() {
+  const host = env("DB_HOST", "127.0.0.1");
   return {
-    host: env("DB_HOST", "127.0.0.1"),
+    host,
+    // MySQL 8.4 ใช้ caching_sha2_password: ถ้าต่อแบบไม่มี TLS ต้องขอกุญแจจากเซิร์ฟเวอร์ก่อนส่งรหัส
+    // อนุญาตเฉพาะ MySQL ในเครื่องเดียวกัน (ไม่มีใครดักกลางทางได้) เซิร์ฟเวอร์จริงที่อยู่คนละเครื่องควรใช้ TLS
+    allowPublicKeyRetrieval: ["127.0.0.1", "localhost", "::1"].includes(host),
     port: Number(env("DB_PORT", 3306)),
     user: env("DB_USER", "root"),
     password: env("DB_PASSWORD", ""),

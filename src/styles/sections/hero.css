@@ -219,8 +219,9 @@
   padding: 14px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 24px;
-  background: rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(18px);
+  /* ไม่ใช้ backdrop-filter (เบลอพื้นหลัง): จุดดาวด้านหลังขยับทุกเฟรม ทำให้เบราว์เซอร์วาดเบลอใหม่ตลอด
+     แล้วกล่องทั้งกล่องกระพริบตอนเลื่อนหน้าหรือขยับเมาส์ ใช้พื้นเขียวเข้มโปร่งแสงแทน หน้าตาใกล้เคียงเดิม */
+  background: color-mix(in srgb, var(--color-g950) 62%, rgba(255, 255, 255, 0.07));
 }
 .hero .who {
   display: flex;

@@ -1,6 +1,6 @@
 /**
  * ภาพพื้นหลังการ์ดสาขา (ใน popup คณะ) และหน้ารายละเอียดสาขา
- * ไฟล์ภาพ: public/img/programs/<art>.jpg (art ตรงกับใน data/programs.js)
+ * ไฟล์ภาพ: public/img/site/programs/<art>.jpg (art ตรงกับใน data/programs.js)
  * ทุกภาพใช้ได้ฟรี (ค้นผ่าน Openverse / Wikimedia Commons) (CC0 / สาธารณสมบัติ / CC BY / CC BY-SA)
  * เครดิต (by, license, page, site) แสดงใต้รายละเอียดสาขา ตามเงื่อนไขของสัญญาอนุญาต
  * สาขาที่ไม่มีในนี้ = การ์ดไม่มีภาพพื้นหลัง (แสดงแค่ภาพเส้นเหมือนเดิม)

@@ -1,0 +1,58 @@
+---
+// เนื้อหา popup ของอัลบั้มภาพกิจกรรม 1 อัลบั้ม เก็บไว้ใน <template id="npop-album-{id}">
+// ใช้กล่อง popup เดียวกับข่าว (NewsPop.astro): กดลิงก์ที่มี data-pop="album-{id}" แล้วเปิด
+// ในกล่องเลื่อนดูรูปทั้งหมดได้เลย กดรูปเพื่อดูภาพใหญ่ (ตัวดูภาพอยู่ใน NewsPop.astro)
+// ข้อมูล: getHomeAlbums() ใน src/lib/albums.js (จากฐานข้อมูล) / CSS: src/styles/components/news-popup.css
+import Icon from "../ui/Icon.astro";
+import Link from "../ui/Link.astro";
+import { getLang, useText, formatDate } from "../../i18n/index.js";
+import { UI } from "../../i18n/ui.js";
+
+/** Props: album = รายการหนึ่งจาก getHomeAlbums() */
+const { album: a } = Astro.props;
+const lang = getLang(Astro);
+const t = useText(lang);
+const ui = UI.album;
+const photos = a.photos;
+---
+
+<template id={`npop-${a.pop}`}>
+  <div class="np-top cat-bg" data-cat="activity">
+    {(photos[0]?.src ?? a.cover) && <img src={photos[0]?.src ?? a.cover} alt="" decoding="async" />}
+    <span class="np-chip">{t(UI.news.activityTab)}</span>
+  </div>
+  <div class="np-body">
+    <p class="np-meta">
+      <time datetime={a.date}>{formatDate(a.date, lang, "long")}</time>
+      {photos.length > 0 && <span class="np-count">{t(ui.count).replace("{n}", String(photos.length))}</span>}
+    </p>
+    <h2 class="np-title" id="npop-title" lang={lang === "th" ? "th" : undefined}>
+      {t(a.t)}
+    </h2>
+    {photos.length > 0 && (
+      <ul class="np-photos" aria-label={t(ui.photos)}>
+        {photos.map((p, i) => (
+          <li>
+            <button
+              type="button"
+              data-full={p.src}
+              data-w={p.w}
+              data-h={p.h}
+              aria-label={t(ui.open).replace("{n}", String(i + 1))}
+            >
+              <img src={p.thumb} alt="" width={p.w} height={p.h} loading="lazy" decoding="async" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+  {a.url && (
+    <div class="np-foot">
+      <Link class="np-more" href={a.url}>
+        {t(ui.facebook)}
+        <Icon name="out" />
+      </Link>
+    </div>
+  )}
+</template>

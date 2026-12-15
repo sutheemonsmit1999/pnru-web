@@ -1,0 +1,324 @@
+---
+// หน้าแรกและประกาศ /admin/site มี 2 แท็บ
+// 1) แถบประกาศเด่น (home_notices): แถบก่อนส่วนข่าวสารในหน้าแรก ตั้งวันเริ่ม-หมดได้ หมดเวลาแล้วซ่อนเอง
+// 2) หน้าต้อนรับวันสำคัญ (splashes): หน้าต่างที่ข้ามได้ ไม่วนรีไดเรกต์แบบเว็บเดิม
+// หน้าเว็บอ่านจากฐานข้อมูลผ่าน src/lib/home-extras.js แก้แล้วเห็นผลทันที
+// เมนูบนสุด ลิงก์ด่วน "ฉันคือ" และลิงก์ท้ายเว็บ แก้ในโค้ดที่ src/data/site.js (ผู้ใช้ตกลง 2026-12-14)
+import AdminLayout from "../../components/admin/AdminLayout.astro";
+import PageTitle from "../../components/admin/PageTitle.astro";
+import AdminIcon from "../../components/admin/AdminIcon.astro";
+import Csrf from "../../components/admin/Csrf.astro";
+import { query, queryOne, run } from "../../lib/db.js";
+import { can, forbidden } from "../../lib/admin/perms.js";
+import { audit } from "../../lib/admin/audit.js";
+import {
+  bool,
+  dateTimeOrNull,
+  intOrNull,
+  readPost,
+  safeUrl,
+  str,
+  strOrNull,
+  toInputDateTime,
+} from "../../lib/admin/forms.js";
+import { isFile, saveUpload } from "../../lib/admin/uploads.js";
+import { thDate } from "../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "site")) return forbidden();
+
+const sp = Astro.url.searchParams;
+const tab = sp.get("tab") === "splash" ? "splash" : "notice";
+const editParam = sp.get("edit") ?? "";
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  const [act, rowId] = str(fd, "do", 30).split(":");
+  const id = Number(rowId) || intOrNull(fd, "id");
+  const back = (extra = "") => Astro.redirect(`/admin/site?tab=${tab}${extra}`);
+
+  // ---------- แถบประกาศเด่น / หน้าต้อนรับ ----------
+  if (tab === "notice" || tab === "splash") {
+    const table = tab === "notice" ? "home_notices" : "splashes";
+    const entity = tab === "notice" ? "home_notice" : "splash";
+    const row = id ? await queryOne(`SELECT * FROM ${table} WHERE id = ?`, [id]) : null;
+    const label = (r) => (tab === "notice" ? r.text : r.title);
+
+    if (act === "delete" && row) {
+      await run(`DELETE FROM ${table} WHERE id = ?`, [row.id]);
+      await audit(Astro, { admin, action: "delete", entity, id: row.id, summary: `"${label(row)}"` });
+      return back("&msg=removed");
+    }
+    if (act === "save") {
+      const link = str(fd, "link", 1000);
+      const common = {
+        link: link ? safeUrl(link) : null,
+        starts_at: dateTimeOrNull(fd, "starts_at"),
+        ends_at: dateTimeOrNull(fd, "ends_at"),
+        is_active: bool(fd, "is_active") ? 1 : 0,
+      };
+      const data =
+        tab === "notice"
+          ? { text: str(fd, "text", 500), text_en: strOrNull(fd, "text_en", 500), ...common }
+          : {
+              title: str(fd, "title", 500),
+              message: strOrNull(fd, "message", 3000),
+              alt: strOrNull(fd, "alt", 300),
+              ...common,
+            };
+      if (tab === "splash") {
+        const img = fd.get("image");
+        if (isFile(img)) {
+          const up = await saveUpload(img, { kind: "image", maxMB: 5, adminId: admin.id });
+          if (up.error) error = up.error;
+          else data.media_id = up.id;
+        }
+      }
+      if (!error && !(data.text ?? data.title)) error = tab === "notice" ? "ใส่ข้อความประกาศ" : "ใส่ชื่อหน้าต้อนรับ";
+      else if (!error && link && !common.link) error = "ลิงก์ต้องขึ้นต้นด้วย https:// หรือ /";
+      else if (!error && common.starts_at && common.ends_at && common.ends_at < common.starts_at)
+        error = "วันหมดต้องหลังวันเริ่ม";
+      if (!error) {
+        const cols = Object.keys(data);
+        if (row) {
+          await run(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(", ")}, updated_by = ? WHERE id = ?`, [
+            ...cols.map((c) => data[c]),
+            admin.id,
+            row.id,
+          ]);
+          await audit(Astro, { admin, action: "update", entity, id: row.id, summary: `"${data.text ?? data.title}"` });
+        } else {
+          const res = await run(
+            `INSERT INTO ${table} (${cols.join(", ")}, updated_by) VALUES (${cols.map(() => "?").join(", ")}, ?)`,
+            [...cols.map((c) => data[c]), admin.id],
+          );
+          await audit(Astro, {
+            admin,
+            action: "create",
+            entity,
+            id: res.insertId,
+            summary: `"${data.text ?? data.title}"`,
+          });
+        }
+        return back(`&msg=${row ? "saved" : "created"}`);
+      }
+    }
+  }
+}
+
+// ---------- ข้อมูลสำหรับแสดง ----------
+let notices = [];
+let splashes = [];
+if (tab === "notice") {
+  notices = await query(
+    "SELECT * FROM home_notices ORDER BY is_active DESC, COALESCE(ends_at, '9999-12-31') DESC, id DESC",
+  );
+} else {
+  splashes = await query(
+    `SELECT s.*, m.path AS image FROM splashes s LEFT JOIN media m ON m.id = s.media_id
+      ORDER BY s.is_active DESC, COALESCE(s.starts_at, '1000-01-01') DESC, s.id DESC`,
+  );
+}
+const rowsOf = tab === "notice" ? notices : splashes;
+const editing =
+  editParam === "new" ? { id: null, is_active: 1 } : (rowsOf.find((r) => r.id === Number(editParam)) ?? null);
+
+/** สถานะตามช่วงเวลา: กำลังแสดง / รอแสดง / หมดเวลา / ปิดอยู่ */
+const now = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 19).replace("T", " ");
+function liveState(r) {
+  if (!Number(r.is_active)) return ["off", "ปิดอยู่"];
+  if (r.starts_at && String(r.starts_at) > now) return ["pending", `เริ่ม ${thDate(r.starts_at)}`];
+  if (r.ends_at && String(r.ends_at) < now) return ["archived", "หมดเวลาแล้ว"];
+  return ["on", "กำลังแสดง"];
+}
+const range = (r) =>
+  r.starts_at || r.ends_at
+    ? `${r.starts_at ? thDate(r.starts_at) : "ตอนนี้"} → ${r.ends_at ? thDate(r.ends_at) : "ไม่มีกำหนด"}`
+    : "ไม่มีกำหนด";
+const base = `/admin/site?tab=${tab}`;
+---
+
+<AdminLayout title="หน้าแรกและประกาศ" active="/admin/site">
+  <PageTitle title="หน้าแรกและประกาศ" sub="แถบประกาศเด่น · หน้าต้อนรับวันสำคัญ">
+    <a slot="actions" class="btn btn-gold" href={`${base}&edit=new`}>
+      <AdminIcon name="plus" />
+      {tab === "notice" ? "เพิ่มประกาศ" : "เพิ่มหน้าต้อนรับ"}
+    </a>
+  </PageTitle>
+
+  <nav class="chips subtabs" aria-label="ส่วนที่จัดการ">
+    <a class:list={["chip", { on: tab === "notice" }]} href="/admin/site?tab=notice">
+      แถบประกาศเด่น
+    </a>
+    <a class:list={["chip", { on: tab === "splash" }]} href="/admin/site?tab=splash">
+      หน้าต้อนรับวันสำคัญ
+    </a>
+  </nav>
+
+  {error && (
+    <p class="adm-alert" role="alert">
+      {error}
+    </p>
+  )}
+
+  <div class:list={["split", { solo: !editing }]}>
+    <section class="card">
+      <div class="card-head">
+        <h2>{tab === "notice" ? "แถบประกาศเด่น" : "หน้าต้อนรับวันสำคัญ"}</h2>
+        <p>
+          {tab === "notice"
+            ? "แถบก่อนส่วนข่าวสารในหน้าแรก · หมดเวลาแล้วซ่อนเอง ไม่ต้องจำไปปิด"
+            : 'ขึ้นเป็นหน้าต่างครั้งเดียวต่อวัน มีปุ่ม "เข้าสู่เว็บไซต์" เสมอ ไม่วนหน้า'}
+        </p>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>{tab === "notice" ? "ข้อความ" : "หน้าต้อนรับ"}</th>
+              <th>ช่วงวันที่</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rowsOf.map((r) => {
+              const [cls, text] = liveState(r);
+              return (
+                <tr class:list={{ sel: editing?.id === r.id }}>
+                  <td>
+                    <div class="title-cell">
+                      {tab === "splash" &&
+                        (r.image ? <img src={r.image} alt="" loading="lazy" /> : <span class="noimg" />)}
+                      <a href={`${base}&edit=${r.id}`} title={r.text ?? r.title}>
+                        {r.text ?? r.title}
+                      </a>
+                    </div>
+                  </td>
+                  <td class="nowrap muted">{range(r)}</td>
+                  <td>
+                    <span class={`pill ${cls}`}>{text}</span>
+                  </td>
+                </tr>
+              );
+            })}
+            {rowsOf.length === 0 && (
+              <tr>
+                <td class="empty" colspan="3">
+                  ยังไม่มีรายการ
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside>
+      {editing ? (
+        <section class="card">
+          <div class="card-head">
+            <h2>{editing.id ? "แก้ไข" : "เพิ่มใหม่"}</h2>
+          </div>
+          <form method="post" enctype="multipart/form-data">
+            <Csrf />
+            <input type="hidden" name="id" value={editing.id ?? ""} />
+            {tab === "notice" && (
+              <>
+                <label class="field">
+                  <span>ข้อความ (ไทย) *</span>
+                  <input
+                    class="inp"
+                    name="text"
+                    value={editing.text ?? ""}
+                    maxlength="500"
+                    required
+                    placeholder="เช่น เปิดรับสมัคร ภาค 2/2569"
+                  />
+                </label>
+                <label class="field">
+                  <span>ข้อความ (อังกฤษ)</span>
+                  <input class="inp" name="text_en" value={editing.text_en ?? ""} maxlength="500" lang="en" />
+                </label>
+                <label class="field">
+                  <span>ลิงก์</span>
+                  <input class="inp" name="link" value={editing.link ?? ""} placeholder="https://…" maxlength="1000" />
+                </label>
+              </>
+            )}
+            {tab === "splash" && (
+              <>
+                <label class="field">
+                  <span>ชื่อ *</span>
+                  <input
+                    class="inp"
+                    name="title"
+                    value={editing.title ?? ""}
+                    maxlength="500"
+                    required
+                    placeholder="เช่น วันคล้ายวันสถาปนา"
+                  />
+                </label>
+                <label class="field">
+                  <span>ข้อความ</span>
+                  <textarea class="txt" name="message" rows="3" maxlength="3000">{editing.message ?? ""}</textarea>
+                </label>
+                <span class="lbl">รูป</span>
+                <img class="coverprev" id="splashprev" src={editing.image ?? ""} alt="" hidden={!editing.image} />
+                <label class="field">
+                  <span class="sr-only">เลือกรูป</span>
+                  <input
+                    class="inp"
+                    type="file"
+                    name="image"
+                    accept="image/jpeg,image/png,image/webp"
+                    data-preview="splashprev"
+                  />
+                  <small>JPG, PNG หรือ WebP · ไม่เกิน 5 MB</small>
+                </label>
+                <label class="field">
+                  <span>คำอธิบายรูป (สำหรับผู้พิการทางสายตา)</span>
+                  <input class="inp" name="alt" value={editing.alt ?? ""} maxlength="300" />
+                </label>
+                <label class="field">
+                  <span>ลิงก์ (ถ้ามี)</span>
+                  <input class="inp" name="link" value={editing.link ?? ""} placeholder="https://…" maxlength="1000" />
+                </label>
+              </>
+            )}
+            <div class="row2">
+              <label class="field">
+                <span>เริ่มแสดง</span>
+                <input class="inp" type="datetime-local" name="starts_at" value={toInputDateTime(editing.starts_at)} />
+              </label>
+              <label class="field">
+                <span>หมดเวลา</span>
+                <input class="inp" type="datetime-local" name="ends_at" value={toInputDateTime(editing.ends_at)} />
+              </label>
+            </div>
+            <label class="switch">
+              เปิดใช้
+              <input type="checkbox" name="is_active" value="1" checked={Boolean(Number(editing.is_active))} />
+            </label>
+            <div class="aform-actions">
+              <a class="btn" href={base}>
+                ยกเลิก
+              </a>
+              <button class="btn btn-gold" name="do" value="save">
+                บันทึก
+              </button>
+            </div>
+            {editing.id && (
+              <div class="aform-actions">
+                <button class="btn btn-sm btn-danger" name="do" value="delete" data-confirm="ลบรายการนี้?" formnovalidate>
+                  <AdminIcon name="trash" /> ลบ
+                </button>
+              </div>
+            )}
+          </form>
+        </section>
+      ) : null}
+    </aside>
+  </div>
+</AdminLayout>

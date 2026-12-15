@@ -6,7 +6,7 @@ document.addEventListener("click", (e) => {
   const link = e.target.closest("a[data-keep]");
   const box = link && document.getElementById(link.dataset.keep);
   // กดพร้อม Ctrl/Shift = เปิดแท็บใหม่ ไม่ต้องจำตำแหน่ง
-  // e.defaultPrevented = หน้านั้นจัดการเองโดยไม่โหลดหน้าใหม่ (เช่น src/scripts/news-list.js)
+  // e.defaultPrevented = หน้านั้นจัดการเองโดยไม่โหลดหน้าใหม่ (เช่น src/scripts/news/news-list.js)
   if (!box || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
   const offset = -box.getBoundingClientRect().top;
   sessionStorage.setItem("pnru:lang-pos", JSON.stringify({ id: box.id, offset }));

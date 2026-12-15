@@ -21,7 +21,7 @@ function init() {
   });
   window.pnruLenis = lenis;
 
-  // เปิด/ปิดเมนูมือถือ (src/components/Header.astro) ส่งสัญญาณมาให้หยุด/เลื่อนต่อ
+  // เปิด/ปิดเมนูมือถือ (src/components/layout/Header.astro) ส่งสัญญาณมาให้หยุด/เลื่อนต่อ
   addEventListener("pnru:scroll-stop", () => lenis.stop());
   addEventListener("pnru:scroll-start", () => lenis.start());
 

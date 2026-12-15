@@ -1,0 +1,49 @@
+---
+// เลขหน้าของตารางหลังบ้าน: "แสดง 1–20 จาก 2,496" + ปุ่มเลขหน้า (คงตัวกรองเดิมไว้ใน URL)
+import { num } from "../../lib/admin/format.js";
+
+const { page, pages, total, perPage, unit = "รายการ" } = Astro.props;
+const url = new URL(Astro.url);
+const href = (p) => {
+  url.searchParams.set("page", String(p));
+  return `${url.pathname}?${url.searchParams}`;
+};
+// หน้าที่แสดง: 1, ..., ก่อน-ปัจจุบัน-ถัดไป, ..., สุดท้าย
+const list = [...new Set([1, page - 1, page, page + 1, pages])]
+  .filter((p) => p >= 1 && p <= pages)
+  .sort((a, b) => a - b);
+const from = total ? (page - 1) * perPage + 1 : 0;
+const to = Math.min(total, page * perPage);
+---
+
+<div class="apager">
+  <span>
+    แสดง {num(from)}–{num(to)} จาก {num(total)} {unit}
+  </span>
+  {pages > 1 && (
+    <nav aria-label="เลขหน้า">
+      {page > 1 && (
+        <a href={href(page - 1)} aria-label="หน้าก่อน">
+          ‹
+        </a>
+      )}
+      {list.map((p, i) => (
+        <>
+          {i > 0 && p - list[i - 1] > 1 && <span class="gap">…</span>}
+          {p === page ? (
+            <span class="cur" aria-current="page">
+              {p}
+            </span>
+          ) : (
+            <a href={href(p)}>{p}</a>
+          )}
+        </>
+      ))}
+      {page < pages && (
+        <a href={href(page + 1)} aria-label="หน้าถัดไป">
+          ›
+        </a>
+      )}
+    </nav>
+  )}
+</div>

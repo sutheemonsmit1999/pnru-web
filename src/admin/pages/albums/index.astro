@@ -1,0 +1,129 @@
+---
+// ภาพกิจกรรม /admin/albums: การ์ดอัลบั้ม บอกจำนวนรูป วันที่ และสถานะ
+// อัลบั้มที่เผยแพร่ในกลุ่มที่ตั้ง "แสดงหน้าแรก" จะขึ้นในแท็บ "กิจกรรม" หน้าแรก
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+import RowMenu from "../../../components/admin/RowMenu.astro";
+import PageTitle from "../../../components/admin/PageTitle.astro";
+import AdminIcon from "../../../components/admin/AdminIcon.astro";
+import APager from "../../../components/admin/APager.astro";
+import { query, queryOne } from "../../../lib/db.js";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { likeText } from "../../../lib/admin/news-admin.js";
+import { albumGroups } from "../../../lib/admin/albums-admin.js";
+import { STATUS_LABEL, num, thDate } from "../../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "albums")) return forbidden();
+
+const sp = Astro.url.searchParams;
+const group = Number(sp.get("group")) || 0;
+const hidden = sp.get("hidden") === "1";
+const q = (sp.get("q") ?? "").trim().slice(0, 100);
+const PER = 24;
+
+const where = ["a.deleted_at IS NULL", hidden ? "a.status <> 'published'" : "a.status = 'published'"];
+const params = [];
+if (group) {
+  where.push("a.group_id = ?");
+  params.push(group);
+}
+if (q) {
+  where.push("(a.title LIKE ? OR a.title_en LIKE ?)");
+  params.push(likeText(q), likeText(q));
+}
+const total = Number((await queryOne(`SELECT COUNT(*) AS n FROM albums a WHERE ${where.join(" AND ")}`, params)).n);
+const pages = Math.max(1, Math.ceil(total / PER));
+const page = Math.min(pages, Math.max(1, Number(sp.get("page")) || 1));
+const albums = await query(
+  `SELECT a.id, a.title, a.external_url AS url, a.event_date, a.status, COALESCE(m.thumb_path, m.path) AS cover,
+          (SELECT COUNT(*) FROM album_photos p WHERE p.album_id = a.id) AS photos
+     FROM albums a LEFT JOIN media m ON m.id = a.cover_media_id
+    WHERE ${where.join(" AND ")}
+    ORDER BY a.event_date IS NULL, a.event_date DESC, a.id DESC
+    LIMIT ? OFFSET ?`,
+  [...params, PER, (page - 1) * PER],
+);
+const groups = await albumGroups();
+const sum = await queryOne(
+  `SELECT COUNT(*) AS albums, (SELECT COUNT(*) FROM album_photos p JOIN albums x ON x.id = p.album_id WHERE x.deleted_at IS NULL) AS photos
+     FROM albums WHERE deleted_at IS NULL`,
+);
+const link = (changes) => {
+  const u = new URLSearchParams(sp);
+  u.delete("page");
+  u.delete("msg");
+  for (const [k, v] of Object.entries(changes)) v ? u.set(k, String(v)) : u.delete(k);
+  return `/admin/albums${u.size ? `?${u}` : ""}`;
+};
+---
+
+<AdminLayout title="ภาพกิจกรรม" active="/admin/albums">
+  <PageTitle
+    title="ภาพกิจกรรม"
+    sub={`${num(sum.albums)} อัลบั้ม · ${num(sum.photos)} รูป · อัลบั้มล่าสุดขึ้นในแท็บ "กิจกรรม" หน้าแรก`}
+  >
+    <a slot="actions" class="btn btn-gold" href="/admin/albums/new">
+      <AdminIcon name="plus" /> สร้างอัลบั้ม
+    </a>
+  </PageTitle>
+
+  <section class="card">
+    <nav class="chips" aria-label="กลุ่มอัลบั้ม">
+      <a class:list={["chip", { on: !group && !hidden }]} href="/admin/albums">
+        ทั้งหมด
+      </a>
+      {groups.map((g) => (
+        <a class:list={["chip", { on: group === g.id && !hidden }]} href={link({ group: g.id, hidden: 0 })}>
+          {g.name}
+        </a>
+      ))}
+      <a class:list={["chip", { on: hidden }]} href={link({ hidden: 1 })}>
+        ซ่อนอยู่
+      </a>
+    </nav>
+    <form class="toolbar" method="get" role="search">
+      {group > 0 && <input type="hidden" name="group" value={group} />}
+      {hidden && <input type="hidden" name="hidden" value="1" />}
+      <label class="search">
+        <AdminIcon name="search" />
+        <span class="sr-only">ค้นหาอัลบั้ม</span>
+        <input class="inp" type="search" name="q" value={q} placeholder="ค้นหาอัลบั้ม…" />
+      </label>
+      <button class="btn btn-sm" type="submit">
+        ค้นหา
+      </button>
+    </form>
+
+    <ul class="albumgrid">
+      {albums.map((a) => (
+        <li>
+          <a class="albumcard" href={`/admin/albums/${a.id}`}>
+            <span class="albumcard-img">
+              {a.cover ? <img src={a.cover} alt="" loading="lazy" /> : <AdminIcon name="image" />}
+              <span class="albumcard-count">
+                <AdminIcon name="image" /> {num(a.photos)}
+              </span>
+            </span>
+            <strong>{a.title}</strong>
+            <span class="albumcard-meta">
+              <span class="muted">{a.event_date ? thDate(a.event_date) : "ไม่ระบุวันที่"}</span>
+              <span class={`pill ${a.status}`}>{STATUS_LABEL[a.status]}</span>
+            </span>
+          </a>
+          <RowMenu label={`ตัวเลือกของอัลบั้ม ${a.title}`} class="albumcard-menu">
+            <a href={`/admin/albums/${a.id}`}>
+              <AdminIcon name="edit" /> แก้ไขอัลบั้ม
+            </a>
+            {a.url && (
+              <a href={a.url} target="_blank" rel="noopener">
+                <AdminIcon name="out" /> ดูบน Facebook
+              </a>
+            )}
+          </RowMenu>
+        </li>
+      ))}
+    </ul>
+    {albums.length === 0 && <p class="muted empty-note">ไม่พบอัลบั้มตามเงื่อนไขนี้</p>}
+    <APager page={page} pages={pages} total={total} perPage={PER} unit="อัลบั้ม" />
+  </section>
+</AdminLayout>

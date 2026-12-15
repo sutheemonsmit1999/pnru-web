@@ -1,0 +1,294 @@
+---
+// แก้ไขอัลบั้ม / อัปโหลดรูป /admin/albums/new และ /admin/albums/123
+// อัปโหลดหลายรูปพร้อมกัน มีแถบความคืบหน้า · ตรวจชนิดและขนาดไฟล์ · ลากเรียง รูปแรกเป็นปก · เขียนคำบรรยายใต้รูป
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+import PageTitle from "../../../components/admin/PageTitle.astro";
+import AdminIcon from "../../../components/admin/AdminIcon.astro";
+import Csrf from "../../../components/admin/Csrf.astro";
+import { queryOne, run } from "../../../lib/db.js";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { audit, diff } from "../../../lib/admin/audit.js";
+import { bool, dateOrNull, idList, intOrNull, readPost, safeUrl, str, strOrNull } from "../../../lib/admin/forms.js";
+import { isFile, saveUpload } from "../../../lib/admin/uploads.js";
+import { addPhoto, albumGroups, albumPhotos, refreshCover } from "../../../lib/admin/albums-admin.js";
+import { csrfToken } from "../../../lib/admin/session.js";
+import { num, whenWithTime } from "../../../lib/admin/format.js";
+import { randomBytes } from "node:crypto";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "albums")) return forbidden();
+
+const isNew = Astro.params.id === "new";
+const groups = await albumGroups();
+let album = isNew
+  ? { id: null, title: "", status: "published", group_id: groups[0]?.id ?? null }
+  : await queryOne(
+      `SELECT a.*, u.display_name AS editor FROM albums a LEFT JOIN admins u ON u.id = a.updated_by
+        WHERE a.id = ? AND a.deleted_at IS NULL`,
+      [Number(Astro.params.id) || 0],
+    );
+if (!album) return new Response("ไม่พบอัลบั้มนี้", { status: 404 });
+const errors = [];
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+
+  if (!isNew && str(fd, "do") === "delete") {
+    await run("UPDATE albums SET deleted_at = NOW(), updated_by = ? WHERE id = ?", [admin.id, album.id]);
+    await audit(Astro, { admin, action: "delete", entity: "album", id: album.id, summary: `อัลบั้ม "${album.title}"` });
+    return Astro.redirect("/admin/albums?msg=deleted");
+  }
+
+  const data = {
+    title: str(fd, "title", 500),
+    title_en: strOrNull(fd, "title_en", 500),
+    description: strOrNull(fd, "description", 5000),
+    group_id: intOrNull(fd, "group_id"),
+    event_date: dateOrNull(fd, "event_date"),
+    external_url: fd.get("external_url") ? safeUrl(fd.get("external_url")) : null,
+    status: bool(fd, "visible") ? "published" : "archived",
+  };
+  if (!data.title) errors.push("ใส่ชื่ออัลบั้ม");
+  if (fd.get("external_url") && !data.external_url) errors.push("ลิงก์อัลบั้มต้องขึ้นต้นด้วย https://");
+  if (data.group_id && !groups.some((g) => g.id === data.group_id)) data.group_id = null;
+
+  if (errors.length) album = { ...album, ...data };
+  else {
+    let id = album.id;
+    if (isNew) {
+      const res = await run(
+        `INSERT INTO albums (slug, title, title_en, description, group_id, event_date, external_url, status, created_by, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          `album-${randomBytes(6).toString("hex")}`,
+          data.title,
+          data.title_en,
+          data.description,
+          data.group_id,
+          data.event_date,
+          data.external_url,
+          data.status,
+          admin.id,
+          admin.id,
+        ],
+      );
+      id = res.insertId;
+    } else {
+      await run(
+        `UPDATE albums SET title = ?, title_en = ?, description = ?, group_id = ?, event_date = ?, external_url = ?,
+                status = ?, updated_by = ? WHERE id = ?`,
+        [
+          data.title,
+          data.title_en,
+          data.description,
+          data.group_id,
+          data.event_date,
+          data.external_url,
+          data.status,
+          admin.id,
+          id,
+        ],
+      );
+
+      // ลำดับรูป คำบรรยาย และรูปที่ติ๊กให้เอาออก
+      const removed = new Set(idList(fd, "remove"));
+      const order = idList(fd, "order");
+      for (const [i, mediaId] of order.entries()) {
+        if (removed.has(mediaId)) continue;
+        await run("UPDATE album_photos SET sort_order = ?, caption = ? WHERE album_id = ? AND media_id = ?", [
+          i + 1,
+          strOrNull(fd, `caption_${mediaId}`, 500),
+          id,
+          mediaId,
+        ]);
+      }
+      if (removed.size) {
+        const ids = [...removed];
+        await run(`DELETE FROM album_photos WHERE album_id = ? AND media_id IN (${ids.map(() => "?").join(",")})`, [
+          id,
+          ...ids,
+        ]);
+      }
+    }
+
+    // อัปโหลดรูปแบบไม่ใช้สคริปต์ (เลือกไฟล์แล้วกดบันทึก)
+    let added = 0;
+    for (const f of fd.getAll("photos").filter(isFile).slice(0, 30)) {
+      const up = await saveUpload(f, { kind: "image", maxMB: 10, adminId: admin.id });
+      if (up.error) errors.push(up.error);
+      else {
+        await addPhoto(id, up.id);
+        added++;
+      }
+    }
+    await refreshCover(id);
+    await audit(Astro, {
+      admin,
+      action: isNew ? "create" : "update",
+      entity: "album",
+      id,
+      summary: `อัลบั้ม "${data.title}"${added ? ` + อัปโหลด ${added} รูป` : ""}`,
+      changes: isNew
+        ? null
+        : diff(album, data, ["title", "title_en", "group_id", "event_date", "external_url", "status"]),
+    });
+    if (!errors.length) return Astro.redirect(`/admin/albums/${id}?msg=${isNew ? "created" : "saved"}`);
+    album = { ...album, ...data, id };
+  }
+}
+
+const photos = album.id ? await albumPhotos(album.id) : [];
+---
+
+<AdminLayout title={isNew ? "สร้างอัลบั้ม" : album.title} active="/admin/albums">
+  <PageTitle
+    title={isNew ? "สร้างอัลบั้ม" : album.title}
+    sub={
+      isNew
+        ? "ใส่ชื่ออัลบั้มแล้วกดบันทึก จากนั้นอัปโหลดรูปได้"
+        : `${num(photos.length)} รูป · แก้ไขล่าสุด ${whenWithTime(album.updated_at)}${album.editor ? ` โดย ${album.editor}` : ""}`
+    }
+    back={{ href: "/admin/albums", label: "ภาพกิจกรรม" }}
+  >
+    <button slot="actions" class="btn btn-gold" form="albumform" name="do" value="save">
+      บันทึก
+    </button>
+  </PageTitle>
+
+  {errors.length > 0 && (
+    <p class="adm-alert" role="alert">
+      {errors.join(" · ")}
+    </p>
+  )}
+
+  <form id="albumform" method="post" enctype="multipart/form-data">
+    <Csrf />
+    <div class="split">
+      <section class="card">
+        <div class="card-head">
+          <h2>รูปในอัลบั้ม</h2>
+          <p>ลากเพื่อเรียง (หรือกดลูกศร) · รูปแรกเป็นปกอัลบั้ม · พิมพ์คำบรรยายใต้รูปได้</p>
+        </div>
+
+        {album.id ? (
+          <div class="dropzone" data-album-upload={album.id} data-csrf={csrfToken(admin)}>
+            <AdminIcon name="upload" />
+            <strong>ลากรูปมาวาง หรือ คลิกเพื่อเลือกหลายรูปพร้อมกัน</strong>
+            <small>JPG / PNG / WebP · รูปละไม่เกิน 10 MB</small>
+            <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple aria-label="เลือกรูป" />
+            <div class="upprogress" hidden>
+              <span data-up-text />
+              <span class="bar">
+                <i data-up-bar />
+              </span>
+            </div>
+            <p class="uperr" data-up-err hidden />
+          </div>
+        ) : (
+          <p class="adm-note">บันทึกอัลบั้มก่อน แล้วจึงอัปโหลดรูปได้</p>
+        )}
+
+        <ol class="photogrid" data-sortable>
+          {photos.map((p, i) => (
+            <li class="photo" draggable="true">
+              <input type="hidden" name="order" value={p.id} />
+              <span class="photo-img">
+                <img src={p.thumb_path ?? p.path} alt="" loading="lazy" />
+                {i === 0 && <span class="cover-tag">ปก</span>}
+                <span class="photo-tools">
+                  <button type="button" class="tool" data-move="-1" aria-label="เลื่อนไปก่อนหน้า">
+                    ‹
+                  </button>
+                  <button type="button" class="tool" data-move="1" aria-label="เลื่อนไปถัดไป">
+                    ›
+                  </button>
+                </span>
+              </span>
+              <input
+                class="inp caption"
+                name={`caption_${p.id}`}
+                value={p.caption ?? ""}
+                placeholder="เพิ่มคำบรรยาย"
+                maxlength="500"
+                aria-label="คำบรรยายใต้รูป"
+              />
+              <label class="check remove">
+                <input type="checkbox" name="remove" value={p.id} /> เอาออก
+              </label>
+            </li>
+          ))}
+        </ol>
+        {album.id && photos.length === 0 && <p class="muted empty-note">ยังไม่มีรูปในอัลบั้มนี้</p>}
+      </section>
+
+      <aside>
+        <section class="card">
+          <div class="card-head">
+            <h2>ข้อมูลอัลบั้ม</h2>
+          </div>
+          <label class="field">
+            <span>ชื่ออัลบั้ม *</span>
+            <input class="inp" name="title" value={album.title} maxlength="500" required />
+          </label>
+          <label class="field">
+            <span>ชื่ออังกฤษ (หน้า /en/)</span>
+            <input class="inp" name="title_en" value={album.title_en ?? ""} maxlength="500" lang="en" />
+          </label>
+          <label class="field">
+            <span>วันที่จัดกิจกรรม</span>
+            <input
+              class="inp"
+              type="date"
+              name="event_date"
+              value={album.event_date ? String(album.event_date).slice(0, 10) : ""}
+            />
+          </label>
+          <label class="field">
+            <span>กลุ่ม</span>
+            <select class="sel" name="group_id">
+              <option value="">ไม่อยู่ในกลุ่ม</option>
+              {groups.map((g) => (
+                <option value={g.id} selected={g.id === album.group_id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label class="field">
+            <span>คำอธิบาย</span>
+            <textarea class="txt" name="description" rows="3" maxlength="5000">{album.description ?? ""}</textarea>
+          </label>
+          <label class="field">
+            <span>ลิงก์อัลบั้มเต็ม (ถ้ามี เช่น Facebook)</span>
+            <input class="inp" name="external_url" value={album.external_url ?? ""} placeholder="https://…" />
+          </label>
+          <label class="switch">
+            แสดงบนเว็บ
+            <input type="checkbox" name="visible" value="1" checked={album.status === "published"} />
+          </label>
+        </section>
+        {!isNew && (
+          <section class="card dangerzone">
+            <div class="dz-head">
+              <span class="dz-icon">
+                <AdminIcon name="trash" />
+              </span>
+              <span>
+                <strong>ลบอัลบั้มนี้</strong>
+                <small>อัลบั้มและรูปทั้งหมดจะหายจากหน้าเว็บและหลังบ้าน</small>
+              </span>
+            </div>
+            <button class="btn dz-btn" name="do" value="delete" data-confirm={`ลบอัลบั้ม "${album.title}"?`}>
+              ลบอัลบั้ม
+            </button>
+          </section>
+        )}
+      </aside>
+    </div>
+  </form>
+
+  <script>
+    import "../../../scripts/admin/album-photos.js";
+  </script>
+</AdminLayout>

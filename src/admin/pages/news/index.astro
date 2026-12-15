@@ -1,0 +1,299 @@
+---
+// รายการข่าว /admin/news: ทุกหมวดในตารางเดียว
+// กรองตามหมวด สถานะ ค้นหาหัวข้อหรือเลขที่ประกาศ · เลือกหลายข่าวแล้วซ่อน/ลบ/กู้คืนพร้อมกัน
+// ผู้เขียนข่าวเห็นเฉพาะข่าวของตัวเอง
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+import PageTitle from "../../../components/admin/PageTitle.astro";
+import AdminIcon from "../../../components/admin/AdminIcon.astro";
+import RowMenu from "../../../components/admin/RowMenu.astro";
+import APager from "../../../components/admin/APager.astro";
+import Csrf from "../../../components/admin/Csrf.astro";
+import { query, queryOne } from "../../../lib/db.js";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { idList, readPost, str } from "../../../lib/admin/forms.js";
+import { STATUSES, bulkNews, categories, likeText } from "../../../lib/admin/news-admin.js";
+import { STATUS_LABEL, initials, num, shortWhen, thDate } from "../../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "news.write")) return forbidden();
+const mine = !can(admin, "news.edit_any");
+
+// ---------- จัดการหลายข่าวพร้อมกัน ----------
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  // ปุ่มด้านบนตาราง ส่ง "hide" แล้วใช้ข่าวที่ติ๊กไว้ · ปุ่มในเมนู … ท้ายแถวส่ง "hide:12" = ข่าวนั้นข่าวเดียว
+  const [action, oneId] = str(fd, "do", 30).split(":");
+  const n = await bulkNews(Astro, admin, action, oneId ? [Number(oneId)].filter(Boolean) : idList(fd, "ids"));
+  const msg = { hide: "hidden", delete: "deleted", restore: "restored", publish: "published" }[action];
+  const back = new URL(Astro.url);
+  back.searchParams.set("msg", n ? msg : "");
+  return Astro.redirect(`${back.pathname}?${back.searchParams}`);
+}
+
+// ---------- ตัวกรองจาก URL ----------
+const sp = Astro.url.searchParams;
+const cat = Number(sp.get("cat")) || 0;
+const status = [...STATUSES, "trash"].includes(sp.get("status") ?? "") ? sp.get("status") : "";
+const q = (sp.get("q") ?? "").trim().slice(0, 100);
+const sort = ["new", "old", "read"].includes(sp.get("sort") ?? "") ? sp.get("sort") : "new";
+const PER = 20;
+
+const where = [];
+const params = [];
+if (status === "trash") where.push("n.deleted_at IS NOT NULL");
+else {
+  where.push("n.deleted_at IS NULL");
+  if (status) {
+    where.push("n.status = ?");
+    params.push(status);
+  }
+}
+if (mine) {
+  where.push("n.created_by = ?");
+  params.push(admin.id);
+}
+if (q) {
+  where.push("(n.title LIKE ? OR n.doc_no LIKE ?)");
+  params.push(likeText(q), likeText(q));
+}
+// ตัวเลขในเม็ดหมวด: นับตามตัวกรองอื่นๆ แต่ไม่จำกัดหมวด
+const baseWhere = where.join(" AND ");
+const baseParams = [...params];
+if (cat) {
+  where.push("n.category_id = ?");
+  params.push(cat);
+}
+const ORDER = {
+  new: "COALESCE(n.published_at, n.updated_at) DESC, n.id DESC",
+  old: "COALESCE(n.published_at, n.updated_at) ASC, n.id ASC",
+  read: "n.view_count DESC, n.id DESC",
+}[sort];
+
+const total = Number((await queryOne(`SELECT COUNT(*) AS n FROM news n WHERE ${where.join(" AND ")}`, params)).n);
+const pages = Math.max(1, Math.ceil(total / PER));
+const page = Math.min(pages, Math.max(1, Number(sp.get("page")) || 1));
+const rows = await query(
+  `SELECT n.id, n.slug, n.title, n.doc_no, n.status, n.cover, n.view_count, n.published_at, n.updated_at, n.deleted_at,
+          c.name AS cat, COALESCE(u.display_name, w.display_name) AS editor
+     FROM news n
+     JOIN categories c ON c.id = n.category_id
+     LEFT JOIN admins u ON u.id = n.updated_by
+     LEFT JOIN admins w ON w.id = n.created_by
+    WHERE ${where.join(" AND ")}
+    ORDER BY ${ORDER}
+    LIMIT ? OFFSET ?`,
+  [...params, PER, (page - 1) * PER],
+);
+
+const cats = await categories();
+const catCounts = new Map(
+  (
+    await query(
+      `SELECT n.category_id AS id, COUNT(*) AS n FROM news n WHERE ${baseWhere} GROUP BY n.category_id`,
+      baseParams,
+    )
+  ).map((r) => [r.id, Number(r.n)]),
+);
+const allCount = [...catCounts.values()].reduce((s, n) => s + n, 0);
+const sum = await queryOne(
+  `SELECT COUNT(*) AS total, SUM(status = 'published') AS pub, SUM(status = 'pending') AS pending, SUM(status = 'draft') AS draft
+     FROM news WHERE deleted_at IS NULL ${mine ? "AND created_by = ?" : ""}`,
+  mine ? [admin.id] : [],
+);
+
+/** ลิงก์ตัวกรองที่คงค่าอื่นไว้ */
+const link = (changes) => {
+  const u = new URLSearchParams(sp);
+  u.delete("page");
+  u.delete("msg");
+  for (const [k, v] of Object.entries(changes)) v ? u.set(k, String(v)) : u.delete(k);
+  return `/admin/news${u.size ? `?${u}` : ""}`;
+};
+const canBulk = can(admin, "news.delete");
+const inTrash = status === "trash";
+---
+
+<AdminLayout title="ข่าวสาร" active="/admin/news">
+  <PageTitle
+    title={mine ? "ข่าวของฉัน" : "ข่าวสาร"}
+    sub={`ทั้งหมด ${num(sum.total)} ข่าว · เผยแพร่ ${num(sum.pub)} · รอตรวจ ${num(sum.pending)} · ร่าง ${num(sum.draft)}`}
+  >
+    <a slot="actions" class="btn btn-gold" href="/admin/news/new">
+      <AdminIcon name="plus" /> เขียนข่าวใหม่
+    </a>
+  </PageTitle>
+
+  <section class="card">
+    <nav class="chips" aria-label="หมวดข่าว">
+      <a class:list={["chip", { on: !cat }]} href={link({ cat: 0 })}>
+        ทั้งหมด <b>{num(allCount)}</b>
+      </a>
+      {cats.map((c) => (
+        <a class:list={["chip", { on: cat === c.id }]} href={link({ cat: c.id })}>
+          {c.name} <b>{num(catCounts.get(c.id) ?? 0)}</b>
+        </a>
+      ))}
+    </nav>
+
+    <form class="toolbar" method="get" role="search">
+      {cat > 0 && <input type="hidden" name="cat" value={cat} />}
+      <label class="search">
+        <AdminIcon name="search" />
+        <span class="sr-only">ค้นหา</span>
+        <input class="inp" type="search" name="q" value={q} placeholder="ค้นหาหัวข้อข่าว หรือเลขที่ประกาศ…" />
+      </label>
+      <label>
+        <span class="sr-only">สถานะ</span>
+        <select class="sel" name="status" data-autosubmit>
+          <option value="">สถานะ: ทั้งหมด</option>
+          {STATUSES.map((s) => (
+            <option value={s} selected={status === s}>
+              {STATUS_LABEL[s]}
+            </option>
+          ))}
+          {canBulk && (
+            <option value="trash" selected={inTrash}>
+              ถังขยะ (กู้คืนได้)
+            </option>
+          )}
+        </select>
+      </label>
+      <label>
+        <span class="sr-only">เรียง</span>
+        <select class="sel" name="sort" data-autosubmit>
+          <option value="new" selected={sort === "new"}>
+            เรียง: ล่าสุดก่อน
+          </option>
+          <option value="old" selected={sort === "old"}>
+            เรียง: เก่าสุดก่อน
+          </option>
+          <option value="read" selected={sort === "read"}>
+            เรียง: อ่านมากสุด
+          </option>
+        </select>
+      </label>
+      <button class="btn btn-sm" type="submit">
+        ค้นหา
+      </button>
+    </form>
+
+    <form method="post" data-bulk>
+      <Csrf />
+      {canBulk && (
+        <div class="bulkbar" data-bulk-bar hidden>
+          <span>
+            เลือก <b data-check-count>0</b> ข่าว:
+          </span>
+          {inTrash ? (
+            <button class="btn btn-sm" name="do" value="restore">
+              กู้คืน
+            </button>
+          ) : (
+            <>
+              <button class="btn btn-sm" name="do" value="publish">
+                เผยแพร่
+              </button>
+              <button class="btn btn-sm" name="do" value="hide" data-confirm="ซ่อนข่าวที่เลือกจากหน้าเว็บ?">
+                ซ่อน
+              </button>
+              <button class="btn btn-sm btn-danger" name="do" value="delete" data-confirm="ย้ายข่าวที่เลือกไปถังขยะ? (กู้คืนได้)">
+                ลบ
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              {canBulk && (
+                <th>
+                  <input type="checkbox" data-check-all aria-label="เลือกทุกข่าวในหน้านี้" />
+                </th>
+              )}
+              <th>ข่าว</th>
+              <th>หมวด</th>
+              <th>สถานะ</th>
+              <th>วันที่เผยแพร่</th>
+              <th>แก้ไขโดย</th>
+              <th class="num">อ่าน</th>
+              <th class="menu-col">
+                <span class="sr-only">ตัวเลือก</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((n) => (
+              <tr>
+                {canBulk && (
+                  <td>
+                    <input type="checkbox" name="ids" value={n.id} data-check-row aria-label={`เลือก ${n.title}`} />
+                  </td>
+                )}
+                <td>
+                  <div class="title-cell">
+                    {n.cover ? <img src={n.cover} alt="" loading="lazy" /> : <span class="noimg" />}
+                    <span>
+                      <a href={`/admin/news/${n.id}`} title={n.title}>
+                        {n.title}
+                      </a>
+                      {n.doc_no && <small>{n.doc_no}</small>}
+                    </span>
+                  </div>
+                </td>
+                <td class="muted nowrap">{n.cat}</td>
+                <td>
+                  <span class={`pill ${n.deleted_at ? "trash" : n.status}`}>
+                    {STATUS_LABEL[n.deleted_at ? "trash" : n.status]}
+                  </span>
+                </td>
+                <td class="nowrap">{n.status === "published" ? thDate(n.published_at) : "—"}</td>
+                <td class="who muted">
+                  <b>{n.editor ? initials(n.editor) : "ระบบ"}</b> · {shortWhen(n.updated_at)}
+                </td>
+                <td class="num">{n.view_count ? num(n.view_count) : "—"}</td>
+                <td class="menu-col">
+                  <RowMenu label={`ตัวเลือกของข่าว ${n.title}`}>
+                    <a href={`/admin/news/${n.id}`}>
+                      <AdminIcon name="edit" /> แก้ไข
+                    </a>
+                    {n.status === "published" && !n.deleted_at && (
+                      <a href={`/news/${n.slug ?? n.id}`} target="_blank" rel="noopener">
+                        <AdminIcon name="out" /> ดูบนหน้าเว็บ
+                      </a>
+                    )}
+                    {canBulk && !n.deleted_at && n.status !== "archived" && (
+                      <button name="do" value={`hide:${n.id}`} data-confirm="ซ่อนข่าวนี้จากหน้าเว็บ?">
+                        <AdminIcon name="eye" /> ซ่อนจากหน้าเว็บ
+                      </button>
+                    )}
+                    {canBulk && !n.deleted_at && (
+                      <button class="danger" name="do" value={`delete:${n.id}`} data-confirm="ย้ายข่าวนี้ไปถังขยะ? (กู้คืนได้)">
+                        <AdminIcon name="trash" /> ย้ายไปถังขยะ
+                      </button>
+                    )}
+                    {canBulk && n.deleted_at && (
+                      <button name="do" value={`restore:${n.id}`}>
+                        <AdminIcon name="history" /> กู้คืน
+                      </button>
+                    )}
+                  </RowMenu>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td class="empty" colspan="8">
+                  ไม่พบข่าวตามเงื่อนไขนี้
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </form>
+    <APager page={page} pages={pages} total={total} perPage={PER} unit="ข่าว" />
+  </section>
+</AdminLayout>

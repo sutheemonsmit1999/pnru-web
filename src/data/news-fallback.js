@@ -72,4 +72,4 @@ export const NEWS = CATEGORIES.flatMap((c) =>
   })),
 );
 // ภาพข่าวเด่น
-NEWS.find((n) => n.is_featured).cover = "/img/life3.jpg";
+NEWS.find((n) => n.is_featured).cover = "/img/site/hero/ambassador.jpg";

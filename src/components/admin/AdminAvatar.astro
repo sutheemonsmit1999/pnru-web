@@ -1,0 +1,17 @@
+---
+// วงกลมรูปโปรไฟล์ผู้ดูแล: มีรูป (admins.avatar_path) ก็แสดงรูป ไม่มีก็แสดงอักษรย่อของชื่อ
+// ใช้ที่แถบเมนู (รูปใหญ่ + คนออนไลน์) หน้าผู้ดูแลระบบ หน้าบันทึกการแก้ไข และหน้าบัญชีของฉัน
+//   <AdminAvatar class="uavatar" name={u.display_name} src={u.avatar_path} />
+// แถบเมนูใส่ eager: รูปอยู่ทุกหน้า ถ้าโหลดแบบ lazy วงกลมจะว่างแวบหนึ่งทุกครั้งที่เปลี่ยนหน้า (ดูเหมือนกระพริบ)
+import { initials } from "../../lib/admin/format.js";
+
+const { name = "", src = null, eager = false, class: cls, ...rest } = Astro.props;
+---
+
+<span class:list={[cls, { "has-img": src }]} {...rest}>
+  {src ? (
+    <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding={eager ? "sync" : "async"} />
+  ) : (
+    initials(name)
+  )}
+</span>

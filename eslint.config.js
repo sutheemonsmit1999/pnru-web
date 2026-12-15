@@ -10,4 +10,9 @@ export default [
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
+  // หน้า .astro ใช้ return ในส่วนบนสุดได้ (เช่น return Astro.redirect(...) ในหน้าหลังบ้าน)
+  {
+    files: ["**/*.astro"],
+    languageOptions: { parserOptions: { ecmaFeatures: { globalReturn: true } } },
+  },
 ];

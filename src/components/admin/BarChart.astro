@@ -1,0 +1,56 @@
+---
+// กราฟแท่ง (วาดเป็น SVG ฝั่งเซิร์ฟเวอร์ ไม่ต้องโหลดไลบรารีกราฟ)
+// ใช้: <BarChart items={[{ label: "ม.ค.", value: 120 }]} label="ผู้เข้าชมรายเดือน" />
+import { num } from "../../lib/admin/format.js";
+
+const { items = [], label = "", tall = false } = Astro.props;
+const W = 460;
+const H = tall ? 240 : 200;
+const PAD = { l: 40, r: 8, t: 12, b: 28 };
+const max = Math.max(1, ...items.map((d) => d.value));
+// เพดานกราฟปัดขึ้นเป็นเลขกลมๆ
+const step = 10 ** Math.floor(Math.log10(max));
+const top = Math.ceil(max / step) * step;
+const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(top * f));
+const innerW = W - PAD.l - PAD.r;
+const innerH = H - PAD.t - PAD.b;
+const slot = innerW / Math.max(1, items.length);
+// แท่งเรียวตามแบบ (กว้าง 10 มุมมน 5)
+const barW = Math.min(12, slot * 0.6);
+const y = (v) => PAD.t + innerH - (v / top) * innerH;
+const showEvery = Math.ceil(items.length / 8); // ป้ายใต้แท่งไม่ให้ชนกัน
+---
+
+<svg class="achart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+  {ticks.map((t) => (
+    <g>
+      <line class="grid" x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} />
+      <text class="axis" x={PAD.l - 8} y={y(t) + 4} text-anchor="end">
+        {t >= 1000 ? `${Math.round(t / 100) / 10}k` : t}
+      </text>
+    </g>
+  ))}
+  {items.map((d, i) => {
+    const x = PAD.l + slot * i + (slot - barW) / 2;
+    const h = Math.max(d.value > 0 ? 3 : 0, (d.value / top) * innerH);
+    return (
+      <g>
+        <rect
+          class:list={["bar", { last: i === items.length - 1 }]}
+          x={x}
+          y={PAD.t + innerH - h}
+          width={barW}
+          height={h}
+          rx={Math.min(6, barW / 2)}
+        >
+          <title>{`${d.label}: ${num(d.value)}`}</title>
+        </rect>
+        {i % showEvery === 0 && (
+          <text class="axis" x={x + barW / 2} y={H - 8} text-anchor="middle">
+            {d.label}
+          </text>
+        )}
+      </g>
+    );
+  })}
+</svg>

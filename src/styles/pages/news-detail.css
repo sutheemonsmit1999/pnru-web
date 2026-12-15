@@ -1,4 +1,4 @@
-/* หน้าอ่านข่าว /news/[id] (มาจาก components/NewsDetailPage.astro)
+/* หน้าอ่านข่าว /news/[id] (มาจาก components/news/NewsDetailPage.astro)
    ทุกกฎขึ้นต้นด้วย .nmeta, .ndetail หรือ .nf-btn เพื่อไม่ให้ชนกับส่วนอื่น */
 
 /* หมวดและวันที่ ใต้หัวข้อข่าว */

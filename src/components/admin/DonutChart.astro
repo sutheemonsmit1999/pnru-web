@@ -1,0 +1,53 @@
+---
+// กราฟโดนัท: สัดส่วนของแต่ละกลุ่ม + ตัวเลขรวมตรงกลาง
+// ใช้: <DonutChart items={[{ label: "ข่าว", value: 10, color: "green" }]} caption="ข่าวทั้งหมด" />
+// color (ไม่บังคับ) = สีประจำหมวด ถ้าไม่มีใช้สีเรียงตามลำดับ
+import { num } from "../../lib/admin/format.js";
+
+const { items = [], caption = "" } = Astro.props;
+const total = items.reduce((s, d) => s + d.value, 0);
+const R = 70;
+const C = 2 * Math.PI * R;
+let offset = 0;
+const arcs = items.map((d, i) => {
+  const len = total ? (d.value / total) * C : 0;
+  const arc = { ...d, i, len, offset, cls: d.color ? `c-${d.color}` : `s${i % 5}` };
+  offset += len;
+  return arc;
+});
+const pct = (v) => (total ? Math.round((v / total) * 100) : 0);
+---
+
+<div class="adonut">
+  <svg viewBox="0 0 200 200" role="img" aria-label={caption}>
+    <circle class="track" cx="100" cy="100" r={R} />
+    {arcs.map((a) => (
+      <circle
+        class={`seg ${a.cls}`}
+        cx="100"
+        cy="100"
+        r={R}
+        stroke-dasharray={`${a.len} ${C - a.len}`}
+        stroke-dashoffset={-a.offset}
+        transform="rotate(-90 100 100)"
+      >
+        <title>{`${a.label}: ${num(a.value)}`}</title>
+      </circle>
+    ))}
+    <text class="big" x="100" y="102" text-anchor="middle">
+      {num(total)}
+    </text>
+    <text class="small" x="100" y="124" text-anchor="middle">
+      {caption}
+    </text>
+  </svg>
+  <ul class="adonut-legend">
+    {arcs.map((a) => (
+      <li>
+        <i class={a.cls} />
+        <span>{a.label}</span>
+        <b>{pct(a.value)}%</b>
+      </li>
+    ))}
+  </ul>
+</div>

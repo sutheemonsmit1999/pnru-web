@@ -1,0 +1,278 @@
+---
+// หมวดข่าว /admin/categories (ตาราง categories)
+// เพิ่ม · แก้ชื่อไทย/อังกฤษ · เรียงลำดับแท็บ (ปุ่มขึ้น/ลง) · ลบได้เฉพาะหมวดที่ไม่มีข่าวเลย
+import AdminLayout from "../../components/admin/AdminLayout.astro";
+import PageTitle from "../../components/admin/PageTitle.astro";
+import AdminIcon from "../../components/admin/AdminIcon.astro";
+import Csrf from "../../components/admin/Csrf.astro";
+import { query, run } from "../../lib/db.js";
+import { can, forbidden } from "../../lib/admin/perms.js";
+import { audit, diff } from "../../lib/admin/audit.js";
+import { bool, intOrNull, readPost, slugOrNull, str, strOrNull } from "../../lib/admin/forms.js";
+import { CAT_COLORS, num } from "../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "categories")) return forbidden();
+
+const list = () =>
+  query(
+    `SELECT c.id, c.slug, c.name, c.name_en, c.color, c.sort_order, c.is_active,
+            (SELECT COUNT(*) FROM news n WHERE n.category_id = c.id) AS total,
+            (SELECT COUNT(*) FROM news n WHERE n.category_id = c.id AND n.deleted_at IS NULL) AS live
+       FROM categories c ORDER BY c.sort_order, c.id`,
+  );
+
+let error = "";
+let form = null; // ค่าที่กรอกไว้ (กรณีบันทึกไม่ผ่าน)
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  // ปุ่มเรียงลำดับส่งค่าแบบ "up:5" (การกระทำ:id หมวด) ปุ่มอื่นส่ง id มาในช่อง id
+  const [act, rowId] = str(fd, "do", 30).split(":");
+  const id = Number(rowId) || intOrNull(fd, "id");
+  const rows = await list();
+  const cat = rows.find((c) => c.id === id);
+
+  if ((act === "up" || act === "down") && cat) {
+    // สลับลำดับกับหมวดข้างๆ แล้วเรียงเลขใหม่ 1, 2, 3, ...
+    const i = rows.indexOf(cat);
+    const j = act === "up" ? i - 1 : i + 1;
+    if (rows[j]) [rows[i], rows[j]] = [rows[j], rows[i]];
+    for (const [k, c] of rows.entries()) await run("UPDATE categories SET sort_order = ? WHERE id = ?", [k + 1, c.id]);
+    await audit(Astro, {
+      admin,
+      action: "update",
+      entity: "category",
+      id: cat.id,
+      summary: `เรียงลำดับหมวด "${cat.name}"`,
+    });
+    return Astro.redirect("/admin/categories?msg=saved");
+  }
+
+  if (act === "delete" && cat) {
+    if (Number(cat.total) > 0) {
+      error = `ลบหมวด "${cat.name}" ไม่ได้ เพราะยังมีข่าว ${num(cat.total)} ข่าว (รวมในถังขยะ) ต้องย้ายข่าวไปหมวดอื่นก่อน`;
+    } else {
+      await run("DELETE FROM categories WHERE id = ?", [cat.id]);
+      await audit(Astro, { admin, action: "delete", entity: "category", id: cat.id, summary: `หมวด "${cat.name}"` });
+      return Astro.redirect("/admin/categories?msg=removed");
+    }
+  }
+
+  if (act === "save") {
+    form = {
+      id,
+      name: str(fd, "name", 100),
+      name_en: strOrNull(fd, "name_en", 100),
+      slug: slugOrNull(fd.get("slug"), 50),
+      color: Object.hasOwn(CAT_COLORS, str(fd, "color", 20)) ? str(fd, "color", 20) : null,
+      is_active: bool(fd, "is_active") ? 1 : 0,
+    };
+    if (!form.name) error = "ใส่ชื่อหมวด (ไทย)";
+    else if (!form.slug) error = "ชื่อในลิงก์ใช้ได้เฉพาะ a-z 0-9 และขีด (-) เช่น announcement";
+    else {
+      try {
+        if (cat) {
+          await run("UPDATE categories SET name = ?, name_en = ?, slug = ?, color = ?, is_active = ? WHERE id = ?", [
+            form.name,
+            form.name_en,
+            form.slug,
+            form.color,
+            form.is_active,
+            cat.id,
+          ]);
+          await audit(Astro, {
+            admin,
+            action: "update",
+            entity: "category",
+            id: cat.id,
+            summary: `หมวด "${form.name}"`,
+            changes: diff(cat, form, ["name", "name_en", "slug", "color", "is_active"]),
+          });
+        } else {
+          const res = await run(
+            `INSERT INTO categories (name, name_en, slug, color, is_active, sort_order)
+             SELECT ?, ?, ?, ?, ?, COALESCE(MAX(sort_order), 0) + 1 FROM categories`,
+            [form.name, form.name_en, form.slug, form.color, form.is_active],
+          );
+          await audit(Astro, {
+            admin,
+            action: "create",
+            entity: "category",
+            id: res.insertId,
+            summary: `หมวด "${form.name}"`,
+          });
+        }
+        return Astro.redirect(`/admin/categories?msg=${cat ? "saved" : "created"}`);
+      } catch (err) {
+        if (err.code !== "ER_DUP_ENTRY") throw err;
+        error = `ชื่อในลิงก์ "${form.slug}" มีหมวดอื่นใช้แล้ว`;
+      }
+    }
+  }
+}
+
+const cats = await list();
+const editParam = Astro.url.searchParams.get("edit") ?? (form && !form.id ? "new" : "");
+const editing =
+  form ??
+  (editParam === "new"
+    ? { id: null, name: "", name_en: "", slug: "", color: "green", is_active: 1 }
+    : (cats.find((c) => c.id === Number(editParam)) ?? null));
+---
+
+<AdminLayout title="หมวดข่าว" active="/admin/categories">
+  <PageTitle title="หมวดข่าว" sub="หมวดที่แสดงเป็นแท็บในหน้าแรกและหน้าข่าว · เรียงลำดับด้วยปุ่มขึ้น/ลง">
+    <a slot="actions" class="btn btn-gold" href="/admin/categories?edit=new">
+      <AdminIcon name="plus" /> เพิ่มหมวดใหม่
+    </a>
+  </PageTitle>
+
+  {error && (
+    <p class="adm-alert" role="alert">
+      {error}
+    </p>
+  )}
+
+  <div class:list={["split", { solo: !editing }]}>
+    <section class="card">
+      <div class="card-head">
+        <h2>หมวดทั้งหมด</h2>
+        <p>{cats.length} หมวด · ลำดับในตารางนี้ = ลำดับแท็บบนหน้าเว็บ</p>
+      </div>
+      <form method="post">
+        <Csrf />
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>ลำดับ</th>
+                <th>ชื่อหมวด</th>
+                <th>ชื่อในลิงก์</th>
+                <th class="num">ข่าว</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {cats.map((c, i) => (
+                <tr class:list={{ sel: editing?.id === c.id }}>
+                  <td class="nowrap">
+                    <span class="ordbtns">
+                      <button
+                        class="btn btn-sm"
+                        name="do"
+                        value={`up:${c.id}`}
+                        disabled={i === 0}
+                        aria-label={`เลื่อน ${c.name} ขึ้น`}
+                      >
+                        <AdminIcon name="up" />
+                      </button>
+                      <button
+                        class="btn btn-sm"
+                        name="do"
+                        value={`down:${c.id}`}
+                        disabled={i === cats.length - 1}
+                        aria-label={`เลื่อน ${c.name} ลง`}
+                      >
+                        <AdminIcon name="down" />
+                      </button>
+                    </span>
+                    <b>{i + 1}</b>
+                  </td>
+                  <td>
+                    <span class={`cdot c-${c.color ?? "gray"}`} aria-hidden="true" />
+                    <strong>{c.name}</strong>
+                    {c.name_en && <small class="muted block">{c.name_en}</small>}
+                    {!c.is_active && <span class="pill off">ซ่อน</span>}
+                  </td>
+                  <td>
+                    <code class="slugpill">/{c.slug}</code>
+                  </td>
+                  <td class="num">{num(c.live)}</td>
+                  <td class="nowrap">
+                    <a class="btn-link" href={`/admin/categories?edit=${c.id}`}>
+                      แก้ไข
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </form>
+      <p class="adm-note">ลบหมวดได้เฉพาะเมื่อไม่มีข่าวอยู่ในหมวด · ต้องย้ายข่าวไปหมวดอื่นก่อน เพื่อไม่ให้ข่าวหายจากหน้าเว็บ</p>
+    </section>
+
+    <aside>
+      {editing ? (
+        <section class="card">
+          <div class="card-head">
+            <h2>{editing.id ? "แก้ไขหมวด" : "เพิ่มหมวดใหม่"}</h2>
+          </div>
+          <form method="post">
+            <Csrf />
+            <input type="hidden" name="id" value={editing.id ?? ""} />
+            <label class="field">
+              <span>ชื่อหมวด (ไทย) *</span>
+              <input class="inp" name="name" value={editing.name} maxlength="100" required />
+            </label>
+            <label class="field">
+              <span>ชื่อหมวด (อังกฤษ)</span>
+              <input class="inp" name="name_en" value={editing.name_en ?? ""} maxlength="100" lang="en" />
+            </label>
+            <label class="field">
+              <span>ชื่อในลิงก์ *</span>
+              <input
+                class="inp"
+                name="slug"
+                value={editing.slug}
+                maxlength="50"
+                pattern="[a-z0-9\-]+"
+                required
+                lang="en"
+              />
+              <small>pnru.ac.th/news/{editing.slug || "ชื่อในลิงก์"} · ใช้ a-z 0-9 และขีด (-)</small>
+            </label>
+            <fieldset class="field colorpick">
+              <legend>สีหมวด</legend>
+              <div>
+                {Object.entries(CAT_COLORS).map(([k, label]) => (
+                  <label class={`c-${k}`} title={label}>
+                    <input type="radio" name="color" value={k} checked={(editing.color ?? "green") === k} />
+                    <span class="sr-only">{label}</span>
+                  </label>
+                ))}
+              </div>
+              <small>ใช้เป็นจุดสีในหลังบ้านและสีในกราฟแดชบอร์ด</small>
+            </fieldset>
+            <label class="switch">
+              แสดงบนหน้าเว็บ
+              <input type="checkbox" name="is_active" value="1" checked={Boolean(Number(editing.is_active))} />
+            </label>
+            <div class="aform-actions">
+              <a class="btn" href="/admin/categories">
+                ยกเลิก
+              </a>
+              <button class="btn btn-gold" name="do" value="save">
+                บันทึก
+              </button>
+            </div>
+            {editing.id && (
+              <div class="aform-actions">
+                <button
+                  class="btn btn-sm btn-danger"
+                  name="do"
+                  value="delete"
+                  data-confirm={`ลบหมวด "${editing.name}"?`}
+                >
+                  <AdminIcon name="trash" /> ลบหมวดนี้
+                </button>
+              </div>
+            )}
+          </form>
+        </section>
+      ) : null}
+    </aside>
+  </div>
+</AdminLayout>

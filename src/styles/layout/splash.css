@@ -1,0 +1,92 @@
+/* หน้าต้อนรับวันสำคัญ: หน้าต่างกลางจอบนหน้าแรก (มาจาก components/home/Splash.astro) */
+/* ทุกกฎขึ้นต้นด้วย .splash เพื่อไม่ให้ชนกับส่วนอื่น */
+
+.splash {
+  /* กลางจอ (CSS ตั้งต้นของเว็บลบ margin ของ dialog ออก จึงใส่คืน) */
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.5);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.splash::backdrop {
+  background: color-mix(in srgb, var(--color-g950) 70%, transparent);
+  backdrop-filter: blur(4px);
+}
+.splash[open] {
+  animation: splash-in 0.45s var(--ease);
+}
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+.splash .splash-card img {
+  display: block;
+  width: 100%;
+  max-height: 55dvh;
+  object-fit: contain;
+  background: var(--color-g50);
+}
+.splash .splash-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 28px 28px;
+}
+.splash h2 {
+  margin: 0;
+  color: var(--color-g950);
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  line-height: 1.5;
+}
+.splash p {
+  margin: 0;
+  color: var(--color-ink2);
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  white-space: pre-line;
+}
+.splash .splash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+.splash .splash-actions .btn {
+  min-height: 44px;
+}
+
+@media (max-width: 420px) {
+  .splash .splash-body {
+    padding: 18px 18px 20px;
+  }
+  .splash .splash-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+/* มือถือแนวนอน: รูปเตี้ยลง ปุ่มยังอยู่ในจอ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .splash .splash-card img {
+    max-height: 40dvh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash[open] {
+    animation: none;
+  }
+}

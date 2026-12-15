@@ -1,5 +1,5 @@
 /* วัตถุ 3D ประจำคณะ (SVG)
-   (มาจาก components/FacultyObject.astro) */
+   (มาจาก components/home/FacultyObject.astro) */
 /* ทุกกฎขึ้นต้นด้วย .fobj เพื่อไม่ให้ชนกับส่วนอื่น */
 
 .fobj svg {

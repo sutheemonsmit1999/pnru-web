@@ -1,5 +1,5 @@
 /* ส่วนหัว: เมนู + เมนูย่อย, เมนูมือถือ (drawer), จุดบอกฉาก
-   (มาจาก components/Header.astro) */
+   (มาจาก components/layout/Header.astro) */
 /* ทุกกฎขึ้นต้นด้วย .hdr, .drawer, .dots เพื่อไม่ให้ชนกับส่วนอื่น */
 
 .hdr {

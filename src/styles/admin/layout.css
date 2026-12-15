@@ -1,0 +1,595 @@
+/* โครงหลังบ้าน: พื้นเขียวอ่อน + แถบเมนูเขียวเข้มมุมโค้งด้านซ้าย
+   เมนูที่เลือกเป็นแถบสีพื้นยื่นออกไปเชื่อมกับเนื้อหา มุมโค้งเว้าบนล่าง (ตามแบบใน Figma) */
+
+.adm-body {
+  margin: 0;
+  background: var(--color-g100);
+  color: var(--color-ink);
+  font-family: "IBM Plex Sans Thai", system-ui, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.adm {
+  --side-w: 280px;
+  --gap: 24px;
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 100vh;
+  padding: var(--gap);
+}
+
+/* ---------- เปลี่ยนหน้าแบบลื่นๆ ไม่กระพริบ (ผู้ใช้ขอ 2026-12-15) ----------
+   ทุกเมนูเป็นการโหลดหน้าใหม่ทั้งหน้า ถ้าไม่ทำอะไร เบราว์เซอร์จะล้างจอแล้ววาดใหม่ (กระพริบ) ทั้งที่แถบเมนูเหมือนเดิม
+   ใช้ view transition ข้ามหน้า: เบราว์เซอร์ค้างภาพหน้าเดิมไว้จนหน้าใหม่พร้อม แล้วเล่นภาพเคลื่อนไหวแยกเป็นชิ้น
+   - adm-side    แถบเมนูทั้งแถบ: อยู่นิ่ง
+   - adm-nav-on  แถบเมนูที่เลือก (รวมมุมโค้ง): เลื่อนไหลจากเมนูเดิมไปเมนูใหม่
+   - adm-main    เนื้อหา: ของเดิมจางออกเร็วๆ ของใหม่จางเข้าพร้อมเลื่อนขึ้นนิดหน่อย
+   - root        พื้นหลัง: เหมือนกันทุกหน้า ไม่ต้องเล่นอะไร
+   เบราว์เซอร์ที่ยังไม่รองรับก็เปลี่ยนหน้าแบบเดิม ไม่เสียอะไร · ปิดเองถ้าผู้ใช้ตั้งลดการเคลื่อนไหว */
+@view-transition {
+  navigation: auto;
+}
+
+.adm .adm-main {
+  view-transition-name: adm-main;
+}
+
+@media (min-width: 1024px) {
+  .adm .adm-side {
+    view-transition-name: adm-side;
+  }
+
+  .adm .adm-nav li.on {
+    view-transition-name: adm-nav-on;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(adm-nav-on) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(adm-main) {
+  animation: adm-page-out 0.14s ease-in both;
+}
+
+::view-transition-new(adm-main) {
+  animation: adm-page-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+/* ความสูงเนื้อหาแต่ละหน้าไม่เท่ากัน: ไม่ต้องยืดภาพ ให้ชิดบนแล้วจางเปลี่ยน */
+::view-transition-old(adm-main),
+::view-transition-new(adm-main) {
+  height: auto;
+  object-fit: none;
+  object-position: top;
+}
+
+@keyframes adm-page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes adm-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+/* ---------- แถบเมนูซ้าย ---------- */
+.adm .adm-side {
+  position: sticky;
+  top: var(--gap);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--gap) * 2);
+  border-radius: 32px;
+  background: var(--color-g800);
+  color: var(--color-g100);
+}
+
+.adm .adm-side .adm-side-close {
+  display: none;
+}
+
+.adm .adm-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+  padding: 36px 20px 28px;
+  border-radius: 32px 32px 32px 0;
+  background: var(--color-g900);
+  text-align: center;
+}
+
+.adm .adm-avatar {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  margin: 0 auto 20px;
+  border: 2px solid var(--color-gold);
+  border-radius: 50%;
+  background: var(--color-g700);
+  box-shadow: inset 0 0 0 6px var(--color-g900);
+  color: #fff;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.adm .adm-profile-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 16px;
+  text-decoration: none;
+}
+
+.adm .adm-profile-link:hover .adm-avatar,
+.adm .adm-profile-link[aria-current] .adm-avatar {
+  border-color: var(--color-gold2);
+  box-shadow:
+    inset 0 0 0 6px var(--color-g900),
+    0 0 0 4px color-mix(in srgb, var(--color-gold) 25%, transparent);
+}
+
+.adm .adm-profile-name {
+  overflow: hidden;
+  max-width: 220px;
+  color: #fff;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.adm .adm-profile-unit {
+  color: color-mix(in srgb, var(--color-g100) 80%, transparent);
+  font-size: 0.875rem;
+}
+
+.adm .adm-role {
+  margin-top: 12px;
+  padding: 4px 20px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--color-gold) 18%, transparent);
+  color: var(--color-gold);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* เมนู */
+.adm .adm-nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 18px 0 18px 16px;
+  list-style: none;
+}
+
+.adm .adm-nav li {
+  position: relative;
+}
+
+.adm .adm-nav a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 24px 0 0 24px;
+  color: color-mix(in srgb, var(--color-g100) 92%, transparent);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-decoration: none;
+  position: relative;
+  isolation: isolate; /* ให้พื้นตอนชี้ (::before z-index -1) อยู่หลังตัวอักษร แต่ไม่หลุดไปหลังแถบเขียว */
+}
+
+/* พื้นตอนชี้เมาส์/โฟกัส: เล็กกว่าแถวนิดหนึ่ง (เว้นบนล่าง 3px และเว้นจากขอบขวา)
+   จะได้ไม่ชิดเมนูข้างๆ และไม่ชนมุมโค้งของเมนูที่เลือก (ผู้ใช้ขอ 2026-12-15 ทุกขนาดจอ) */
+.adm .adm-nav a::before {
+  position: absolute;
+  inset: 3px 12px 3px 0;
+  z-index: -1;
+  border-radius: 21px;
+  background: color-mix(in srgb, var(--color-g100) 9%, transparent);
+  opacity: 0;
+  content: "";
+  transition: opacity 0.15s;
+}
+
+.adm .adm-nav a:hover::before,
+.adm .adm-nav a:focus-visible::before {
+  opacity: 1;
+}
+
+.adm .adm-nav li.on a::before {
+  display: none;
+}
+
+.adm .adm-nav .aico {
+  width: 18px;
+  height: 18px;
+  color: var(--color-gold);
+}
+
+/* เมนูที่เลือก: แถบสีพื้นยื่นไปเชื่อมกับเนื้อหา (แบบ Flight Web) */
+.adm .adm-nav li.on a {
+  margin-right: calc(var(--gap) * -1);
+  background: var(--color-g100);
+  color: var(--color-g950);
+  font-weight: 700;
+}
+
+.adm .adm-nav li.on .aico {
+  color: var(--color-g700);
+}
+
+/* มุมโค้งตามแบบ Figma: แถบเขียวเหนือเมนูที่เลือกมีมุมล่างขวาโค้ง และแถบเขียวใต้เมนูมีมุมบนขวาโค้ง (ผู้ใช้ส่งภาพแบบให้ 2026-12-15)
+   วิธีทำ: กล่องโปร่งใส 48px มุมโค้ง 24px ชิดขอบขวาของแถบเขียว แล้วให้เงาสีพื้น (g100) เติมมุมด้านนอกส่วนโค้ง
+   เงาเลื่อน 10px ขยาย 6px (ล้นขวา 16px = ช่องว่างที่น้อยที่สุด): ด้านที่ติดสีเขียวจบในกล่อง (ถูกซ่อน) ด้านที่ติดแถบเมนูกับช่องว่างล้นออกไปทับสีเดียวกัน จึงไม่มีรอยต่อ
+   ห้ามกลับไปใช้ radial-gradient: ตอนย่อ/ขยายหน้า (Ctrl -) Chrome วาดรูปไล่สีตกเศษพิกเซล เห็นเป็นเส้นบางๆ รอบมุม */
+.adm .adm-nav li.on::before,
+.adm .adm-nav li.on::after {
+  position: absolute;
+  right: 0;
+  width: 48px;
+  height: 48px;
+  content: "";
+  pointer-events: none;
+}
+
+.adm .adm-nav li.on::before {
+  bottom: 100%;
+  border-bottom-right-radius: 24px;
+  box-shadow: 10px 10px 0 6px var(--color-g100);
+}
+
+.adm .adm-nav li.on::after {
+  top: 100%;
+  border-top-right-radius: 24px;
+  box-shadow: 10px -10px 0 6px var(--color-g100);
+}
+
+/* คนที่ออนไลน์ + ลายจุดทองด้านล่าง */
+.adm .adm-online {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding: 16px 24px 24px;
+}
+
+.adm .adm-online-title {
+  color: var(--color-gold2);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.adm .adm-online-list {
+  display: flex;
+  padding-left: 2px;
+}
+
+/* วงกลมคนออนไลน์ตามแบบ Figma: ซ้อนกันเล็กน้อย ขอบสีแถบเมนูคั่น สีเขียวสลับเฉด */
+.adm .adm-mini {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -8px;
+  border: 2px solid var(--color-g800);
+  border-radius: 50%;
+  background: var(--color-g700);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.adm .adm-mini:nth-child(4n + 2) {
+  background: var(--color-g600);
+}
+
+.adm .adm-mini:nth-child(4n + 4) {
+  background: color-mix(in srgb, var(--color-g600) 70%, #fff);
+}
+
+.adm .adm-mini.more {
+  background: var(--color-gold);
+  color: var(--color-g950);
+}
+
+/* ลายจุดทองตามแบบ Figma: จุดเข้มทุกช่องที่ 2 สลับกับจุดจาง แล้วจางลงด้านล่าง */
+.adm .adm-dots {
+  height: 44px;
+  margin-top: 12px;
+  background:
+    radial-gradient(circle, var(--color-gold) 1.6px, transparent 2px) 0 0 / 28px 14px,
+    radial-gradient(circle, color-mix(in srgb, var(--color-gold) 45%, transparent) 1.4px, transparent 1.8px) 14px 0 /
+      28px 14px;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+/* ออกจากระบบ: แถวล่างสุดของแถบเมนู */
+.adm .adm-logout {
+  margin: 0;
+  padding: 0 16px 24px;
+}
+
+.adm .adm-logout button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid color-mix(in srgb, var(--color-g100) 22%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, #fff 4%, transparent);
+  color: color-mix(in srgb, var(--color-g100) 90%, transparent);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.adm .adm-logout button:hover {
+  border-color: color-mix(in srgb, var(--color-gold) 60%, transparent);
+  background: color-mix(in srgb, #fff 10%, transparent);
+  color: var(--color-gold2);
+}
+
+.adm .adm-logout button:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.adm .adm-logout .aico {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- จอคอมเล็ก / iPad แนวนอน (1024-1279px): แถบเมนูแคบลง ช่องว่างน้อยลง ---------- */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .adm {
+    --side-w: 240px;
+    --gap: 16px;
+  }
+
+  .adm .adm-nav ul {
+    padding-left: 12px;
+  }
+
+  .adm .adm-nav a {
+    gap: 12px;
+    padding-left: 16px;
+  }
+}
+
+/* ---------- จอคอมที่เตี้ย (ไม่ได้ซ่อน taskbar, จอโน้ตบุ๊ก, ซูมเบราว์เซอร์) ----------
+   แถบเมนูติดอยู่กับที่ ถ้าสูงเกินจอ ปุ่มออกจากระบบจะตกขอบล่าง จึงย่อส่วนตกแต่งลงให้ทุกอย่างอยู่ในจอ */
+@media (min-width: 1024px) and (max-height: 1040px) {
+  .adm .adm-profile {
+    padding: 24px 20px 20px;
+  }
+
+  .adm .adm-avatar {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 12px;
+    box-shadow: inset 0 0 0 4px var(--color-g900);
+    font-size: 1.375rem;
+  }
+
+  .adm .adm-nav ul {
+    padding-block: 12px;
+  }
+
+  .adm .adm-nav a {
+    min-height: 42px;
+  }
+
+  .adm .adm-online {
+    padding: 12px 24px 16px;
+  }
+
+  /* ลายจุดยังอยู่ แต่เตี้ยลง */
+  .adm .adm-dots {
+    height: 24px;
+    margin-top: 4px;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 880px) {
+  .adm .adm-avatar {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 8px;
+    font-size: 1.125rem;
+  }
+
+  .adm .adm-role {
+    margin-top: 8px;
+  }
+
+  .adm .adm-nav a {
+    min-height: 40px;
+  }
+
+  /* จอเตี้ยมาก: ซ่อนส่วน "ออนไลน์อยู่ตอนนี้" ให้ปุ่มออกจากระบบยังอยู่ในจอ */
+  .adm .adm-online {
+    display: none;
+  }
+
+  .adm .adm-logout {
+    margin-top: auto;
+    padding-top: 12px;
+  }
+}
+
+/* เตี้ยกว่านี้อีก: แถบเมนูสูงเท่าจอแล้วเลื่อนในตัวเองได้ */
+@media (min-width: 1024px) and (max-height: 640px) {
+  .adm .adm-side {
+    height: calc(100dvh - var(--gap) * 2);
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+/* จอสัมผัส (iPad แนวนอนที่ใช้แถบเมนูแบบจอคอม): เมนูกดด้วยนิ้วได้ 44px เสมอ แม้จอเตี้ย */
+@media (pointer: coarse) {
+  .adm .adm-nav a {
+    min-height: 44px;
+  }
+}
+
+/* ---------- เนื้อหา ---------- */
+.adm .adm-main {
+  min-width: 0;
+  padding: 4px 0 40px;
+}
+
+.adm .adm-top,
+.adm .adm-backdrop {
+  display: none;
+}
+
+.adm .adm-iconbtn {
+  flex: none; /* ชื่อหน้ายาวแค่ไหนก็ไม่บีบปุ่มให้เล็กลง */
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--color-g800);
+  color: #fff;
+  cursor: pointer;
+}
+
+.adm .adm-iconbtn .aico {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------- แท็บเล็ตแนวตั้งและมือถือ (ไม่ถึง 1024px): เมนูซ้ายกลายเป็นลิ้นชักเลื่อนออกมา ----------
+   1024 ขึ้นไป (จอคอมเล็ก iPad แนวนอน) ใช้แถบเมนูแบบจอคอม ผู้ใช้สั่ง 2026-12-15 */
+@media (max-width: 1023px) {
+  .adm {
+    --gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm .adm-top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: calc(var(--gap) * -1) calc(var(--gap) * -1) 0;
+    padding: 10px var(--gap);
+    background: color-mix(in srgb, var(--color-g100) 92%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .adm .adm-top-title {
+    overflow: hidden;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .adm .adm-side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    align-self: stretch; /* ไม่งั้นสูงเท่าเนื้อหาแล้วล้นจอ (กล่อง fixed ใน grid ยังใช้ align-self) */
+    width: min(300px, 86vw);
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain; /* เลื่อนสุดแล้วไม่ไปเลื่อนหน้าข้างหลัง */
+    scrollbar-width: thin;
+    border-radius: 0 28px 28px 0;
+    transform: translateX(-105%);
+    transition: transform 0.25s ease;
+  }
+
+  .adm.drawer-open .adm-side {
+    transform: none;
+  }
+
+  .adm .adm-side .adm-side-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 1;
+    display: inline-grid;
+    background: var(--color-g700);
+  }
+
+  .adm .adm-profile {
+    border-radius: 0 28px 28px 0;
+  }
+
+  .adm .adm-nav ul {
+    padding-right: 16px;
+  }
+
+  .adm .adm-nav a,
+  .adm .adm-nav li.on a {
+    margin-right: 0;
+    border-radius: 24px;
+  }
+
+  .adm .adm-nav li.on::before,
+  .adm .adm-nav li.on::after {
+    display: none;
+  }
+
+  /* ในลิ้นชักเมนูเป็นแคปซูลเต็มแถว: พื้นตอนชี้เว้นแค่บนล่าง */
+  .adm .adm-nav a::before {
+    inset: 3px 0;
+  }
+
+  .adm.drawer-open .adm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: block;
+    background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm .adm-side {
+    transition: none;
+  }
+}

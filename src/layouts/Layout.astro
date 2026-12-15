@@ -1,11 +1,11 @@
 ---
 import "../styles/global.css";
-import Header from "../components/Header.astro";
-import SearchPalette from "../components/SearchPalette.astro";
-import CookieBar from "../components/CookieBar.astro";
-import NewsPop from "../components/NewsPop.astro";
-import AlbumPopItem from "../components/AlbumPopItem.astro";
-import { ALBUMS } from "../data/site.js";
+import Header from "../components/layout/Header.astro";
+import SearchPalette from "../components/layout/SearchPalette.astro";
+import CookieBar from "../components/layout/CookieBar.astro";
+import NewsPop from "../components/news/NewsPop.astro";
+import AlbumPopItem from "../components/news/AlbumPopItem.astro";
+import { getHomeAlbums } from "../lib/albums.js";
 import { getLang, useText, pathIn } from "../i18n/index.js";
 import { UI } from "../i18n/ui.js";
 import { withBase } from "../lib/links.js";
@@ -23,6 +23,8 @@ const t = useText(lang);
 const { title = t(UI.meta.title), description = t(UI.meta.description) } = Astro.props;
 // บอก Google ว่าหน้านี้มี 2 ภาษา
 const alt = (l) => new URL(pathIn(l, Astro.url.pathname), Astro.url).href;
+// อัลบั้มภาพกิจกรรม (จากฐานข้อมูล): ใส่เนื้อหา popup ไว้ทุกหน้า ผลค้นหาที่เป็นอัลบั้มจึงเปิดได้ทุกหน้า
+const albums = await getHomeAlbums();
 ---
 
 <!doctype html>
@@ -36,7 +38,7 @@ const alt = (l) => new URL(pathIn(l, Astro.url.pathname), Astro.url).href;
     <link rel="alternate" hreflang="th" href={alt("th")} />
     <link rel="alternate" hreflang="en" href={alt("en")} />
     <!-- ไอคอนบนแท็บ: ตรามหาวิทยาลัย (ไฟล์จริงจาก www.pnru.ac.th) -->
-    <link rel="icon" type="image/png" sizes="32x32" href={withBase("/favicon-32x32.png")} />
+    <link rel="icon" type="image/png" sizes="32x32" href={withBase("/favicon.ico")} />
     <link rel="apple-touch-icon" href={withBase("/apple-touch-icon.png")} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -57,7 +59,7 @@ const alt = (l) => new URL(pathIn(l, Astro.url.pathname), Astro.url).href;
     {/* กล่อง popup (ข่าวและอัลบั้ม) มีหน้าละกล่องเดียว + เนื้อหา popup อัลบั้มภาพกิจกรรม
         ใส่ไว้ทุกหน้า ผลค้นหาที่เป็นอัลบั้มจึงเปิด popup ได้ทุกหน้า ไม่ต้องออกไปเว็บเดิม */}
     <NewsPop />
-    {ALBUMS.map((a) => (
+    {albums.map((a) => (
       <AlbumPopItem album={a} />
     ))}
     <CookieBar />

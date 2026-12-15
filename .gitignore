@@ -13,11 +13,6 @@ yarn-error.log*
 pnpm-debug.log*
 
 
-# ไฟล์ฐานข้อมูล SQLite เดิม (เลิกใช้แล้ว ตอนนี้ใช้ MySQL) กันไม่ให้หลุดขึ้น Git
-data/*.db
-data/*.db-wal
-data/*.db-shm
-
 # environment variables
 .env
 .env.production

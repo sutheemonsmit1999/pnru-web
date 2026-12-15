@@ -17,7 +17,9 @@
     "db:seed": "node --env-file-if-exists=.env scripts/db-seed.js",
     "db:init": "npm run db:migrate && npm run db:seed",
     "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js",
-    "astro": "astro"
+    "astro": "astro",
+    "db:import-old": "node --env-file-if-exists=.env scripts/db-import-old.js",
+    "files:copy-old": "node --env-file-if-exists=.env scripts/copy-old-files.js"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.15",

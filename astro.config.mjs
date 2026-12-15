@@ -1,22 +1,53 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig } from "astro/config";
 
-import tailwindcss from '@tailwindcss/vite';
-import node from '@astrojs/node';
+import tailwindcss from "@tailwindcss/vite";
+import node from "@astrojs/node";
+import { readdirSync } from "node:fs";
 
 // 2 โหมด:
 // - ปกติ (npm run build): เว็บเต็มรูปแบบ รันด้วย Node.js + ฐานข้อมูล MySQL
 // - GitHub Pages (npm run build:pages): สร้างเป็นไฟล์นิ่งทั้งหมดไว้ใต้ /pnru-web/
 //   ข่าวเป็นข้อมูล ณ ตอน build, ยอดผู้เข้าชมซ่อนไว้ (ไม่มีเซิร์ฟเวอร์ให้นับ)
-const STATIC = process.env.STATIC_SITE === '1';
+const STATIC = process.env.STATIC_SITE === "1";
 
 /** โหมด GitHub Pages: บังคับให้ทุกหน้า render ล่วงหน้าเป็นไฟล์ (แทน prerender = false ในแต่ละหน้า) */
 const prerenderAll = {
-  name: 'prerender-all',
+  name: "prerender-all",
   hooks: {
     /** @param {{ route: { prerender?: boolean } }} opts */
-    'astro:route:setup': ({ route }) => {
+    "astro:route:setup": ({ route }) => {
       route.prerender = true;
+    },
+  },
+};
+
+/**
+ * หลังบ้าน: ทุกไฟล์ใน src/admin/pages/ กลายเป็นหน้า /admin/...
+ * (เหมือนโฟลเดอร์ src/pages/ แต่เปิดเฉพาะโหมดเซิร์ฟเวอร์ โหมด GitHub Pages ไม่มีหลังบ้าน)
+ * เช่น src/admin/pages/news/[id].astro → /admin/news/123
+ * เพิ่มไฟล์ใหม่แล้วต้องเปิด dev server ใหม่หนึ่งครั้ง
+ */
+const ADMIN_DIR = "src/admin/pages";
+
+/** @param {string} dir @returns {string[]} */
+const listFiles = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? listFiles(`${dir}/${e.name}`) : /\.(astro|js)$/.test(e.name) ? [`${dir}/${e.name}`] : [],
+  );
+
+const adminRoutes = {
+  name: "admin-routes",
+  hooks: {
+    /** @param {{ injectRoute: (r: { pattern: string, entrypoint: string, prerender: boolean }) => void }} opts */
+    "astro:config:setup": ({ injectRoute }) => {
+      for (const file of listFiles(ADMIN_DIR)) {
+        const rel = file
+          .slice(ADMIN_DIR.length)
+          .replace(/\.(astro|js)$/, "")
+          .replace(/\/index$/, "");
+        injectRoute({ pattern: `/admin${rel}`, entrypoint: `./${file}`, prerender: false });
+      }
     },
   },
 };
@@ -25,9 +56,9 @@ const prerenderAll = {
 export default defineConfig({
   // 2 ภาษา: ไทยอยู่ที่ / (ค่าเริ่มต้น) อังกฤษอยู่ที่ /en/
   i18n: {
-    locales: ['th', 'en'],
-    defaultLocale: 'th',
-    routing: { prefixDefaultLocale: false }
+    locales: ["th", "en"],
+    defaultLocale: "th",
+    routing: { prefixDefaultLocale: false },
   },
 
   // ปิดแถบเครื่องมือ Astro ที่ลอยอยู่ล่างจอตอน npm run dev (เว็บจริงไม่มีอยู่แล้ว)
@@ -36,20 +67,21 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     // ให้โค้ดทั้งฝั่งเซิร์ฟเวอร์และเบราว์เซอร์รู้ว่าเป็นโหมด GitHub Pages หรือไม่ (import.meta.env.STATIC_SITE)
-    define: { 'import.meta.env.STATIC_SITE': JSON.stringify(STATIC) }
+    define: { "import.meta.env.STATIC_SITE": JSON.stringify(STATIC) },
   },
 
   ...(STATIC
     ? {
-        output: 'static',
-        site: 'https://sutheemonsmit1999.github.io',
-        base: '/pnru-web',
-        trailingSlash: 'always',
-        integrations: [prerenderAll]
+        output: "static",
+        site: "https://sutheemonsmit1999.github.io",
+        base: "/pnru-web",
+        trailingSlash: "always",
+        integrations: [prerenderAll],
       }
     : {
         adapter: node({
-          mode: 'standalone'
-        })
-      })
+          mode: "standalone",
+        }),
+        integrations: [adminRoutes],
+      }),
 });

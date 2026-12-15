@@ -1,0 +1,466 @@
+---
+// เขียน / แก้ไขข่าว /admin/news/new และ /admin/news/123
+// ช่องตรงกับตาราง news: หัวข้อ สรุป เนื้อหา เลขที่ประกาศ ผู้ออก ปิดรับ ลิงก์ รูปปก ไฟล์แนบ ข่าวเด่น
+// ขั้นตอน: ผู้เขียนกด "ส่งตรวจ" → บรรณาธิการกด "เผยแพร่" หรือ "ส่งกลับแก้" (พร้อมเหตุผล)
+// เนื้อหาเก็บเป็นข้อความธรรมดา (เว้นบรรทัดว่าง = ย่อหน้าใหม่) หน้าเว็บแปลงเป็น HTML เอง จึงไม่มีใครแทรกสคริปต์ได้
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+import PageTitle from "../../../components/admin/PageTitle.astro";
+import AdminIcon from "../../../components/admin/AdminIcon.astro";
+import Csrf from "../../../components/admin/Csrf.astro";
+import { queryOne, run } from "../../../lib/db.js";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { audit, diff } from "../../../lib/admin/audit.js";
+import {
+  bool,
+  dateTimeOrNull,
+  intOrNull,
+  readPost,
+  safeUrl,
+  str,
+  strOrNull,
+  toInputDateTime,
+} from "../../../lib/admin/forms.js";
+import { isFile, saveUpload } from "../../../lib/admin/uploads.js";
+import { canEditNews, categories } from "../../../lib/admin/news-admin.js";
+import { STATUS_LABEL, num, whenWithTime } from "../../../lib/admin/format.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "news.write")) return forbidden();
+
+const isNew = Astro.params.id === "new";
+const cats = await categories();
+const canPublish = can(admin, "news.publish");
+
+let news = isNew
+  ? { id: null, status: "draft", category_id: cats[0]?.id, created_by: admin.id, links: [], is_featured: 0 }
+  : await queryOne(
+      `SELECT n.*, w.display_name AS writer, u.display_name AS editor, r.display_name AS reviewer
+         FROM news n
+         LEFT JOIN admins w ON w.id = n.created_by
+         LEFT JOIN admins u ON u.id = n.updated_by
+         LEFT JOIN admins r ON r.id = n.reviewed_by
+        WHERE n.id = ?`,
+      [Number(Astro.params.id) || 0],
+    );
+if (!news) return new Response("ไม่พบข่าวนี้", { status: 404 });
+// ผู้เขียนข่าวเปิดได้เฉพาะข่าวของตัวเอง
+if (!can(admin, "news.edit_any") && news.created_by !== admin.id) return forbidden();
+
+const editable = isNew || canEditNews(admin, news);
+const errors = [];
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  const act = str(fd, "do", 20);
+
+  // ---------- ลบ / กู้คืน (ไม่ต้องอ่านช่องอื่น) ----------
+  if (!isNew && (act === "delete" || act === "restore")) {
+    if (!can(admin, "news.delete")) return forbidden();
+    await run(`UPDATE news SET deleted_at = ${act === "delete" ? "NOW()" : "NULL"}, updated_by = ? WHERE id = ?`, [
+      admin.id,
+      news.id,
+    ]);
+    await audit(Astro, {
+      admin,
+      action: act,
+      entity: "news",
+      id: news.id,
+      summary: `ข่าว "${news.title}"${act === "delete" ? " (ย้ายไปถังขยะ กู้คืนได้)" : ""}`,
+    });
+    return Astro.redirect(act === "delete" ? "/admin/news?msg=deleted" : `/admin/news/${news.id}?msg=restored`);
+  }
+  if (!editable) return forbidden();
+  if (["publish", "reject", "hide"].includes(act) && !canPublish) return forbidden();
+
+  // ---------- อ่านช่องในฟอร์ม ----------
+  const data = {
+    title: str(fd, "title", 500),
+    excerpt: strOrNull(fd, "excerpt", 2000),
+    body: strOrNull(fd, "body", 200_000),
+    doc_no: strOrNull(fd, "doc_no", 100),
+    issuer: strOrNull(fd, "issuer", 200),
+    closes_at: dateTimeOrNull(fd, "closes_at"),
+    published_at: dateTimeOrNull(fd, "published_at"),
+    category_id: intOrNull(fd, "category_id"),
+    // ข่าวเด่นตั้งได้เฉพาะบรรณาธิการ
+    is_featured: canPublish ? (bool(fd, "is_featured") ? 1 : 0) : Number(news.is_featured ?? 0),
+    cover: bool(fd, "remove_cover") ? null : (news.cover ?? null),
+  };
+  if (!data.title) errors.push("ใส่หัวข้อข่าว");
+  if (!cats.some((c) => c.id === data.category_id)) errors.push("เลือกหมวดข่าว");
+
+  // ลิงก์ที่เกี่ยวข้องและไฟล์แนบ (แถวที่ลิงก์ไม่ถูกต้องจะถูกตัดทิ้ง)
+  const labels = fd.getAll("link_label");
+  const links = fd
+    .getAll("link_url")
+    .map((u, i) => ({
+      url: safeUrl(u),
+      label: String(labels[i] ?? "")
+        .trim()
+        .slice(0, 200),
+    }))
+    .filter((l) => l.url)
+    .map((l) => ({ label: l.label || "ลิงก์ที่เกี่ยวข้อง", url: l.url, kind: /\.pdf($|\?)/i.test(l.url) ? "pdf" : "link" }));
+
+  // ---------- อัปโหลดรูปปกและไฟล์แนบ ----------
+  const coverFile = fd.get("cover");
+  if (isFile(coverFile)) {
+    const up = await saveUpload(coverFile, { kind: "image", maxMB: 5, adminId: admin.id });
+    if (up.error) errors.push(up.error);
+    else data.cover = up.path;
+  }
+  for (const f of fd.getAll("attach").filter(isFile).slice(0, 10)) {
+    const up = await saveUpload(f, { kind: "pdf", maxMB: 20, adminId: admin.id });
+    if (up.error) errors.push(up.error);
+    else links.push({ label: up.name.replace(/\.pdf$/i, ""), url: up.path, kind: "pdf" });
+  }
+  data.links = links.slice(0, 20);
+
+  // ---------- สถานะใหม่ตามปุ่มที่กด ----------
+  const current = news.status;
+  let status = current;
+  if (act === "submit") status = "pending";
+  else if (act === "publish") status = "published";
+  else if (act === "reject") status = "rejected";
+  else if (act === "hide") status = "archived";
+  else if (!canPublish)
+    status = current === "pending" ? "pending" : "draft"; // ผู้เขียนกดบันทึก
+  else if (isNew) status = "draft";
+  const reviewNote =
+    act === "reject" ? strOrNull(fd, "review_note", 1000) : act === "publish" ? null : (news.review_note ?? null);
+  if (act === "reject" && !reviewNote) errors.push("ใส่เหตุผลที่ส่งกลับแก้ ให้ผู้เขียนรู้ว่าต้องแก้อะไร");
+
+  if (errors.length) {
+    news = { ...news, ...data, status: current };
+  } else {
+    // ค่าที่บันทึกเหมือนกันทั้งข่าวใหม่และข่าวเดิม (เรียงตามคอลัมน์ใน SQL ด้านล่าง)
+    const fields = [
+      data.category_id,
+      data.title,
+      data.excerpt,
+      data.body,
+      data.doc_no,
+      data.issuer,
+      data.closes_at,
+      JSON.stringify(data.links),
+      data.cover,
+      data.is_featured,
+      status,
+      reviewNote,
+    ];
+    // วันเผยแพร่: ข่าวที่เผยแพร่ต้องมีวันเสมอ (ไม่ใส่ = ตอนนี้) ข่าวอื่นเก็บค่าที่กรอกไว้ใช้ตอนอนุมัติ
+    const isPub = status === "published" ? 1 : 0;
+    const reviewed = ["publish", "reject"].includes(act) ? 1 : 0;
+    let id = news.id;
+    if (isNew) {
+      const res = await run(
+        `INSERT INTO news (category_id, title, excerpt, body, doc_no, issuer, closes_at, links, cover, is_featured,
+                           status, review_note, published_at, created_by, updated_by, reviewed_by, reviewed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(?, COALESCE(?, NOW()), ?), ?, ?, IF(?, ?, NULL), IF(?, NOW(), NULL))`,
+        [...fields, isPub, data.published_at, data.published_at, admin.id, admin.id, reviewed, admin.id, reviewed],
+      );
+      id = res.insertId;
+    } else {
+      await run(
+        `UPDATE news SET category_id = ?, title = ?, excerpt = ?, body = ?, doc_no = ?, issuer = ?, closes_at = ?, links = ?,
+                cover = ?, is_featured = ?, status = ?, review_note = ?,
+                published_at = IF(?, COALESCE(?, published_at, NOW()), ?), updated_by = ?,
+                reviewed_by = IF(?, ?, reviewed_by), reviewed_at = IF(?, NOW(), reviewed_at)
+          WHERE id = ?`,
+        [...fields, isPub, data.published_at, data.published_at, admin.id, reviewed, admin.id, reviewed, id],
+      );
+    }
+    const action = isNew ? "create" : act === "save" || !act ? "update" : act;
+    const changes = isNew
+      ? null
+      : diff(news, { ...data, status }, [
+          "title",
+          "category_id",
+          "excerpt",
+          "body",
+          "doc_no",
+          "issuer",
+          "cover",
+          "status",
+        ]);
+    await audit(Astro, {
+      admin,
+      action,
+      entity: "news",
+      id,
+      summary: `${isNew ? "ร่าง" : "ข่าว"} "${data.title}"${act === "reject" ? ` · ${reviewNote}` : ""}`,
+      changes,
+    });
+    const msg =
+      { submit: "submitted", publish: "published", reject: "rejected", hide: "hidden" }[act] ??
+      (isNew ? "created" : "saved");
+    return Astro.redirect(`/admin/news/${id}?msg=${msg}`);
+  }
+}
+
+const links = Array.isArray(news.links) ? news.links : [];
+const pageTitle = isNew ? "เขียนข่าวใหม่" : editable ? "แก้ไขข่าว" : "ดูข่าว";
+const status = news.deleted_at ? "trash" : news.status;
+---
+
+<AdminLayout title={pageTitle} active="/admin/news">
+  <PageTitle
+    title={pageTitle}
+    sub={
+      isNew
+        ? "ข่าวใหม่จะเป็นร่างจนกว่าจะกดส่งตรวจหรือเผยแพร่"
+        : `ข่าวเลขที่ ${news.id} · แก้ไขล่าสุด ${whenWithTime(news.updated_at)}${news.editor ? ` โดย ${news.editor}` : ""}`
+    }
+    back={{ href: "/admin/news", label: "ข่าวสาร" }}
+  >
+    <Fragment slot="actions">
+      {news.deleted_at && can(admin, "news.delete") && (
+        <button class="btn btn-gold" form="actform" name="do" value="restore">
+          กู้คืนจากถังขยะ
+        </button>
+      )}
+      {editable && !news.deleted_at && (
+        <>
+          <button class="btn" form="newsform" name="do" value="save">
+            บันทึก{canPublish && news.status === "published" ? "" : "ร่าง"}
+          </button>
+          {canPublish ? (
+            news.status !== "published" && (
+              <button class="btn btn-gold" form="newsform" name="do" value="publish">
+                เผยแพร่
+              </button>
+            )
+          ) : (
+            <button class="btn btn-gold" form="newsform" name="do" value="submit">
+              ส่งตรวจ
+            </button>
+          )}
+        </>
+      )}
+    </Fragment>
+  </PageTitle>
+
+  {errors.length > 0 && (
+    <p class="adm-alert" role="alert">
+      ยังบันทึกไม่ได้: {errors.join(" · ")}
+    </p>
+  )}
+  {news.status === "rejected" && news.review_note && (
+    <p class="adm-alert" role="status">
+      บรรณาธิการส่งกลับให้แก้: {news.review_note}
+    </p>
+  )}
+  {!editable && !isNew && (
+    <p class="adm-note">
+      {news.status === "published" ? "ข่าวนี้เผยแพร่แล้ว ถ้าต้องการแก้ ติดต่อบรรณาธิการ" : "คุณดูข่าวนี้ได้อย่างเดียว"}
+    </p>
+  )}
+
+  <form id="newsform" method="post" enctype="multipart/form-data">
+    <Csrf />
+    <fieldset class="plainset" disabled={!editable || Boolean(news.deleted_at)}>
+      <div class="split">
+        <div>
+          <section class="card">
+            <label class="field">
+              <span>หัวข้อข่าว *</span>
+              <input class="inp" name="title" value={news.title ?? ""} maxlength="500" required data-count />
+              <small class="count" data-count-for="title"></small>
+            </label>
+            <label class="field">
+              <span>สรุปสั้น (แสดงในหน้ารายการและ popup)</span>
+              <textarea class="txt" name="excerpt" rows="3" maxlength="2000">{news.excerpt ?? ""}</textarea>
+            </label>
+            <label class="field">
+              <span>เนื้อหาข่าว</span>
+              <textarea class="txt tall" name="body">{news.body ?? ""}</textarea>
+              <small>เว้นบรรทัดว่าง 1 บรรทัด = ขึ้นย่อหน้าใหม่ · ลิงก์ที่พิมพ์ (https://…) กดได้เองบนหน้าเว็บ</small>
+            </label>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>รายละเอียดประกาศ (ไม่บังคับ)</h2>
+            </div>
+            <div class="row2">
+              <label class="field">
+                <span>เลขที่ประกาศ</span>
+                <input
+                  class="inp"
+                  name="doc_no"
+                  value={news.doc_no ?? ""}
+                  maxlength="100"
+                  placeholder="เช่น ที่ 412/2569"
+                />
+              </label>
+              <label class="field">
+                <span>ผู้ออกประกาศ</span>
+                <input class="inp" name="issuer" value={news.issuer ?? ""} maxlength="200" />
+              </label>
+            </div>
+            <div class="row2">
+              <label class="field">
+                <span>ปิดรับวันที่</span>
+                <input class="inp" type="datetime-local" name="closes_at" value={toInputDateTime(news.closes_at)} />
+              </label>
+            </div>
+
+            <div class="field linkrows" data-rows>
+              <span>ลิงก์ที่เกี่ยวข้องและไฟล์แนบ</span>
+              <div data-rows-list>
+                {links.map((l) => (
+                  <div class="linkrow" data-row>
+                    <AdminIcon name={l.kind === "pdf" ? "file" : "link"} />
+                    <input class="inp" name="link_label" value={l.label} placeholder="ชื่อที่แสดง" aria-label="ชื่อที่แสดง" />
+                    <input class="inp" name="link_url" value={l.url} placeholder="https://…" aria-label="ลิงก์" />
+                    <button type="button" class="btn btn-sm btn-danger" data-row-remove aria-label="เอาแถวนี้ออก">
+                      <AdminIcon name="close" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <template>
+                <div class="linkrow" data-row>
+                  <AdminIcon name="link" />
+                  <input class="inp" name="link_label" placeholder="ชื่อที่แสดง เช่น ระบบรับสมัคร" aria-label="ชื่อที่แสดง" />
+                  <input class="inp" name="link_url" placeholder="https://…" aria-label="ลิงก์" />
+                  <button type="button" class="btn btn-sm btn-danger" data-row-remove aria-label="เอาแถวนี้ออก">
+                    <AdminIcon name="close" />
+                  </button>
+                </div>
+              </template>
+              <button type="button" class="btn btn-sm dashed" data-row-add>
+                <AdminIcon name="plus" /> เพิ่มลิงก์
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <aside>
+          <section class="card">
+            <div class="card-head">
+              <h2>การเผยแพร่</h2>
+              <span class={`pill ${status}`}>{STATUS_LABEL[status]}</span>
+            </div>
+            <label class="field">
+              <span>วันเวลาเผยแพร่</span>
+              <input class="inp" type="datetime-local" name="published_at" value={toInputDateTime(news.published_at)} />
+              <small>เว้นว่าง = ทันทีเมื่ออนุมัติ · ใส่วันในอนาคต = ขึ้นเว็บเองเมื่อถึงเวลา</small>
+            </label>
+            {canPublish && (
+              <label class="switch">
+                ปักเป็นข่าวเด่น
+                <input type="checkbox" name="is_featured" value="1" checked={Boolean(Number(news.is_featured))} />
+              </label>
+            )}
+            {canPublish && !isNew && !news.deleted_at && (
+              <div class="pubactions">
+                {news.status === "pending" && (
+                  <details class="reject">
+                    <summary class="btn btn-sm">ส่งกลับให้แก้…</summary>
+                    <textarea class="txt" name="review_note" rows="3" placeholder="บอกผู้เขียนว่าต้องแก้อะไร" />
+                    <button class="btn btn-sm btn-danger" name="do" value="reject">
+                      ส่งกลับแก้
+                    </button>
+                  </details>
+                )}
+                {news.status === "published" && (
+                  <button class="btn btn-sm" name="do" value="hide" data-confirm="ซ่อนข่าวนี้จากหน้าเว็บ?">
+                    ซ่อนจากหน้าเว็บ
+                  </button>
+                )}
+              </div>
+            )}
+            {!isNew && (
+              <dl class="meta">
+                <dt>ผู้เขียน</dt>
+                <dd>{news.writer ?? "ย้ายมาจากเว็บเดิม"}</dd>
+                {news.reviewer && (
+                  <>
+                    <dt>ตรวจโดย</dt>
+                    <dd>
+                      {news.reviewer} · {whenWithTime(news.reviewed_at)}
+                    </dd>
+                  </>
+                )}
+                <dt>ยอดอ่าน</dt>
+                <dd>{num(news.view_count)} ครั้ง</dd>
+              </dl>
+            )}
+            {news.status === "published" && !news.deleted_at && (
+              <a class="btn-link" href={`/news/${news.id}`} target="_blank" rel="noopener">
+                ดูบนหน้าเว็บ ↗
+              </a>
+            )}
+          </section>
+
+          <section class="card">
+            <label class="field">
+              <span class="cardlabel">หมวด</span>
+              <select class="sel" name="category_id" required>
+                {cats.map((c) => (
+                  <option value={c.id} selected={c.id === news.category_id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </section>
+
+          <section class="card">
+            <span class="cardlabel">รูปปก</span>
+            <img class="coverprev" id="coverprev" src={news.cover ?? ""} alt="" hidden={!news.cover} />
+            <label class="field">
+              <span class="sr-only">เลือกรูปปก</span>
+              <input
+                class="inp"
+                type="file"
+                name="cover"
+                accept="image/jpeg,image/png,image/webp"
+                data-preview="coverprev"
+              />
+              <small>JPG, PNG หรือ WebP · ไม่เกิน 5 MB</small>
+            </label>
+            {news.cover && (
+              <label class="check">
+                <input type="checkbox" name="remove_cover" value="1" /> เอารูปปกออก
+              </label>
+            )}
+          </section>
+
+          <section class="card">
+            <span class="cardlabel">ไฟล์แนบ</span>
+            <label class="field">
+              <span class="sr-only">เลือกไฟล์ PDF</span>
+              <input class="inp" type="file" name="attach" accept="application/pdf" multiple />
+              <small>PDF ไม่เกิน 20 MB ต่อไฟล์ · ขึ้นในรายการลิงก์หลังบันทึก</small>
+            </label>
+          </section>
+
+          {!isNew && !news.deleted_at && can(admin, "news.delete") && (
+            <section class="card dangerzone">
+              <div class="dz-head">
+                <span class="dz-icon">
+                  <AdminIcon name="trash" />
+                </span>
+                <span>
+                  <strong>ย้ายข่าวนี้ไปถังขยะ</strong>
+                  <small>ข่าวจะหายจากหน้าเว็บทันที กู้คืนได้จากถังขยะในหน้ารายการข่าว</small>
+                </span>
+              </div>
+              <button class="btn dz-btn" name="do" value="delete" form="actform" data-confirm="ย้ายข่าวนี้ไปถังขยะ? (กู้คืนได้)">
+                ย้ายไปถังขยะ
+              </button>
+            </section>
+          )}
+        </aside>
+      </div>
+    </fieldset>
+  </form>
+  {!isNew && (
+    <form id="actform" method="post">
+      <Csrf />
+    </form>
+  )}
+</AdminLayout>
