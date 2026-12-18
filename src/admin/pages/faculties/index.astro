@@ -1,0 +1,323 @@
+---
+// คณะและสาขา /admin/faculties: การ์ดคณะ (การ์ดหลัก) ในฉาก "คณะและวิทยาลัย" หน้าแรก (ตาราง faculties)
+// - เพิ่ม / แก้ไข / ซ่อน / ลบ / เรียงลำดับคณะ · ชื่อ คำอธิบาย ภาพ 3D ชุดสี และภาพในการ์ด
+// - ภาพ: อัปโหลดเอง เลือกได้ว่า "เต็มกรอบ" (ตัดขอบตามจุดสำคัญ) หรือ "เห็นทั้งภาพ" (ไม่ตัด) ไม่บิดสัดส่วนทั้งคู่
+// - ปุ่มสมัครเรียนและปุ่มไปเว็บคณะอยู่ในโค้ด (Faculty.astro) ที่อยู่เว็บคณะใส่ได้ตอนเพิ่มคณะใหม่เท่านั้น
+// - สาขาของแต่ละคณะ (การ์ดรองใน popup) แก้ที่ /admin/faculties/<id>
+// หน้าเว็บอ่านผ่าน src/lib/faculties.js
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+import PageTitle from "../../../components/admin/PageTitle.astro";
+import AdminIcon from "../../../components/admin/AdminIcon.astro";
+import Csrf from "../../../components/admin/Csrf.astro";
+import CardImageFields from "../../../components/admin/CardImageFields.astro";
+import { query, queryOne, run } from "../../../lib/db.js";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { audit } from "../../../lib/admin/audit.js";
+import { bool, intOrNull, readPost, safeUrl, str, strOrNull } from "../../../lib/admin/forms.js";
+import { readCardImage } from "../../../lib/admin/card-image.js";
+import { FAC_COLORS, FAC_ICONS, facIcon } from "../../../lib/faculties.js";
+import { withBase } from "../../../lib/links.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "faculties")) return forbidden();
+
+const BASE = "/admin/faculties";
+const editParam = Astro.url.searchParams.get("edit") ?? "";
+let error = "";
+/** ค่าที่กรอกไว้ตอนบันทึกไม่ผ่าน (แสดงกลับในฟอร์ม) */
+let draft = null;
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  const act = str(fd, "do", 20);
+  const id = intOrNull(fd, "id");
+  const row = id ? await queryOne("SELECT * FROM faculties WHERE id = ?", [id]) : null;
+
+  if (act === "delete" && row) {
+    await run("DELETE FROM faculties WHERE id = ?", [row.id]); // สาขาของคณะนี้ถูกลบตาม (ON DELETE CASCADE)
+    await audit(Astro, { admin, action: "delete", entity: "faculty", id: row.id, summary: `"${row.name_th}"` });
+    return Astro.redirect(`${BASE}?msg=removed`);
+  }
+
+  if (act === "save") {
+    const data = {
+      name_th: str(fd, "name_th", 200),
+      name_en: strOrNull(fd, "name_en", 200),
+      desc_th: strOrNull(fd, "desc_th", 500),
+      desc_en: strOrNull(fd, "desc_en", 500),
+      icon: facIcon(str(fd, "icon", 20)),
+      color: FAC_COLORS.some((c) => c.id === fd.get("color")) ? str(fd, "color", 20) : "green",
+      sort_order: Number.parseInt(str(fd, "sort_order", 6), 10) || 0,
+      is_active: bool(fd, "is_active") ? 1 : 0,
+    };
+    // ที่อยู่เว็บคณะ (ปุ่ม "ไปเว็บไซต์คณะ") ใส่ได้ตอนเพิ่มคณะใหม่เท่านั้น คณะเดิมแก้ในโค้ด/ฐานข้อมูล
+    if (!row) {
+      data.url = safeUrl(fd.get("url"));
+      if (!data.url) error = "ใส่ที่อยู่เว็บไซต์คณะ ขึ้นต้นด้วย https://";
+    }
+    if (!data.name_th) error = "ใส่ชื่อคณะ (ไทย)";
+    if (!error) {
+      const img = await readCardImage(fd, admin.id);
+      if ("error" in img) error = img.error;
+      else Object.assign(data, img.data);
+    }
+
+    if (!error) {
+      const cols = Object.keys(data);
+      if (row) {
+        await run(`UPDATE faculties SET ${cols.map((c) => `${c} = ?`).join(", ")}, updated_by = ? WHERE id = ?`, [
+          ...cols.map((c) => data[c]),
+          admin.id,
+          row.id,
+        ]);
+        await audit(Astro, { admin, action: "update", entity: "faculty", id: row.id, summary: `"${data.name_th}"` });
+        return Astro.redirect(`${BASE}?edit=${row.id}&msg=saved`);
+      }
+      const res = await run(
+        `INSERT INTO faculties (${cols.join(", ")}, updated_by) VALUES (${cols.map(() => "?").join(", ")}, ?)`,
+        [...cols.map((c) => data[c]), admin.id],
+      );
+      await audit(Astro, {
+        admin,
+        action: "create",
+        entity: "faculty",
+        id: res.insertId,
+        summary: `"${data.name_th}"`,
+      });
+      return Astro.redirect(`${BASE}?edit=${res.insertId}&msg=created`);
+    }
+    draft = { ...(row ?? {}), ...data, id: row?.id ?? null };
+  }
+}
+
+// ---------- ข้อมูลสำหรับแสดง ----------
+const rows = await query(
+  `SELECT f.*, m.path AS image,
+          (SELECT COUNT(*) FROM programs p WHERE p.faculty_id = f.id) AS n,
+          (SELECT COUNT(*) FROM programs p WHERE p.faculty_id = f.id AND p.is_active = 1) AS n_on
+     FROM faculties f LEFT JOIN media m ON m.id = f.media_id
+    ORDER BY f.sort_order, f.id`,
+);
+const fromList = rows.find((r) => r.id === Number(editParam)) ?? null;
+const nextOrder = (rows.at(-1)?.sort_order ?? 0) + 10;
+const editing =
+  draft ??
+  (editParam === "new"
+    ? { id: null, is_active: 1, icon: "book", color: "green", image_fit: "cover", sort_order: nextOrder }
+    : fromList);
+if (draft && fromList) Object.assign(editing, { image: fromList.image, default_image: fromList.default_image });
+const thumb = (r) => r.image ?? (r.default_image ? withBase(r.default_image) : null);
+---
+
+<AdminLayout title="คณะและสาขา" active="/admin/faculties">
+  <PageTitle title="คณะและสาขา" sub='การ์ดคณะและสาขาในส่วน "คณะและวิทยาลัย" หน้าแรก'>
+    <a slot="actions" class="btn btn-gold" href={`${BASE}?edit=new`}>
+      <AdminIcon name="plus" /> เพิ่มคณะ
+    </a>
+  </PageTitle>
+
+  {error && (
+    <p class="adm-alert" role="alert">
+      {error}
+    </p>
+  )}
+
+  <div class:list={["split", "wide", { solo: !editing }]}>
+    <section class="card">
+      <div class="card-head">
+        <h2>คณะ ({rows.length})</h2>
+        <p>
+          เรียงบนหน้าเว็บตามช่อง "ลำดับ" (เลขน้อยก่อน) · กดชื่อคณะเพื่อแก้การ์ด กด "สาขา" เพื่อแก้การ์ดสาขาใน popup ·
+          ปุ่มสมัครเรียนและปุ่มไปเว็บคณะมีให้อัตโนมัติ
+        </p>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl fac-tbl">
+          <thead>
+            <tr>
+              <th>คณะ</th>
+              <th>สาขา</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr class:list={{ sel: editing?.id === r.id }}>
+                <td>
+                  <div class="title-cell">
+                    <span class="fac-thumb">{thumb(r) && <img src={thumb(r)} alt="" loading="lazy" />}</span>
+                    <span class="hero-tcell">
+                      <a href={`${BASE}?edit=${r.id}`} title={r.name_th}>
+                        {r.name_th}
+                      </a>
+                      <small>
+                        {FAC_ICONS.find((i) => i.id === r.icon)?.label} ·{" "}
+                        {FAC_COLORS.find((c) => c.id === r.color)?.label} · ลำดับ {r.sort_order}
+                      </small>
+                    </span>
+                  </div>
+                </td>
+                <td class="nowrap">
+                  <a class="btn btn-sm" href={`${BASE}/${r.id}`}>
+                    สาขา {r.n_on}
+                    {r.n !== r.n_on && <span class="muted"> / {r.n}</span>}
+                  </a>
+                </td>
+                <td>
+                  <span class:list={["pill", r.is_active ? "on" : "archived"]}>{r.is_active ? "แสดง" : "ซ่อน"}</span>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td class="empty" colspan="3">
+                  ยังไม่มีคณะ · กด "เพิ่มคณะ" เพื่อเริ่ม
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside>
+      {editing ? (
+        <section class="card">
+          <div class="card-head">
+            <h2>{editing.id ? "แก้ไขการ์ดคณะ" : "เพิ่มคณะ"}</h2>
+          </div>
+          <form method="post" enctype="multipart/form-data" class="hero-form">
+            <Csrf />
+            <input type="hidden" name="id" value={editing.id ?? ""} />
+
+            <CardImageFields
+              row={editing}
+              shapes={[
+                { label: "การ์ดในหน้าแรก", ratio: "16 / 10" },
+                { label: "การ์ดใหญ่ใน popup", ratio: "1 / 1" },
+              ]}
+            />
+
+            <div class="row2">
+              <label class="field">
+                <span>ชื่อคณะ (ไทย) *</span>
+                <input class="inp" name="name_th" value={editing.name_th ?? ""} maxlength="200" required />
+              </label>
+              <label class="field">
+                <span>ชื่อคณะ (อังกฤษ)</span>
+                <input class="inp" name="name_en" value={editing.name_en ?? ""} maxlength="200" lang="en" />
+              </label>
+            </div>
+            <label class="field">
+              <span>คำอธิบายสั้น (ไทย)</span>
+              <textarea class="txt" name="desc_th" rows="2" maxlength="500">{editing.desc_th ?? ""}</textarea>
+            </label>
+            <label class="field">
+              <span>คำอธิบายสั้น (อังกฤษ)</span>
+              <textarea class="txt" name="desc_en" rows="2" maxlength="500" lang="en">{editing.desc_en ?? ""}</textarea>
+            </label>
+
+            {editing.id ? (
+              <p class="fac-url">
+                <span class="lbl">ปุ่มไปเว็บไซต์คณะ</span>
+                <a href={editing.url} target="_blank" rel="noopener">
+                  {editing.url}
+                </a>
+                <small>ปุ่มสมัครเรียนและปุ่มไปเว็บคณะไม่ได้แก้ในหลังบ้าน</small>
+              </p>
+            ) : (
+              <label class="field">
+                <span>ที่อยู่เว็บไซต์คณะ * (ปุ่ม "ไปเว็บไซต์คณะ")</span>
+                <input
+                  class="inp"
+                  type="url"
+                  name="url"
+                  value={editing.url ?? ""}
+                  maxlength="500"
+                  required
+                  placeholder="https://"
+                />
+              </label>
+            )}
+
+            <fieldset class="field">
+              <legend class="lbl">ภาพ 3D ประจำคณะ (วงกลมมุมภาพ)</legend>
+              <div class="fac-picks">
+                {FAC_ICONS.map((i) => (
+                  <label class="fac-pick">
+                    <input type="radio" name="icon" value={i.id} checked={facIcon(editing.icon) === i.id} />
+                    <span>{i.label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset class="field">
+              <legend class="lbl">ชุดสีการ์ด</legend>
+              <div class="fac-picks">
+                {FAC_COLORS.map((c) => (
+                  <label class="fac-pick">
+                    <input type="radio" name="color" value={c.id} checked={(editing.color ?? "green") === c.id} />
+                    <span>
+                      <i class="fac-swatch" style={`--sw: ${c.c[1]}`} aria-hidden="true" />
+                      {c.label}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <label class="field">
+              <span>ลำดับ (เลขน้อยขึ้นก่อน)</span>
+              <input
+                class="inp"
+                type="number"
+                name="sort_order"
+                value={editing.sort_order ?? 0}
+                min="-9999"
+                max="9999"
+              />
+            </label>
+            <label class="switch">
+              แสดงบนหน้าเว็บ
+              <input type="checkbox" name="is_active" value="1" checked={Boolean(Number(editing.is_active))} />
+            </label>
+
+            <div class="aform-actions">
+              <a class="btn" href={BASE}>
+                ยกเลิก
+              </a>
+              <button class="btn btn-gold" name="do" value="save">
+                บันทึก
+              </button>
+            </div>
+            {editing.id && (
+              <div class="aform-actions hero-actions">
+                <a class="btn btn-sm" href={`${BASE}/${editing.id}`}>
+                  <AdminIcon name="edit" /> จัดการสาขาของคณะนี้
+                </a>
+                <button
+                  class="btn btn-sm btn-danger"
+                  name="do"
+                  value="delete"
+                  data-confirm="ลบคณะนี้?"
+                  data-confirm-title="ลบคณะนี้?"
+                  formnovalidate
+                >
+                  <AdminIcon name="trash" /> ลบ
+                </button>
+              </div>
+            )}
+            {editing.id && (
+              <small class="hero-hint">ลบคณะแล้วสาขาทั้งหมดของคณะนี้ถูกลบด้วย ถ้าแค่ไม่อยากให้แสดง ปิด "แสดงบนหน้าเว็บ" แทน</small>
+            )}
+          </form>
+        </section>
+      ) : null}
+    </aside>
+  </div>
+</AdminLayout>
+
+<script>
+  import "../../../scripts/admin/card-image.js";
+</script>

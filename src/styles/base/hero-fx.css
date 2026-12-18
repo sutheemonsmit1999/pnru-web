@@ -1,0 +1,67 @@
+/* ลูกเล่นตอนภาพหน้าแรกเปลี่ยนเข้ามา (เลือกทีละภาพในหลังบ้าน /admin/site/hero)
+   ใช้ 2 ที่: หน้าเว็บ (sections/hero.css ใส่กับ .shot) และพรีวิวในหลังบ้าน (admin/hero.css ใส่กับ .pic)
+   จึงแยกไว้ไฟล์นี้ที่เดียว import ทั้งใน global.css และ admin.css · รายชื่อแบบอยู่ที่ HERO_FX ใน src/lib/hero.js
+   ตัวแปรที่ใช้: --hero-r มุมโค้งของภาพ · --focal จุดสำคัญของภาพ (วงกลมขยายเปิดจากจุดนี้) */
+
+/* เปิดม่าน: เปิดจากขวาไปซ้าย */
+@keyframes hero-fx-curtain {
+  from {
+    clip-path: inset(0 0 0 100% round var(--hero-r, 0));
+  }
+  to {
+    clip-path: inset(0 0 0 0 round var(--hero-r, 0));
+  }
+}
+/* จางซ้อน */
+@keyframes hero-fx-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* วงกลมขยายจากจุดสำคัญของภาพ */
+@keyframes hero-fx-circle {
+  from {
+    clip-path: circle(0% at var(--focal, 50% 50%));
+  }
+  to {
+    clip-path: circle(150% at var(--focal, 50% 50%));
+  }
+}
+/* เลื่อนเข้าจากขวา (ภาพเดิมใช้ hero-fx-slide-out เลื่อนออกซ้าย) */
+@keyframes hero-fx-slide {
+  from {
+    opacity: 0;
+    transform: translateX(40%);
+  }
+}
+@keyframes hero-fx-slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(-40%);
+  }
+}
+/* พลิกการ์ด 3 มิติ */
+@keyframes hero-fx-flip {
+  from {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(-80deg) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+/* เบลอสู่ชัด */
+@keyframes hero-fx-blur {
+  from {
+    opacity: 0;
+    filter: blur(24px);
+    transform: scale(1.08);
+  }
+}
+/* ลอยขึ้นจากด้านล่าง */
+@keyframes hero-fx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.94);
+  }
+}

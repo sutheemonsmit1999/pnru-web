@@ -1,8 +1,9 @@
 ---
-// แถบประกาศเด่น: อยู่ในส่วนข่าวสารของหน้าแรก ก่อนหัวข้อ "ข่าวสารและกิจกรรม"
-// (ตั้งในหลังบ้าน /admin/site แท็บ "แถบประกาศเด่น" หมดเวลาแล้วซ่อนเอง)
-// มีหลายประกาศ: สลับทีละอันทุก 6 วินาที (ผู้ใช้ที่ตั้งลดการเคลื่อนไหวจะเห็นอันแรกอันเดียว)
-// กด × แล้วซ่อนไว้จนปิดแท็บ (sessionStorage)
+// แถบประกาศเด่น: อยู่ในส่วนหน้าหลัก ใต้พาดหัวและภาพ เหนือกล่องค้นหา (ผู้ใช้สั่งย้าย 2026-12-18)
+// ตั้งในหลังบ้าน /admin/site แท็บ "แถบประกาศเด่น" หมดเวลาแล้วซ่อนเอง · มีแค่ข้อความหรือลิงก์ (ไม่มีรูป)
+// แต่ละประกาศเลือกลูกเล่นได้ 2 อย่าง: การเคลื่อนไหว (data-motion) และการกระพริบ (data-blink)
+// ตัวเล่นอยู่ที่ src/scripts/notice-fx.js · ข้อความยาวเกินแถบเลื่อนให้อ่านเองภายในแถบ ไม่ล้นออกนอกพื้นที่
+// หลายประกาศ: สลับทีละอัน · กด × แล้วซ่อนไว้จนปิดแท็บ (sessionStorage)
 import Icon from "../ui/Icon.astro";
 import Link from "../ui/Link.astro";
 import { getLang, useText, pathIn } from "../../i18n/index.js";
@@ -19,22 +20,41 @@ const key = notices.map((n) => n.id).join("-");
 ---
 
 {notices.length > 0 && (
-  <div class="notice" id="notice" data-key={key} role="region" aria-label={t(UI.notice.label)}>
+  <div
+    class="notice"
+    id="notice"
+    data-key={key}
+    data-blink={notices[0].blink}
+    role="region"
+    aria-label={t(UI.notice.label)}
+  >
     <span class="notice-tag">
       <Icon name="bell" />
-      {t(UI.notice.label)}
+      <span class="notice-tag-text">{t(UI.notice.label)}</span>
     </span>
-    <div class="notice-list" aria-live="polite">
+    <div class="notice-list">
       {notices.map((n, i) => (
-        <p class:list={["notice-item", { on: i === 0 }]} aria-hidden={i === 0 ? undefined : "true"}>
-          {hrefOf(n) ? (
-            <Link href={hrefOf(n)}>
-              {textOf(n)}
-              <Icon name="arrow" />
-            </Link>
-          ) : (
-            <span>{textOf(n)}</span>
-          )}
+        <p
+          class:list={["notice-item", { on: i === 0 }]}
+          data-motion={n.motion}
+          data-blink={n.blink}
+          aria-hidden={i === 0 ? undefined : "true"}
+        >
+          <span class="nfx">
+            <span class="nfx-track">
+              <span class="nfx-dot" aria-hidden="true" />
+              {hrefOf(n) ? (
+                <Link class="nfx-body" href={hrefOf(n)} tabindex={i === 0 ? undefined : "-1"}>
+                  <span class="nfx-text">{textOf(n)}</span>
+                  <Icon name="arrow" />
+                </Link>
+              ) : (
+                <span class="nfx-body">
+                  <span class="nfx-text">{textOf(n)}</span>
+                </span>
+              )}
+            </span>
+          </span>
         </p>
       ))}
     </div>
@@ -55,20 +75,12 @@ const key = notices.map((n) => n.id).join("-");
         sessionStorage.setItem(KEY, "1");
         bar.hidden = true;
       });
-      // สลับประกาศทีละอัน
-      const items = [...bar.querySelectorAll(".notice-item")];
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (items.length > 1 && !still) {
-        let i = 0;
-        setInterval(() => {
-          if (bar.hidden || bar.matches(":hover, :focus-within")) return; // กำลังอ่าน/กดอยู่ ไม่สลับ
-          items[i].classList.remove("on");
-          items[i].setAttribute("aria-hidden", "true");
-          i = (i + 1) % items.length;
-          items[i].classList.add("on");
-          items[i].removeAttribute("aria-hidden");
-        }, 6000);
-      }
     }
   }
+</script>
+
+<script>
+  import { startNoticeBar } from "../../scripts/notice-fx.js";
+  const bar = document.getElementById("notice");
+  if (bar && !bar.hidden) startNoticeBar(bar);
 </script>

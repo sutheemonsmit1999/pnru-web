@@ -1,0 +1,149 @@
+---
+// ช่องภาพของการ์ดคณะ/สาขา (หลังบ้าน /admin/faculties) อ่านค่าที่ส่งมาด้วย readCardImage() ใน src/lib/admin/card-image.js
+// - พรีวิวหลายกรอบตามขนาดที่ภาพไปแสดงจริง (shapes) เลือกไฟล์แล้วเห็นทันที
+// - วางภาพ 2 แบบ: เต็มกรอบ (ตัดขอบ คลิกบนพรีวิวเลือกจุดสำคัญ) · เห็นทั้งภาพ (ไม่ตัด ขอบเติมด้วยภาพเบลอ)
+// - เครดิตภาพ (ภาพจากแหล่งภาพใช้ฟรี) ใส่แล้วแสดงใต้รายละเอียดบนหน้าเว็บ
+// - ใช้กับหน้าชีวิตในรั้ว (/admin/life) ด้วย: url = มีช่อง "ลิงก์เต็มของรูปภาพ" · fits/credit = false ซ่อนส่วนนั้น
+//   ratio = มีช่องซ่อน ratio_w/ratio_h เก็บสัดส่วนภาพจริง (สคริปต์อ่านจากภาพที่โหลดได้)
+// สคริปต์: src/scripts/admin/card-image.js
+import { CARD_ACCEPT } from "../../lib/admin/card-image.js";
+import { imageFit } from "../../lib/faculties.js";
+import { withBase } from "../../lib/links.js";
+
+/** @type {{ row: Record<string, any>, shapes: { label: string, ratio: string }[], url?: boolean, fits?: boolean,
+ *   credit?: boolean, ratio?: boolean, legend?: string }} */
+const { row, shapes, url = false, fits = true, credit = true, ratio = false, legend = "ภาพในการ์ด" } = Astro.props;
+const src = row.image ?? row.image_url ?? (row.default_image ? withBase(row.default_image) : "");
+const fit = imageFit(row.image_fit);
+const fx = row.focal_x ?? 50;
+const fy = row.focal_y ?? 50;
+const hasCredit = Boolean(row.credit_by);
+---
+
+<fieldset class="field cimg" data-cimg>
+  <legend class="lbl">{legend}</legend>
+  <div class="cimg-frames" data-fit={fit} style={`--focal: ${fx}% ${fy}%; --fx: ${fx}%; --fy: ${fy}%`} data-cimg-frames>
+    {shapes.map((s, i) => (
+      <figure class="cimg-frame">
+        <span
+          class="cimg-box"
+          style={`aspect-ratio: ${s.ratio}`}
+          data-cimg-box={i === 0 ? "focal" : ""}
+          data-cimg-shape={s.ratio}
+        >
+          <img class="cimg-blur" src={src || undefined} alt="" hidden={!src} data-cimg-pic />
+          <img class="cimg-pic" src={src || undefined} alt="" hidden={!src} data-cimg-pic />
+          <span class="cimg-empty" hidden={Boolean(src)} data-cimg-empty>
+            ไม่มีภาพ
+          </span>
+          {i === 0 && <span class="focal" aria-hidden="true" />}
+        </span>
+        <figcaption>{s.label}</figcaption>
+      </figure>
+    ))}
+  </div>
+  <input type="hidden" name="focal_x" value={fx} data-focal-x />
+  <input type="hidden" name="focal_y" value={fy} data-focal-y />
+  {ratio && <input type="hidden" name="ratio_w" value={row.ratio_w ?? ""} data-ratio-w />}
+  {ratio && <input type="hidden" name="ratio_h" value={row.ratio_h ?? ""} data-ratio-h />}
+
+  <label class="field">
+    <span>{src ? "เปลี่ยนภาพ" : "ใส่ภาพ"}</span>
+    <input class="inp" type="file" name="image" accept={CARD_ACCEPT} data-cimg-file />
+    <small>JPG, PNG หรือ WebP · ไม่เกิน 10 MB · แนะนำกว้าง 1200 px ขึ้นไป</small>
+  </label>
+  {url && (
+    <label class="field">
+      <span>หรือใส่ลิงก์เต็มของรูปภาพ</span>
+      <input
+        class="inp"
+        type="url"
+        name="image_url"
+        value={row.image_url ?? ""}
+        maxlength="1000"
+        placeholder="https://.../ภาพ.jpg"
+        data-cimg-url
+      />
+      <small>ใช้ภาพที่อยู่บนเว็บอื่นโดยไม่ต้องอัปโหลด · ถ้าเลือกไฟล์ด้วย ระบบใช้ไฟล์ที่อัปโหลด</small>
+    </label>
+  )}
+
+  {fits && (
+    <div class="cimg-fits" role="radiogroup" aria-label="การวางภาพ">
+      <label class="hero-opt">
+        <input type="radio" name="image_fit" value="cover" checked={fit === "cover"} data-cimg-fit />
+        <span>
+          <b>เต็มกรอบ</b>
+          <small>ภาพเต็มการ์ด ตัดขอบส่วนที่เกิน (คลิกบนพรีวิวแรกเพื่อเลือกจุดที่ห้ามตัด)</small>
+        </span>
+      </label>
+      <label class="hero-opt">
+        <input type="radio" name="image_fit" value="contain" checked={fit === "contain"} data-cimg-fit />
+        <span>
+          <b>เห็นทั้งภาพ</b>
+          <small>ไม่ตัดภาพเลย ย่อให้พอดีกรอบ ที่ว่างรอบภาพเติมด้วยภาพเดียวกันแบบเบลอ</small>
+        </span>
+      </label>
+    </div>
+  )}
+  {fits && <p class="hint">ทั้ง 2 แบบรักษาสัดส่วนภาพเดิม ภาพไม่ยืดหรือบีบ</p>}
+  {!fits && <input type="hidden" name="image_fit" value="cover" />}
+
+  {src && (
+    <label class="switch">
+      เอาภาพออก
+      <input type="checkbox" name="remove_image" value="1" data-cimg-remove />
+    </label>
+  )}
+
+  {credit && (
+    <details class="hero-more" open={hasCredit}>
+      <summary>เครดิตภาพ (ใส่เมื่อใช้ภาพจากแหล่งภาพใช้ฟรี)</summary>
+      <div class="row2">
+        <label class="field">
+          <span>เจ้าของภาพ</span>
+          <input
+            class="inp"
+            name="credit_by"
+            value={row.credit_by ?? ""}
+            maxlength="200"
+            placeholder="ว่าง = ไม่แสดงเครดิต"
+          />
+        </label>
+        <label class="field">
+          <span>สัญญาอนุญาต</span>
+          <input
+            class="inp"
+            name="credit_license"
+            value={row.credit_license ?? ""}
+            maxlength="100"
+            placeholder="เช่น CC0"
+          />
+        </label>
+      </div>
+      <div class="row2">
+        <label class="field">
+          <span>ลิงก์หน้าภาพ</span>
+          <input
+            class="inp"
+            type="url"
+            name="credit_url"
+            value={row.credit_url ?? ""}
+            maxlength="500"
+            placeholder="https://"
+          />
+        </label>
+        <label class="field">
+          <span>แหล่งภาพ</span>
+          <input
+            class="inp"
+            name="credit_site"
+            value={row.credit_site ?? ""}
+            maxlength="100"
+            placeholder="เช่น Wikimedia Commons"
+          />
+        </label>
+      </div>
+    </details>
+  )}
+</fieldset>

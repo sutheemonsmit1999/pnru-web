@@ -1,0 +1,491 @@
+---
+// ภาพหน้าแรก /admin/site/hero: ภาพในฉาก "หน้าหลัก" (ตาราง hero_images) มีได้หลายภาพ หน้าเว็บเปลี่ยนเป็นสไลด์เอง
+// - เพิ่ม / แก้ไข / คัดลอก / ลบ · ตั้งช่วงวันแสดงได้ (เช่น ภาพวันพ่อ 1-10 ธ.ค. หมดแล้วหายเอง) · ช่อง "ลำดับ" เรียงสไลด์
+// - 2 แบบ: ภาพถ่ายเต็มกรอบ (photo) / ภาพไม่มีพื้นหลัง PNG-WebP โปร่งใส (cutout)
+// - เลือกจุดสำคัญของภาพ (คลิกบนพรีวิว) จอไหนตัดขอบก็ไม่ตัดจุดนี้
+// - เลือกลูกเล่นตอนภาพเปลี่ยนเข้ามาได้ทีละภาพ (HERO_FX ใน src/lib/hero.js) เลือกแล้วพรีวิวเล่นให้ดูทันที
+// - พรีวิวทันทีในฟอร์ม (src/scripts/admin/hero-editor.js) และ "ดูในหน้าจริง" ทุกขนาดจอ (/admin/site/hero-preview)
+// หน้าเว็บอ่านผ่าน src/lib/hero.js ไม่มีภาพที่ใช้ได้ → ภาพประจำเว็บ public/img/site/campus.jpg
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+import PageTitle from "../../../components/admin/PageTitle.astro";
+import AdminIcon from "../../../components/admin/AdminIcon.astro";
+import Csrf from "../../../components/admin/Csrf.astro";
+import SiteTabs from "../../../components/admin/SiteTabs.astro";
+import { query, queryOne, run } from "../../../lib/db.js";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { audit } from "../../../lib/admin/audit.js";
+import {
+  bool,
+  dateTimeOrNull,
+  intOrNull,
+  readPost,
+  str,
+  strOrNull,
+  toInputDateTime,
+} from "../../../lib/admin/forms.js";
+import { isFile, saveUpload } from "../../../lib/admin/uploads.js";
+import { liveState, rangeText } from "../../../lib/admin/format.js";
+import { HERO_FX, MAX_HERO, heroFx, liveHeroIds } from "../../../lib/hero.js";
+import { withBase } from "../../../lib/links.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "site")) return forbidden();
+
+const editParam = Astro.url.searchParams.get("edit") ?? "";
+const BASE = "/admin/site/hero";
+const ACCEPT = "image/jpeg,image/png,image/webp,image/avif,image/gif";
+let error = "";
+/** ค่าที่กรอกไว้ตอนบันทึกไม่ผ่าน (แสดงกลับในฟอร์ม ไม่ต้องกรอกใหม่) */
+let draft = null;
+
+/** ตัวเลข 0-100 (จุดสำคัญของภาพ) */
+const pct = (fd, key) => Math.max(0, Math.min(100, Math.round(Number(fd.get(key)) || 50)));
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  const act = str(fd, "do", 20);
+  const id = intOrNull(fd, "id");
+  const row = id ? await queryOne("SELECT * FROM hero_images WHERE id = ?", [id]) : null;
+
+  if (act === "delete" && row) {
+    await run("DELETE FROM hero_images WHERE id = ?", [row.id]);
+    await audit(Astro, { admin, action: "delete", entity: "hero_image", id: row.id, summary: `"${row.title}"` });
+    return Astro.redirect(`${BASE}?msg=removed`);
+  }
+
+  // คัดลอก: ได้รายการใหม่ภาพเดิม (ปิดไว้ก่อน) เอาไปแก้ป้าย/ตั้งวันสำคัญต่อได้เลย
+  if (act === "copy" && row) {
+    const res = await run(
+      `INSERT INTO hero_images (title, caption, caption_en, alt, alt_en, media_id, mobile_media_id, display_mode,
+         transition, focal_x, focal_y, starts_at, ends_at, sort_order, is_active, updated_by)
+       SELECT CONCAT(title, ' (สำเนา)'), caption, caption_en, alt, alt_en, media_id, mobile_media_id, display_mode,
+         transition, focal_x, focal_y, NULL, NULL, sort_order, 0, ? FROM hero_images WHERE id = ?`,
+      [admin.id, row.id],
+    );
+    await audit(Astro, {
+      admin,
+      action: "create",
+      entity: "hero_image",
+      id: res.insertId,
+      summary: `คัดลอกจาก "${row.title}"`,
+    });
+    return Astro.redirect(`${BASE}?edit=${res.insertId}&msg=created`);
+  }
+
+  if (act === "save") {
+    const data = {
+      title: str(fd, "title", 200),
+      caption: strOrNull(fd, "caption", 300),
+      caption_en: strOrNull(fd, "caption_en", 300),
+      alt: strOrNull(fd, "alt", 300),
+      alt_en: strOrNull(fd, "alt_en", 300),
+      display_mode: fd.get("display_mode") === "cutout" ? "cutout" : "photo",
+      transition: heroFx(str(fd, "transition", 20)),
+      focal_x: pct(fd, "focal_x"),
+      focal_y: pct(fd, "focal_y"),
+      starts_at: dateTimeOrNull(fd, "starts_at"),
+      ends_at: dateTimeOrNull(fd, "ends_at"),
+      sort_order: Number.parseInt(str(fd, "sort_order", 6), 10) || 0,
+      is_active: bool(fd, "is_active") ? 1 : 0,
+    };
+
+    // ภาพหลัก (ต้องมีตอนเพิ่มใหม่) และภาพมือถือ (ไม่ใส่ก็ได้)
+    const img = fd.get("image");
+    if (isFile(img)) {
+      const up = await saveUpload(img, { kind: "image", maxMB: 10, adminId: admin.id, extra: true });
+      if ("error" in up) error = up.error;
+      else data.media_id = up.id;
+    }
+    const mob = fd.get("mobile_image");
+    if (!error && isFile(mob)) {
+      const up = await saveUpload(mob, { kind: "image", maxMB: 10, adminId: admin.id, extra: true });
+      if ("error" in up) error = up.error;
+      else data.mobile_media_id = up.id;
+    } else if (bool(fd, "remove_mobile")) data.mobile_media_id = null;
+
+    if (!error && !data.title) error = "ใส่ชื่อเรียกภาพ";
+    else if (!error && !row?.media_id && !data.media_id) error = "เลือกไฟล์ภาพ";
+    else if (!error && data.starts_at && data.ends_at && data.ends_at < data.starts_at) error = "วันหมดต้องหลังวันเริ่ม";
+
+    if (!error) {
+      const cols = Object.keys(data);
+      if (row) {
+        await run(`UPDATE hero_images SET ${cols.map((c) => `${c} = ?`).join(", ")}, updated_by = ? WHERE id = ?`, [
+          ...cols.map((c) => data[c]),
+          admin.id,
+          row.id,
+        ]);
+        await audit(Astro, { admin, action: "update", entity: "hero_image", id: row.id, summary: `"${data.title}"` });
+        return Astro.redirect(`${BASE}?edit=${row.id}&msg=saved`);
+      }
+      const res = await run(
+        `INSERT INTO hero_images (${cols.join(", ")}, updated_by) VALUES (${cols.map(() => "?").join(", ")}, ?)`,
+        [...cols.map((c) => data[c]), admin.id],
+      );
+      await audit(Astro, {
+        admin,
+        action: "create",
+        entity: "hero_image",
+        id: res.insertId,
+        summary: `"${data.title}"`,
+      });
+      return Astro.redirect(`${BASE}?edit=${res.insertId}&msg=created`);
+    }
+    draft = { ...(row ?? {}), ...data, id: row?.id ?? null };
+  }
+}
+
+// ---------- ข้อมูลสำหรับแสดง ----------
+const rows = await query(
+  `SELECT h.*, m.path AS image, mm.path AS mobile
+     FROM hero_images h
+     LEFT JOIN media m ON m.id = h.media_id
+     LEFT JOIN media mm ON mm.id = h.mobile_media_id
+    ORDER BY h.is_active DESC, (h.starts_at IS NULL), h.starts_at DESC, h.sort_order, h.id DESC`,
+);
+const liveIds = await liveHeroIds(); // เรียงตามลำดับสไลด์บนหน้าเว็บ
+
+const fromList = rows.find((r) => r.id === Number(editParam)) ?? null;
+const editing =
+  draft ??
+  (editParam === "new"
+    ? {
+        id: null,
+        is_active: 1,
+        display_mode: "photo",
+        transition: "curtain",
+        focal_x: 50,
+        focal_y: 50,
+        sort_order: 0,
+      }
+    : fromList);
+// ฟอร์มที่บันทึกไม่ผ่าน: เอา path ภาพเดิมมาแสดงต่อ
+if (draft && fromList) Object.assign(editing, { image: fromList.image, mobile: fromList.mobile });
+const fallback = withBase("/img/site/campus.jpg");
+---
+
+<AdminLayout title="ภาพหน้าแรก" active="/admin/site">
+  <PageTitle title="หน้าแรกและประกาศ" sub="ภาพหน้าแรก · แถบประกาศเด่น · หน้าต้อนรับวันสำคัญ">
+    <a slot="actions" class="btn btn-gold" href={`${BASE}?edit=new`}>
+      <AdminIcon name="plus" /> เพิ่มภาพ
+    </a>
+  </PageTitle>
+
+  <SiteTabs current="hero" />
+
+  {error && (
+    <p class="adm-alert" role="alert">
+      {error}
+    </p>
+  )}
+
+  <div class:list={["split", "wide", { solo: !editing }]}>
+    <section class="card">
+      <div class="card-head">
+        <h2>ภาพหน้าแรก</h2>
+        <p>
+          ภาพที่เปิดใช้ทุกภาพแสดงเป็นสไลด์ เปลี่ยนเองทุก 6 วินาที (สูงสุด {MAX_HERO} ภาพ) · ภาพที่ตั้งวันเริ่มไว้ (เช่น วันสำคัญ) ขึ้นก่อน
+          แล้วเรียงตามช่อง "ลำดับ" · ไม่มีภาพที่ใช้ได้ หน้าเว็บเว้นที่ภาพว่างไว้
+        </p>
+      </div>
+      {liveIds.length > 1 && (
+        <p class="hero-live">
+          <span>
+            หน้าเว็บกำลังแสดง <b>{liveIds.length} ภาพ</b>
+          </span>
+          <button type="button" class="btn btn-sm" data-hero-preview="/admin/site/hero-preview">
+            <AdminIcon name="eye" /> ดูสไลด์ในหน้าจริง
+          </button>
+        </p>
+      )}
+      <div class="tbl-wrap">
+        <table class="tbl hero-tbl">
+          <thead>
+            <tr>
+              <th>ภาพ</th>
+              <th>ช่วงวันที่</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const [cls, text] = liveState(r);
+              return (
+                <tr class:list={{ sel: editing?.id === r.id }}>
+                  <td>
+                    <div class="title-cell">
+                      <span class:list={["hero-thumb", r.display_mode]}>
+                        {r.image ? <img src={r.image} alt="" loading="lazy" /> : null}
+                      </span>
+                      <span class="hero-tcell">
+                        <a href={`${BASE}?edit=${r.id}`} title={r.title}>
+                          {r.title}
+                        </a>
+                        <small>
+                          {r.display_mode === "cutout" ? "ไม่มีพื้นหลัง" : "ภาพถ่าย"} ·{" "}
+                          {HERO_FX.find((f) => f.id === heroFx(r.transition))?.label} · ลำดับ {r.sort_order}
+                        </small>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="nowrap muted">{rangeText(r)}</td>
+                  <td>
+                    {liveIds.includes(r.id) ? (
+                      <span class="pill on">แสดงอยู่{liveIds.length > 1 && ` · ภาพที่ ${liveIds.indexOf(r.id) + 1}`}</span>
+                    ) : (
+                      <span class:list={["pill", cls === "on" ? "archived" : cls]}>
+                        {cls === "on" ? `ไม่แสดง (เกิน ${MAX_HERO} ภาพ)` : text}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && (
+              <tr>
+                <td class="empty" colspan="3">
+                  ยังไม่มีภาพ หน้าเว็บเว้นที่ภาพว่างไว้ · กด "เพิ่มภาพ" เพื่อเริ่ม
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside>
+      {editing ? (
+        <section class="card">
+          <div class="card-head">
+            <h2>{editing.id ? "แก้ไขภาพ" : "เพิ่มภาพ"}</h2>
+          </div>
+          <form method="post" enctype="multipart/form-data" class="hero-form" data-hero-editor>
+            <Csrf />
+            <input type="hidden" name="id" value={editing.id ?? ""} />
+
+            {/* พรีวิวทันที: คลิกบนภาพเพื่อตั้งจุดสำคัญ */}
+            <span class="lbl">ตัวอย่าง (คลิกบนภาพเพื่อเลือกจุดสำคัญ ที่จอไหนตัดขอบก็ไม่ตัดจุดนี้)</span>
+            <div
+              class:list={["hero-prev", editing.display_mode ?? "photo"]}
+              data-hero-prev
+              data-fx={heroFx(editing.transition)}
+              style={`--focal: ${editing.focal_x ?? 50}% ${editing.focal_y ?? 50}%; --fx: ${editing.focal_x ?? 50}%; --fy: ${editing.focal_y ?? 50}%`}
+            >
+              <img class="pic" src={editing.image ?? fallback} alt="" data-hero-pic />
+              <span class="cap" hidden={!editing.caption} data-hero-cap>
+                {editing.caption}
+              </span>
+              <span class="focal" aria-hidden="true" />
+            </div>
+            <input type="hidden" name="focal_x" value={editing.focal_x ?? 50} data-focal-x />
+            <input type="hidden" name="focal_y" value={editing.focal_y ?? 50} data-focal-y />
+            <p class="hero-note" data-hero-note hidden />
+
+            <label class="field">
+              <span>ชื่อเรียก * (ไม่แสดงบนหน้าเว็บ)</span>
+              <input
+                class="inp"
+                name="title"
+                value={editing.title ?? ""}
+                maxlength="200"
+                required
+                placeholder="เช่น ภาพปกติ อาคารเรียน / วันพ่อ 2569"
+              />
+            </label>
+
+            <label class="field">
+              <span>{editing.image ? "เปลี่ยนไฟล์ภาพ" : "ไฟล์ภาพ *"}</span>
+              <input class="inp" type="file" name="image" accept={ACCEPT} required={!editing.image} data-hero-file />
+              <small>
+                JPG, PNG, WebP, AVIF หรือ GIF · ไม่เกิน 10 MB · แนะนำกว้าง 1800 px ขึ้นไป · ภาพไม่มีพื้นหลังใช้ PNG/WebP โปร่งใส
+              </small>
+            </label>
+
+            <fieldset class="field hero-modes">
+              <legend class="lbl">แบบการแสดง</legend>
+              <label class="hero-opt">
+                <input
+                  type="radio"
+                  name="display_mode"
+                  value="photo"
+                  checked={(editing.display_mode ?? "photo") === "photo"}
+                />
+                <span>
+                  <b>ภาพถ่ายเต็มกรอบ</b>
+                  <small>ตัดขอบให้พอดีกรอบ 3:2 มุมมน มีเงา</small>
+                </span>
+              </label>
+              <label class="hero-opt">
+                <input type="radio" name="display_mode" value="cutout" checked={editing.display_mode === "cutout"} />
+                <span>
+                  <b>ภาพไม่มีพื้นหลัง</b>
+                  <small>แสดงเต็มภาพไม่ตัด ลอยบนพื้นเขียวของเว็บ เงาตามรูปทรง</small>
+                </span>
+              </label>
+            </fieldset>
+
+            <fieldset class="field hero-fxs">
+              <legend class="lbl">
+                ลูกเล่นตอนเปลี่ยนเข้ามา
+                <button type="button" class="btn btn-sm" data-fx-replay>
+                  <AdminIcon name="eye" /> เล่นให้ดูอีกครั้ง
+                </button>
+              </legend>
+              <div class="hero-fx-list">
+                {HERO_FX.map((f) => (
+                  <label class="hero-fx" title={f.hint}>
+                    <input
+                      type="radio"
+                      name="transition"
+                      value={f.id}
+                      checked={heroFx(editing.transition) === f.id}
+                      data-fx-pick
+                    />
+                    <span>
+                      <b>{f.label}</b>
+                      <small>{f.hint}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div class="row2">
+              <label class="field">
+                <span>ป้ายบนภาพ (ไทย)</span>
+                <input
+                  class="inp"
+                  name="caption"
+                  value={editing.caption ?? ""}
+                  maxlength="300"
+                  placeholder="ว่าง = ไม่มีป้าย"
+                  data-hero-capin
+                />
+              </label>
+              <label class="field">
+                <span>ป้ายบนภาพ (อังกฤษ)</span>
+                <input class="inp" name="caption_en" value={editing.caption_en ?? ""} maxlength="300" lang="en" />
+              </label>
+            </div>
+            <div class="row2">
+              <label class="field">
+                <span>คำอธิบายภาพ (ไทย)</span>
+                <input
+                  class="inp"
+                  name="alt"
+                  value={editing.alt ?? ""}
+                  maxlength="300"
+                  placeholder="สำหรับผู้พิการทางสายตา"
+                />
+              </label>
+              <label class="field">
+                <span>คำอธิบายภาพ (อังกฤษ)</span>
+                <input class="inp" name="alt_en" value={editing.alt_en ?? ""} maxlength="300" lang="en" />
+              </label>
+            </div>
+
+            <details class="hero-more" open={Boolean(editing.mobile)}>
+              <summary>ภาพสำหรับมือถือ (ไม่บังคับ)</summary>
+              {editing.mobile && <img class="coverprev" src={editing.mobile} alt="" />}
+              <label class="field">
+                <span class="sr-only">ไฟล์ภาพมือถือ</span>
+                <input class="inp" type="file" name="mobile_image" accept={ACCEPT} />
+                <small>ใช้แทนภาพหลักบนจอกว้างไม่เกิน 767 px · ไม่ใส่ = ใช้ภาพหลัก</small>
+              </label>
+              {editing.mobile && (
+                <label class="switch">
+                  ลบภาพมือถือ (กลับไปใช้ภาพหลัก)
+                  <input type="checkbox" name="remove_mobile" value="1" />
+                </label>
+              )}
+            </details>
+
+            <div class="row2">
+              <label class="field">
+                <span>เริ่มแสดง</span>
+                <input class="inp" type="datetime-local" name="starts_at" value={toInputDateTime(editing.starts_at)} />
+              </label>
+              <label class="field">
+                <span>หมดเวลา</span>
+                <input class="inp" type="datetime-local" name="ends_at" value={toInputDateTime(editing.ends_at)} />
+              </label>
+            </div>
+            <label class="field">
+              <span>ลำดับในสไลด์ (เลขน้อยขึ้นก่อน)</span>
+              <input class="inp" type="number" name="sort_order" value={editing.sort_order ?? 0} min="-999" max="999" />
+            </label>
+            <label class="switch">
+              เปิดใช้
+              <input type="checkbox" name="is_active" value="1" checked={Boolean(Number(editing.is_active))} />
+            </label>
+
+            <div class="aform-actions">
+              <a class="btn" href={BASE}>
+                ยกเลิก
+              </a>
+              <button class="btn btn-gold" name="do" value="save">
+                บันทึก
+              </button>
+            </div>
+            {editing.id && (
+              <div class="aform-actions hero-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  data-hero-preview={`/admin/site/hero-preview?id=${editing.id}`}
+                >
+                  <AdminIcon name="eye" /> ดูในหน้าจริง
+                </button>
+                <button class="btn btn-sm" name="do" value="copy" formnovalidate>
+                  <AdminIcon name="copy" /> คัดลอก
+                </button>
+                <button class="btn btn-sm btn-danger" name="do" value="delete" data-confirm="ลบภาพนี้?" formnovalidate>
+                  <AdminIcon name="trash" /> ลบ
+                </button>
+              </div>
+            )}
+            {editing.id && <small class="hero-hint">"ดูในหน้าจริง" แสดงค่าที่บันทึกแล้ว แก้แล้วกดบันทึกก่อน</small>}
+          </form>
+        </section>
+      ) : null}
+    </aside>
+  </div>
+
+  <!-- หน้าต่างดูตัวอย่างในหน้าจริง: สลับขนาดจอได้ -->
+  <dialog class="adm-dialog hero-dlg" aria-labelledby="hero-dlg-title" data-hero-dlg>
+    <div class="hero-dlg-head">
+      <h2 id="hero-dlg-title">ดูในหน้าจริง</h2>
+      <div class="chips" role="group" aria-label="ขนาดจอ">
+        <button type="button" class="chip on" data-size="1440x900">
+          คอม
+        </button>
+        <button type="button" class="chip" data-size="1024x768">
+          แท็บเล็ตแนวนอน
+        </button>
+        <button type="button" class="chip" data-size="820x1180">
+          แท็บเล็ตแนวตั้ง
+        </button>
+        <button type="button" class="chip" data-size="844x390">
+          มือถือแนวนอน
+        </button>
+        <button type="button" class="chip" data-size="375x812">
+          มือถือ
+        </button>
+        <button type="button" class="chip" data-size="320x568">
+          มือถือจอเล็ก
+        </button>
+      </div>
+      <button type="button" class="hero-dlg-x" data-hero-dlg-close aria-label="ปิดหน้าต่าง" title="ปิด">
+        <AdminIcon name="close" />
+      </button>
+    </div>
+    <div class="hero-dlg-stage" data-hero-stage>
+      <iframe title="ตัวอย่างหน้าแรก" data-hero-frame-view></iframe>
+    </div>
+  </dialog>
+</AdminLayout>
+
+<script>
+  import "../../../scripts/admin/hero-editor.js";
+</script>

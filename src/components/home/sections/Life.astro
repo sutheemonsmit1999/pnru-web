@@ -1,22 +1,36 @@
 ---
 // ชีวิตในรั้ว PNRU: ต่อจากฉากคณะ ก่อนฉากสมัครเรียน (ไม่มีเมนูของตัวเอง)
-// คอลาจภาพแนวตั้ง (masonry) เลื่อนลงตามปกติ ไม่ค้างจอ
-// ระหว่างเลื่อน แต่ละคอลัมน์ขยับขึ้นลงเร็วช้าไม่เท่ากัน และรูปในกรอบเลื่อนสวนทางเล็กน้อย (parallax)
-// ภาพ ขนาด และลิงก์แก้ที่ LIFE ใน src/data/site.js
+// ภาพ คำบรรยาย ลิงก์ ขนาดภาพ และรูปแบบการแสดง แก้ในหลังบ้าน /admin/life (src/lib/life.js)
+// รูปแบบ (data-layout): masonry คอลาจสลับ · grid ตารางเท่ากัน · bento ภาพใหญ่-เล็ก · carousel แถวเลื่อนข้าง · marquee แถบวิ่ง
+// แอนิเมชัน (data-anim): parallax ลอยตามการเลื่อน · rise · zoom · reveal · flip (ทีละภาพตอนเข้าจอ) · none
+// ปุ่มลิงก์ใต้ภาพ (กิจกรรมนักศึกษา, กยศ., Facebook) อยู่ในไฟล์นี้ ไม่ได้แก้ในหลังบ้าน
 import Icon from "../../ui/Icon.astro";
 import Link from "../../ui/Link.astro";
-import { LIFE, LINKS } from "../../../data/site.js";
+import { LINKS } from "../../../data/site.js";
 import { getLang, useText } from "../../../i18n/index.js";
 import { UI } from "../../../i18n/ui.js";
-import { withBase } from "../../../lib/links.js";
+import { getLife } from "../../../lib/life.js";
 
+/** data = ค่าตั้งและภาพที่ส่งมาเอง (หน้าดูตัวอย่างในหลังบ้าน) ไม่ส่ง = อ่านจากฐานข้อมูล */
+const { data } = Astro.props;
 const t = useText(getLang(Astro));
 const ui = UI.life;
-// ภาพทั้งหมดเรียงตามลำดับใน site.js สคริปต์ด้านล่างแบ่งลงคอลัมน์ตามความกว้างจอ
-const shots = LIFE.flatMap((col) => col.items);
+const { settings: S, photos } = data ?? (await getLife());
+const cap = Boolean(S.show_caption);
+// แถบวิ่ง: ภาพชุดเดิมต่อท้ายอีกชุด (ซ่อนจากโปรแกรมอ่านหน้าจอและคีย์บอร์ด) เลื่อนไปครึ่งหนึ่งแล้ววนได้ไม่สะดุด
+const copies = S.layout === "marquee" ? [false, true] : [false];
 ---
 
-<section class="life" id="life" aria-labelledby="lifeTitle">
+<section
+  class="life"
+  id="life"
+  aria-labelledby="lifeTitle"
+  data-layout={S.layout}
+  data-anim={S.animation}
+  data-cols={S.columns}
+  data-cap={cap ? "on" : "off"}
+  style={`--cols:${S.columns};--n:${photos.length}`}
+>
   <div class="wrap head">
     <p class="eyebrow rv">{t(ui.eyebrow)}</p>
     <h2 class="rv d1" id="lifeTitle">
@@ -25,28 +39,53 @@ const shots = LIFE.flatMap((col) => col.items);
     <p class="lead rv d2">{t(ui.lead)}</p>
   </div>
 
-  <!-- คอลาจภาพ: ถ้าสคริปต์ยังไม่ทำงาน ใช้ CSS columns เรียงให้ก่อน (life.css)
-       สัดส่วนภาพมาจาก w/h ใน site.js (--ar) ความกว้างเต็มคอลัมน์ -->
-  <div class="wrap">
-    <div class="grid" id="lifeGrid">
-      {shots.map((p) => (
-        <Link class="shot" href={p.u} style={`--ar:${p.w}/${p.h}`} data-ar={p.h / p.w}>
-          <span class="frame">
-            <span class="zoom">
-              <img
-                src={withBase(`/img/site/life/${p.img}.jpg`)}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                style={p.pos ? `object-position:${p.pos}` : undefined}
-              />
-            </span>
-          </span>
-          <span class="cap">{t(p.t)}</span>
-        </Link>
-      ))}
+  {photos.length > 0 && (
+    <div class="wrap stage">
+      {S.layout === "carousel" && (
+        <div class="car-nav">
+          <button type="button" class="car-btn prev" data-car="-1" aria-label={t(ui.prev)}>
+            <Icon name="arrow" />
+          </button>
+          <button type="button" class="car-btn next" data-car="1" aria-label={t(ui.next)}>
+            <Icon name="arrow" />
+          </button>
+        </div>
+      )}
+      {/* masonry: ถ้าสคริปต์ยังไม่ทำงาน ใช้ CSS columns เรียงให้ก่อน สคริปต์แบ่งลงคอลัมน์ทีหลัง */}
+      <div class="grid" id="lifeGrid" tabindex={S.layout === "carousel" ? 0 : undefined}>
+        {copies.map((dup) =>
+          photos.map((p, i) => {
+            const Tag = p.link ? Link : "div";
+            const linkAttrs = p.link ? { href: p.link, ...(dup ? { tabindex: "-1" } : {}) } : {};
+            return (
+              <Tag
+                class="shot"
+                {...linkAttrs}
+                style={`--ar:${p.w}/${p.h};--i:${i}`}
+                data-ar={p.h / p.w}
+                data-size={p.size}
+                data-orient={p.h / p.w > 1.15 ? "portrait" : "landscape"}
+                aria-hidden={dup ? "true" : undefined}
+              >
+                <span class="frame">
+                  <span class="zoom">
+                    <img
+                      src={p.src}
+                      alt={cap ? "" : t(p.caption)}
+                      loading="lazy"
+                      decoding="async"
+                      style={`object-position:${p.focal}`}
+                    />
+                  </span>
+                </span>
+                {cap && t(p.caption) && <span class="cap">{t(p.caption)}</span>}
+              </Tag>
+            );
+          }),
+        )}
+      </div>
     </div>
-  </div>
+  )}
 
   <div class="wrap links">
     <Link class="chip" href="https://std-aff.pnru.ac.th/">
@@ -67,78 +106,166 @@ const shots = LIFE.flatMap((col) => col.items);
   import { ScrollTrigger } from "gsap/ScrollTrigger";
   gsap.registerPlugin(ScrollTrigger);
 
+  const sec = document.getElementById("life");
   const grid = document.getElementById("lifeGrid");
-  const shots = [...grid.querySelectorAll(".shot")]; // ลำดับเดิมจาก site.js
+  if (sec && grid) {
+    const layout = sec.dataset.layout;
+    const anim = sec.dataset.anim;
+    const maxCols = Number(sec.dataset.cols) || 4;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shots = [...grid.querySelectorAll(".shot")]; // ลำดับเดิมจากหลังบ้าน
 
-  // แบ่งภาพลงคอลัมน์: ใส่ภาพถัดไปในคอลัมน์ที่สั้นที่สุดเสมอ คอลัมน์จะยาวใกล้เคียงกัน
-  // ใช้สัดส่วนภาพจาก data-ar (สูง/กว้าง) ไม่ต้องวัดขนาดจริงบนจอ
-  const CAP = 0.14; // เผื่อความสูงคำบรรยาย (เทียบกับความกว้างคอลัมน์)
-  function build(n) {
-    const cols = Array.from({ length: n }, () => {
-      const c = document.createElement("div");
-      c.className = "col";
-      return c;
-    });
-    const h = new Array(n).fill(0);
-    // คอลัมน์คี่เริ่มต่ำลงหน่อย (ดู .col:nth-child(even) ใน life.css) นับเป็นความสูงที่ใช้ไปแล้ว
-    for (let i = 1; i < n; i += 2) h[i] = 0.25;
-    shots.forEach((s) => {
-      const i = h.indexOf(Math.min(...h));
-      cols[i].append(s);
-      h[i] += Number(s.dataset.ar) + CAP;
-    });
-    grid.replaceChildren(...cols);
-    grid.classList.add("js");
-    return cols;
-  }
-  function unbuild() {
-    grid.replaceChildren(...shots);
-    grid.classList.remove("js");
-  }
+    // ---------- แอนิเมชันทีละภาพตอนเข้าจอ (rise / zoom / reveal / flip) ----------
+    // ภาพที่อยู่แถวเดียวกันออกห่างกันนิดหน่อย (--d) ภาพแสดงแล้วไม่เล่นซ้ำ
+    if (!reduce && ["rise", "zoom", "reveal", "flip"].includes(anim) && layout !== "marquee") {
+      shots.forEach((s, i) => s.style.setProperty("--d", `${(i % maxCols) * 90}ms`));
+      sec.classList.add("anim-on");
+      const io = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (!e.isIntersecting) return;
+            e.target.classList.add("in");
+            io.unobserve(e.target);
+          }),
+        { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+      );
+      shots.forEach((s) => io.observe(s));
+    }
 
-  const mm = gsap.matchMedia();
-  mm.add(
-    {
-      phone: "(max-width: 639px)",
-      tablet: "(min-width: 640px) and (max-width: 1023px)",
-      desktop: "(min-width: 1024px)",
-      reduce: "(prefers-reduced-motion: reduce)",
-    },
-    (ctx) => {
-      const { phone, tablet, reduce } = ctx.conditions;
-      const cols = build(phone ? 2 : tablet ? 3 : 4);
-      if (reduce) return () => unbuild();
+    // ---------- คอลาจสลับ: แบ่งภาพลงคอลัมน์ (ภาพถัดไปลงคอลัมน์ที่สั้นที่สุด) ----------
+    const CAP = sec.dataset.cap === "on" ? 0.14 : 0; // เผื่อความสูงคำบรรยาย (เทียบกับความกว้างคอลัมน์)
+    function build(n) {
+      const cols = Array.from({ length: n }, () => {
+        const c = document.createElement("div");
+        c.className = "col";
+        return c;
+      });
+      const h = new Array(n).fill(0);
+      // คอลัมน์คี่เริ่มต่ำลงหน่อย (ดู .col:nth-child(even) ใน life.css) นับเป็นความสูงที่ใช้ไปแล้ว
+      for (let i = 1; i < n; i += 2) h[i] = 0.25;
+      shots.forEach((s) => {
+        const i = h.indexOf(Math.min(...h));
+        cols[i].append(s);
+        h[i] += Number(s.dataset.ar) + CAP;
+      });
+      grid.replaceChildren(...cols);
+      grid.classList.add("js");
+      return cols;
+    }
+    function unbuild() {
+      grid.replaceChildren(...shots);
+      grid.classList.remove("js");
+    }
 
-      // parallax: แต่ละคอลัมน์เลื่อนขึ้นลงต่างระยะกัน (คู่-คี่ทิศตรงข้าม) จอเล็กขยับน้อยลง
-      // ทั้งหมดคำนวณจาก progress ของ ScrollTrigger อย่างเดียว ไม่อ่านตำแหน่งบนจอทุกเฟรม (ไม่กระตุก)
+    // ---------- ลอยตามการเลื่อน (parallax) ----------
+    // คอลาจ: คอลัมน์ขยับต่างระยะกัน (คู่-คี่ทิศตรงข้าม) + รูปในกรอบเลื่อนสวนทาง · แบบอื่น: เฉพาะรูปในกรอบ
+    // คำนวณจาก progress ของ ScrollTrigger อย่างเดียว ไม่อ่านตำแหน่งบนจอทุกเฟรม (ไม่กระตุก)
+    function parallax(cols, phone) {
       const amp = phone ? 36 : 64;
       const speeds = cols.map((_, i) => (i % 2 ? 1 : -0.6) * (1 - (i % 3) * 0.2));
       const setColY = cols.map((c) => gsap.quickSetter(c, "y", "px"));
-      const colImgs = cols.map((c) => [...c.querySelectorAll(".frame img")]);
-      const setImgY = colImgs.map((imgs) => imgs.map((img) => gsap.quickSetter(img, "yPercent")));
-
-      function parallax(p) {
-        const k = p * 2 - 1; // -1 (ภาพเพิ่งโผล่ล่างจอ) ถึง 1 (ภาพพ้นบนจอ)
-        for (let i = 0; i < cols.length; i++) {
-          setColY[i](-k * amp * speeds[i]);
-          for (const set of setImgY[i]) set(k * 6); // รูปในกรอบเลื่อนสวนทาง ดูลึกกว่ากรอบ
-        }
-      }
-
+      const imgs = [...grid.querySelectorAll(".frame img")];
+      const setImgY = imgs.map((img) => gsap.quickSetter(img, "yPercent"));
+      const run = (p) => {
+        const k = p * 2 - 1; // -1 (เพิ่งโผล่ล่างจอ) ถึง 1 (พ้นบนจอ)
+        setColY.forEach((set, i) => set(-k * amp * speeds[i]));
+        setImgY.forEach((set) => set(k * 6));
+      };
       const st = ScrollTrigger.create({
         trigger: grid,
         start: "top bottom",
         end: "bottom top",
-        // Lenis (smooth-scroll.js) ทำให้การเลื่อนนุ่มอยู่แล้ว จึงไม่หน่วงซ้ำ
-        onUpdate: (self) => parallax(self.progress),
-        onRefresh: (self) => parallax(self.progress),
+        onUpdate: (self) => run(self.progress),
+        onRefresh: (self) => run(self.progress),
       });
-
       return () => {
         st.kill();
-        gsap.set([...cols, ...colImgs.flat()], { clearProps: "transform" });
-        unbuild();
+        gsap.set([...cols, ...imgs], { clearProps: "transform" });
       };
-    },
-  );
+    }
+
+    if (layout !== "marquee") {
+      const mm = gsap.matchMedia();
+      mm.add(
+        // ต้องมีครบ 3 เงื่อนไข: gsap เรียกฟังก์ชันเฉพาะตอนมีเงื่อนไขไหนตรง (เดิมขาด desktop จอคอมจึงไม่จัดคอลาจ)
+        {
+          phone: "(max-width: 639px)",
+          tablet: "(min-width: 640px) and (max-width: 1023px)",
+          desktop: "(min-width: 1024px)",
+        },
+        (ctx) => {
+          const { phone, tablet } = ctx.conditions;
+          const cols = layout === "masonry" ? build(phone ? 2 : tablet ? Math.min(3, maxCols) : maxCols) : [];
+          const undo = anim === "parallax" && !reduce ? parallax(cols, phone) : null;
+          return () => {
+            undo?.();
+            if (layout === "masonry") unbuild();
+          };
+        },
+      );
+    }
+
+    // ---------- แถวเลื่อนข้าง: ปุ่มลูกศร + ลากด้วยเมาส์ (นิ้วปัดได้อยู่แล้ว) ----------
+    if (layout === "carousel") {
+      const step = () => Math.max(grid.clientWidth * 0.8, 200);
+      sec
+        .querySelectorAll("[data-car]")
+        .forEach((b) =>
+          b.addEventListener("click", () =>
+            grid.scrollBy({ left: Number(b.dataset.car) * step(), behavior: reduce ? "auto" : "smooth" }),
+          ),
+        );
+      const btns = [...sec.querySelectorAll("[data-car]")];
+      const sync = () => {
+        btns[0].disabled = grid.scrollLeft < 4;
+        btns[1].disabled = grid.scrollLeft + grid.clientWidth > grid.scrollWidth - 4;
+      };
+      grid.addEventListener("scroll", sync, { passive: true });
+      addEventListener("resize", sync);
+      sync();
+      // ลากด้วยเมาส์: ลากเกิน 6px ถือว่าลาก ไม่ใช่คลิกเปิดลิงก์
+      let x0 = 0;
+      let s0 = 0;
+      let dragging = false;
+      let moved = false;
+      grid.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "mouse") return;
+        dragging = true;
+        moved = false;
+        x0 = e.clientX;
+        s0 = grid.scrollLeft;
+      });
+      addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - x0;
+        if (Math.abs(dx) > 6) {
+          moved = true;
+          grid.classList.add("dragging");
+        }
+        if (moved) grid.scrollLeft = s0 - dx;
+      });
+      addEventListener("pointerup", () => {
+        dragging = false;
+        grid.classList.remove("dragging");
+      });
+      grid.addEventListener(
+        "click",
+        (e) => {
+          if (moved) e.preventDefault();
+          moved = false;
+        },
+        true,
+      );
+      grid.addEventListener("dragstart", (e) => e.preventDefault());
+    }
+
+    // ---------- แถบวิ่ง: หยุดเมื่อพ้นจอ (ประหยัดเครื่อง) แตะบนจอสัมผัส = หยุด/วิ่งต่อ ----------
+    if (layout === "marquee" && !reduce) {
+      const io = new IntersectionObserver(([e]) => sec.classList.toggle("off", !e.isIntersecting));
+      io.observe(grid);
+      grid.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "mouse") sec.classList.toggle("held");
+      });
+    }
+  }
 </script>

@@ -1,0 +1,61 @@
+/* วงหมุนระหว่างรอรูป (สคริปต์ src/scripts/img-wait.js ใส่/เอาคลาส .img-wait ให้)
+   วาดบนตัวรูปเอง: พื้นวงล้อสีทองหมุน แล้วเจาะ (mask) ให้เหลือแค่วงแหวนตรงกลางรูป
+   จึงอยู่เฉพาะในกรอบรูปนั้น ไม่ทับส่วนอื่นของหน้า และพื้นหลังกรอบเดิมยังเห็นอยู่ */
+@property --img-wait-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+img.img-wait {
+  opacity: 1 !important; /* รูปที่ซ่อนรอจางเข้า (data-fade) ต้องเห็นวงหมุน */
+  background: conic-gradient(
+    from var(--img-wait-a),
+    var(--color-gold) 0 28%,
+    color-mix(in srgb, var(--color-gold) 22%, transparent) 28% 100%
+  );
+  mask: radial-gradient(circle at 50% 50%, transparent 0 13px, #000 14px 18px, transparent 19px);
+  animation: img-wait-spin 0.9s linear infinite;
+}
+
+@keyframes img-wait-spin {
+  to {
+    --img-wait-a: 360deg;
+  }
+}
+
+/* โหลดเสร็จ: จางเข้า */
+img.img-in {
+  animation: img-wait-in 0.4s ease both;
+}
+
+@keyframes img-wait-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ตั้งลดการเคลื่อนไหว: วงแหวนนิ่ง (ยังบอกว่ากำลังโหลด) รูปขึ้นทันที */
+@media (prefers-reduced-motion: reduce) {
+  img.img-wait,
+  img.img-in {
+    animation: none;
+  }
+}
+
+/* รูปปกข่าวที่ต้องเห็นทั้งรูป (สคริปต์ใส่ .fit-whole ที่กรอบ และ --fit-bg = ที่อยู่รูป)
+   รูปจริงวางกลางไม่ตัดขอบ ข้างหลังเป็นรูปเดียวกันขยายเต็มกรอบแบบเบลอ */
+.fit-whole {
+  isolation: isolate;
+}
+.fit-whole::before {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
+  background: var(--fit-bg) center / cover no-repeat;
+  filter: blur(18px) saturate(1.1);
+}
+.fit-whole > img[data-fit] {
+  object-fit: contain !important;
+}

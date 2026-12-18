@@ -697,6 +697,67 @@
   display: none;
 }
 
+/* รายการไฟล์ที่เลือก (ยังไม่บันทึก) ใต้ช่องเลือกไฟล์ มีปุ่ม × สีแดงเอาออก */
+.adm .picked {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .picked[hidden] {
+  display: none;
+}
+.adm .picked li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 4px 4px 12px;
+  border-radius: 10px;
+  background: var(--color-g50);
+  font-size: 0.8125rem;
+}
+.adm .picked-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .picked small {
+  flex: none;
+  color: var(--color-ink3);
+}
+.adm .picked-del {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-danger);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.adm .picked-del:hover {
+  background: var(--color-danger-50);
+}
+.adm .picked-del:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 1px;
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .adm .picked-del {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .adm .pubactions {
   display: flex;
   flex-direction: column;

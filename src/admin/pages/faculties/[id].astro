@@ -1,0 +1,354 @@
+---
+// สาขาของคณะ /admin/faculties/<id>: การ์ดสาขา (การ์ดรอง) ใน popup คณะ และหน้ารายละเอียดสาขา (ตาราง programs)
+// - เพิ่ม / แก้ไข / ซ่อน / ลบ / เรียงลำดับ / ย้ายไปคณะอื่น
+// - แก้ได้: ชื่อ ปริญญา จำนวนปี ภาพเส้นประจำสาขา "เรียนเกี่ยวกับอะไร" ตัวอย่างอาชีพ และภาพในการ์ด
+// - ปุ่มสมัครเรียนและปุ่มไปเว็บคณะในหน้ารายละเอียดอยู่ในโค้ด (Faculty.astro) ไม่ได้แก้ที่นี่
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+import PageTitle from "../../../components/admin/PageTitle.astro";
+import AdminIcon from "../../../components/admin/AdminIcon.astro";
+import Csrf from "../../../components/admin/Csrf.astro";
+import CardImageFields from "../../../components/admin/CardImageFields.astro";
+import { query, queryOne, run } from "../../../lib/db.js";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { audit } from "../../../lib/admin/audit.js";
+import { bool, intOrNull, readPost, str, strOrNull } from "../../../lib/admin/forms.js";
+import { readCardImage } from "../../../lib/admin/card-image.js";
+import { DEGREES } from "../../../data/programs.js";
+import { DEGREE_FULL } from "../../../data/program-details.js";
+import { withBase } from "../../../lib/links.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "faculties")) return forbidden();
+
+const fac = await queryOne("SELECT * FROM faculties WHERE id = ?", [Number(Astro.params.id) || 0]);
+if (!fac) return Astro.redirect("/admin/faculties");
+
+const BASE = `/admin/faculties/${fac.id}`;
+const editParam = Astro.url.searchParams.get("edit") ?? "";
+let error = "";
+let draft = null;
+
+/** ข้อความหลายบรรทัด (ตัวอย่างอาชีพ บรรทัดละ 1 อาชีพ) ตัดบรรทัดว่างทิ้ง */
+const multi = (fd, key) =>
+  str(fd, key, 3000)
+    .split(/\r?\n/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .join("\n") || null;
+/** ภาพเส้นประจำสาขาที่มีอยู่ (ชื่อใน ProgramArt.astro) พร้อมชื่อสาขาที่ใช้ภาพนั้น ไว้ให้เลือก */
+const arts = await query(
+  "SELECT art, MIN(name_th) AS label, COUNT(*) AS n FROM programs GROUP BY art ORDER BY MIN(name_th)",
+);
+const facs = await query("SELECT id, name_th FROM faculties ORDER BY sort_order, id");
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  const act = str(fd, "do", 20);
+  const id = intOrNull(fd, "id");
+  const row = id ? await queryOne("SELECT * FROM programs WHERE id = ? AND faculty_id = ?", [id, fac.id]) : null;
+
+  if (act === "delete" && row) {
+    await run("DELETE FROM programs WHERE id = ?", [row.id]);
+    await audit(Astro, { admin, action: "delete", entity: "program", id: row.id, summary: `"${row.name_th}"` });
+    return Astro.redirect(`${BASE}?msg=removed`);
+  }
+
+  if (act === "save") {
+    const facId = intOrNull(fd, "faculty_id");
+    const data = {
+      faculty_id: facs.some((f) => f.id === facId) ? facId : fac.id,
+      name_th: str(fd, "name_th", 200),
+      name_en: strOrNull(fd, "name_en", 200),
+      degree: str(fd, "degree", 10),
+      years: Math.max(1, Math.min(8, Number.parseInt(str(fd, "years", 2), 10) || 4)),
+      art: str(fd, "art", 30),
+      about_th: strOrNull(fd, "about_th", 2000),
+      about_en: strOrNull(fd, "about_en", 2000),
+      jobs_th: multi(fd, "jobs_th"),
+      jobs_en: multi(fd, "jobs_en"),
+      sort_order: Number.parseInt(str(fd, "sort_order", 6), 10) || 0,
+      is_active: bool(fd, "is_active") ? 1 : 0,
+    };
+    if (!data.name_th) error = "ใส่ชื่อสาขา (ไทย)";
+    else if (!DEGREES[data.degree]) error = "เลือกชื่อปริญญา";
+    else if (!arts.some((a) => a.art === data.art)) error = "เลือกภาพเส้นประจำสาขา";
+    if (!error) {
+      const img = await readCardImage(fd, admin.id);
+      if ("error" in img) error = img.error;
+      else Object.assign(data, img.data);
+    }
+
+    if (!error) {
+      const cols = Object.keys(data);
+      // ย้ายไปคณะอื่นแล้ว ให้ไปเปิดหน้าสาขาของคณะใหม่
+      const goto = (pid) => `/admin/faculties/${data.faculty_id}?edit=${pid}`;
+      if (row) {
+        await run(`UPDATE programs SET ${cols.map((c) => `${c} = ?`).join(", ")}, updated_by = ? WHERE id = ?`, [
+          ...cols.map((c) => data[c]),
+          admin.id,
+          row.id,
+        ]);
+        await audit(Astro, { admin, action: "update", entity: "program", id: row.id, summary: `"${data.name_th}"` });
+        return Astro.redirect(`${goto(row.id)}&msg=saved`);
+      }
+      const res = await run(
+        `INSERT INTO programs (${cols.join(", ")}, updated_by) VALUES (${cols.map(() => "?").join(", ")}, ?)`,
+        [...cols.map((c) => data[c]), admin.id],
+      );
+      await audit(Astro, {
+        admin,
+        action: "create",
+        entity: "program",
+        id: res.insertId,
+        summary: `"${data.name_th}"`,
+      });
+      return Astro.redirect(`${goto(res.insertId)}&msg=created`);
+    }
+    draft = { ...(row ?? {}), ...data, id: row?.id ?? null };
+  }
+}
+
+// ---------- ข้อมูลสำหรับแสดง ----------
+const rows = await query(
+  `SELECT p.*, m.path AS image FROM programs p LEFT JOIN media m ON m.id = p.media_id
+    WHERE p.faculty_id = ? ORDER BY p.sort_order, p.id`,
+  [fac.id],
+);
+const fromList = rows.find((r) => r.id === Number(editParam)) ?? null;
+const nextOrder = (rows.at(-1)?.sort_order ?? 0) + 10;
+const editing =
+  draft ??
+  (editParam === "new"
+    ? {
+        id: null,
+        faculty_id: fac.id,
+        is_active: 1,
+        degree: Object.keys(DEGREES)[0],
+        years: 4,
+        art: arts[0]?.art,
+        image_fit: "cover",
+        sort_order: nextOrder,
+      }
+    : fromList);
+if (draft && fromList) Object.assign(editing, { image: fromList.image, default_image: fromList.default_image });
+const thumb = (r) => r.image ?? (r.default_image ? withBase(r.default_image) : null);
+const degLabel = (k) => DEGREES[k]?.th ?? k;
+const lines = (s) =>
+  String(s ?? "")
+    .split("\n")
+    .filter(Boolean).length;
+---
+
+<AdminLayout title={`สาขา · ${fac.name_th}`} active="/admin/faculties">
+  <PageTitle title={fac.name_th} sub="การ์ดสาขาใน popup คณะ และหน้ารายละเอียดสาขา">
+    <a slot="actions" class="btn" href={`/admin/faculties?edit=${fac.id}`}>
+      <AdminIcon name="back" /> กลับไปหน้าคณะ
+    </a>
+    <a slot="actions" class="btn btn-gold" href={`${BASE}?edit=new`}>
+      <AdminIcon name="plus" /> เพิ่มสาขา
+    </a>
+  </PageTitle>
+
+  {error && (
+    <p class="adm-alert" role="alert">
+      {error}
+    </p>
+  )}
+
+  <div class:list={["split", "wide", { solo: !editing }]}>
+    <section class="card">
+      <div class="card-head">
+        <h2>สาขา ({rows.length})</h2>
+        <p>
+          เรียงใน popup ตามช่อง "ลำดับ" · หน้ารายละเอียดสาขามีปุ่มสมัครเรียนและปุ่มไปเว็บคณะให้อัตโนมัติ ·
+          คณะที่ไม่มีสาขาจะแสดงปุ่มไปเว็บคณะแทนรายการ
+        </p>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl fac-tbl">
+          <thead>
+            <tr>
+              <th>สาขา</th>
+              <th>รายละเอียด</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr class:list={{ sel: editing?.id === r.id }}>
+                <td>
+                  <div class="title-cell">
+                    <span class="fac-thumb">{thumb(r) && <img src={thumb(r)} alt="" loading="lazy" />}</span>
+                    <span class="hero-tcell">
+                      <a href={`${BASE}?edit=${r.id}`} title={r.name_th}>
+                        {r.name_th}
+                      </a>
+                      <small>
+                        {degLabel(r.degree)} · {r.years} ปี · ลำดับ {r.sort_order}
+                      </small>
+                    </span>
+                  </div>
+                </td>
+                <td class="nowrap muted">
+                  {r.about_th ? "มีคำอธิบาย" : "ไม่มีคำอธิบาย"} · อาชีพ {lines(r.jobs_th)}
+                </td>
+                <td>
+                  <span class:list={["pill", r.is_active ? "on" : "archived"]}>{r.is_active ? "แสดง" : "ซ่อน"}</span>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td class="empty" colspan="3">
+                  ยังไม่มีสาขา (popup แสดงปุ่มไปเว็บคณะแทน) · กด "เพิ่มสาขา" เพื่อเริ่ม
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside>
+      {editing ? (
+        <section class="card">
+          <div class="card-head">
+            <h2>{editing.id ? "แก้ไขการ์ดสาขา" : "เพิ่มสาขา"}</h2>
+          </div>
+          <form method="post" enctype="multipart/form-data" class="hero-form">
+            <Csrf />
+            <input type="hidden" name="id" value={editing.id ?? ""} />
+
+            <CardImageFields
+              row={editing}
+              shapes={[
+                { label: "การ์ดสาขาใน popup", ratio: "4 / 3" },
+                { label: "หน้ารายละเอียดสาขา", ratio: "4 / 5" },
+              ]}
+            />
+
+            <div class="row2">
+              <label class="field">
+                <span>ชื่อสาขา (ไทย) *</span>
+                <input class="inp" name="name_th" value={editing.name_th ?? ""} maxlength="200" required />
+              </label>
+              <label class="field">
+                <span>ชื่อสาขา (อังกฤษ)</span>
+                <input class="inp" name="name_en" value={editing.name_en ?? ""} maxlength="200" lang="en" />
+              </label>
+            </div>
+            <div class="row2">
+              <label class="field">
+                <span>ปริญญา *</span>
+                <select class="inp" name="degree" required>
+                  {Object.entries(DEGREES).map(([k, d]) => (
+                    <option value={k} selected={editing.degree === k}>
+                      {d.th} {DEGREE_FULL[d.th] ? `(${DEGREE_FULL[d.th].th})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label class="field">
+                <span>ระยะเวลาเรียน (ปี)</span>
+                <input class="inp" type="number" name="years" value={editing.years ?? 4} min="1" max="8" />
+                <small>2 ปี = หลักสูตรต่อเนื่อง</small>
+              </label>
+            </div>
+            <label class="field">
+              <span>ภาพเส้นประจำสาขา (ไอคอนในการ์ด)</span>
+              <select class="inp" name="art">
+                {arts.map((a) => (
+                  <option value={a.art} selected={editing.art === a.art}>
+                    แบบเดียวกับ {a.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label class="field">
+              <span>เรียนเกี่ยวกับอะไร (ไทย)</span>
+              <textarea class="txt" name="about_th" rows="3" maxlength="2000">{editing.about_th ?? ""}</textarea>
+            </label>
+            <label class="field">
+              <span>เรียนเกี่ยวกับอะไร (อังกฤษ)</span>
+              <textarea
+                class="txt"
+                name="about_en"
+                rows="3"
+                maxlength="2000"
+                lang="en"
+              >{editing.about_en ?? ""}</textarea>
+            </label>
+            <div class="row2">
+              <label class="field">
+                <span>ตัวอย่างอาชีพ (ไทย)</span>
+                <textarea class="txt" name="jobs_th" rows="5" maxlength="3000">{editing.jobs_th ?? ""}</textarea>
+                <small>บรรทัดละ 1 อาชีพ</small>
+              </label>
+              <label class="field">
+                <span>ตัวอย่างอาชีพ (อังกฤษ)</span>
+                <textarea
+                  class="txt"
+                  name="jobs_en"
+                  rows="5"
+                  maxlength="3000"
+                  lang="en"
+                >{editing.jobs_en ?? ""}</textarea>
+                <small>บรรทัดละ 1 อาชีพ</small>
+              </label>
+            </div>
+
+            <div class="row2">
+              <label class="field">
+                <span>อยู่ในคณะ</span>
+                <select class="inp" name="faculty_id">
+                  {facs.map((f) => (
+                    <option value={f.id} selected={(editing.faculty_id ?? fac.id) === f.id}>
+                      {f.name_th}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label class="field">
+                <span>ลำดับ (เลขน้อยขึ้นก่อน)</span>
+                <input
+                  class="inp"
+                  type="number"
+                  name="sort_order"
+                  value={editing.sort_order ?? 0}
+                  min="-9999"
+                  max="9999"
+                />
+              </label>
+            </div>
+            <label class="switch">
+              แสดงบนหน้าเว็บ
+              <input type="checkbox" name="is_active" value="1" checked={Boolean(Number(editing.is_active))} />
+            </label>
+
+            <div class="aform-actions">
+              <a class="btn" href={BASE}>
+                ยกเลิก
+              </a>
+              <button class="btn btn-gold" name="do" value="save">
+                บันทึก
+              </button>
+            </div>
+            {editing.id && (
+              <div class="aform-actions hero-actions">
+                <button class="btn btn-sm btn-danger" name="do" value="delete" data-confirm="ลบสาขานี้?" formnovalidate>
+                  <AdminIcon name="trash" /> ลบ
+                </button>
+              </div>
+            )}
+          </form>
+        </section>
+      ) : null}
+    </aside>
+  </div>
+</AdminLayout>
+
+<script>
+  import "../../../scripts/admin/card-image.js";
+</script>

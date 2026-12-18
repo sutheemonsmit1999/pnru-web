@@ -142,6 +142,9 @@ const inTrash = status === "trash";
         <AdminIcon name="search" />
         <span class="sr-only">ค้นหา</span>
         <input class="inp" type="search" name="q" value={q} placeholder="ค้นหาหัวข้อข่าว หรือเลขที่ประกาศ…" />
+        <button class="search-go" type="submit">
+          ค้นหา
+        </button>
       </label>
       <label>
         <span class="sr-only">สถานะ</span>
@@ -173,9 +176,6 @@ const inTrash = status === "trash";
           </option>
         </select>
       </label>
-      <button class="btn btn-sm" type="submit">
-        ค้นหา
-      </button>
     </form>
 
     <form method="post" data-bulk>

@@ -419,6 +419,7 @@ const status = news.deleted_at ? "trash" : news.status;
                 name="cover"
                 accept="image/jpeg,image/png,image/webp"
                 data-preview="coverprev"
+                data-picked
               />
               <small>JPG, PNG หรือ WebP · ไม่เกิน 5 MB</small>
             </label>
@@ -433,8 +434,8 @@ const status = news.deleted_at ? "trash" : news.status;
             <span class="cardlabel">ไฟล์แนบ</span>
             <label class="field">
               <span class="sr-only">เลือกไฟล์ PDF</span>
-              <input class="inp" type="file" name="attach" accept="application/pdf" multiple />
-              <small>PDF ไม่เกิน 20 MB ต่อไฟล์ · ขึ้นในรายการลิงก์หลังบันทึก</small>
+              <input class="inp" type="file" name="attach" accept="application/pdf" multiple data-picked />
+              <small>PDF ไม่เกิน 20 MB ต่อไฟล์ · เลือกผิดกด × ออกได้ · ขึ้นในรายการลิงก์หลังบันทึก</small>
             </label>
           </section>
 

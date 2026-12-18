@@ -1,0 +1,19 @@
+---
+// ภาพในการ์ดคณะ/สาขา (ตั้งในหลังบ้าน /admin/faculties) ใส่ไว้ในกรอบ .ph / .bg ของการ์ด
+// fit = cover: เต็มกรอบ ตัดขอบ โดยไม่ตัดจุดสำคัญ (focal)
+// fit = contain: เห็นทั้งภาพ ไม่ตัด ไม่บิดสัดส่วน ที่ว่างรอบภาพเติมด้วยภาพเดียวกันแบบเบลอ (ไม่เป็นแถบสีเปล่า)
+/** @type {{ img: { src: string, fit: "cover"|"contain", focal: string } }} */
+const { img } = Astro.props;
+---
+
+{img.fit === "contain" && (
+  <img class="cp-blur" src={img.src} alt="" loading="lazy" decoding="async" aria-hidden="true" />
+)}
+<img
+  class:list={["cp-img", img.fit]}
+  src={img.src}
+  alt=""
+  loading="lazy"
+  decoding="async"
+  style={img.fit === "cover" ? `object-position: ${img.focal}` : undefined}
+/>

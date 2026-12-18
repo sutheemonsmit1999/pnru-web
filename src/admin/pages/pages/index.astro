@@ -90,10 +90,10 @@ const link = (g) => `/admin/pages${g ? `?group=${g}` : ""}`;
           <AdminIcon name="search" />
           <span class="sr-only">ค้นหา</span>
           <input class="inp" type="search" name="q" value={q} placeholder="ค้นหาชื่อหน้า หรือ URL…" />
+          <button class="search-go" type="submit">
+            ค้นหา
+          </button>
         </label>
-        <button class="btn btn-sm" type="submit">
-          ค้นหา
-        </button>
       </form>
       <div class="tbl-wrap">
         <table class="tbl">

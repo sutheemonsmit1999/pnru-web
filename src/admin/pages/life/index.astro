@@ -1,0 +1,427 @@
+---
+// ชีวิตในรั้ว PNRU /admin/life: ภาพในส่วน "เรียนรู้นอกห้องเรียน" ต่อจากคณะ หน้าแรก
+// - รูปแบบการแสดง (life_settings): layout 5 แบบ แอนิเมชัน 6 แบบ จำนวนภาพ จำนวนคอลัมน์ แสดง/ซ่อนคำบรรยาย
+//   ดูตัวอย่างสดก่อนบันทึก (iframe /admin/life/preview สลับขนาดจอได้)
+// - ภาพ (life_photos): เพิ่ม/แก้/ลบ/เรียง/ซ่อน · อัปโหลดหรือใส่ลิงก์เต็มของรูปภาพ · คำบรรยายไทย/อังกฤษ · ลิงก์เมื่อกดภาพ
+//   ขนาดกรอบของแต่ละภาพ (ตามภาพจริง แนวตั้ง แนวนอน จัตุรัส ...) และจุดสำคัญของภาพ
+// หน้าเว็บอ่านผ่าน src/lib/life.js
+import AdminLayout from "../../../components/admin/AdminLayout.astro";
+import PageTitle from "../../../components/admin/PageTitle.astro";
+import AdminIcon from "../../../components/admin/AdminIcon.astro";
+import Csrf from "../../../components/admin/Csrf.astro";
+import CardImageFields from "../../../components/admin/CardImageFields.astro";
+import { query, queryOne, run } from "../../../lib/db.js";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { audit } from "../../../lib/admin/audit.js";
+import { bool, intOrNull, readPost, safeUrl, str, strOrNull } from "../../../lib/admin/forms.js";
+import { readCardImage } from "../../../lib/admin/card-image.js";
+import {
+  LIFE_ANIMS,
+  LIFE_DEFAULT,
+  LIFE_LAYOUTS,
+  LIFE_MAX,
+  LIFE_SIZES,
+  lifeRatio,
+  lifeSettings,
+} from "../../../lib/life.js";
+import { withBase } from "../../../lib/links.js";
+
+const admin = Astro.locals.admin;
+if (!can(admin, "site")) return forbidden();
+
+const BASE = "/admin/life";
+const editParam = Astro.url.searchParams.get("edit") ?? "";
+let error = "";
+let draft = null;
+const sizeOf = (v) => (LIFE_SIZES.some((s) => s.id === v) ? v : "auto");
+const ratioNum = (fd, key) => {
+  const n = Number.parseInt(str(fd, key, 6), 10);
+  return n > 0 && n < 20000 ? n : null;
+};
+
+if (Astro.request.method === "POST") {
+  const fd = await readPost(Astro);
+  if (!fd) return new Response("ฟอร์มหมดอายุ ลองใหม่อีกครั้ง", { status: 403 });
+  const act = str(fd, "do", 20);
+
+  // ---------- รูปแบบการแสดง ----------
+  if (act === "settings") {
+    const s = lifeSettings({
+      layout: str(fd, "layout", 20),
+      animation: str(fd, "animation", 20),
+      max_photos: str(fd, "max_photos", 3),
+      columns: str(fd, "columns", 2),
+      show_caption: bool(fd, "show_caption") ? 1 : 0,
+    });
+    await run(
+      `INSERT INTO life_settings (id, layout, animation, max_photos, columns, show_caption, updated_by)
+       VALUES (1, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE layout = VALUES(layout), animation = VALUES(animation), max_photos = VALUES(max_photos),
+         columns = VALUES(columns), show_caption = VALUES(show_caption), updated_by = VALUES(updated_by)`,
+      [s.layout, s.animation, s.max_photos, s.columns, s.show_caption, admin.id],
+    );
+    const label = LIFE_LAYOUTS.find((l) => l.id === s.layout)?.label;
+    await audit(Astro, { admin, action: "update", entity: "life", id: 1, summary: `รูปแบบ "${label}"` });
+    return Astro.redirect(`${BASE}?msg=saved`);
+  }
+
+  const id = intOrNull(fd, "id");
+  const row = id ? await queryOne("SELECT * FROM life_photos WHERE id = ?", [id]) : null;
+
+  if (act === "delete" && row) {
+    await run("DELETE FROM life_photos WHERE id = ?", [row.id]);
+    await audit(Astro, { admin, action: "delete", entity: "life_photo", id: row.id, summary: `"${row.caption_th}"` });
+    return Astro.redirect(`${BASE}?msg=removed`);
+  }
+
+  if (act === "save") {
+    const data = {
+      caption_th: str(fd, "caption_th", 300),
+      caption_en: strOrNull(fd, "caption_en", 300),
+      link_url: null,
+      size: sizeOf(str(fd, "size", 12)),
+      ratio_w: ratioNum(fd, "ratio_w"),
+      ratio_h: ratioNum(fd, "ratio_h"),
+      sort_order: Number.parseInt(str(fd, "sort_order", 6), 10) || 0,
+      is_active: bool(fd, "is_active") ? 1 : 0,
+    };
+    const link = str(fd, "link_url", 1000);
+    if (link) {
+      data.link_url = safeUrl(link);
+      if (!data.link_url) error = "ลิงก์เมื่อกดภาพต้องขึ้นต้นด้วย https:// หรือ /";
+    }
+    if (!data.caption_th) error = "ใส่คำบรรยายภาพ (ไทย)";
+    if (!error) {
+      const img = await readCardImage(fd, admin.id, { url: true });
+      if ("error" in img) error = img.error;
+      else {
+        // ตารางนี้ไม่มีการวางภาพแบบเห็นทั้งภาพและเครดิต ใช้แค่ที่มาของภาพและจุดสำคัญ
+        for (const k of ["focal_x", "focal_y", "media_id", "image_url", "default_image"]) {
+          if (k in img.data) data[k] = img.data[k];
+        }
+      }
+    }
+    // ต้องมีภาพสักทาง: อัปโหลด ลิงก์รูปภาพ หรือภาพเดิมของเว็บ
+    const final = { ...(row ?? {}), ...data };
+    if (!error && !(final.media_id || final.image_url || final.default_image)) error = "เลือกไฟล์ภาพ หรือใส่ลิงก์เต็มของรูปภาพ";
+
+    if (!error) {
+      const cols = Object.keys(data);
+      if (row) {
+        await run(`UPDATE life_photos SET ${cols.map((c) => `${c} = ?`).join(", ")}, updated_by = ? WHERE id = ?`, [
+          ...cols.map((c) => data[c]),
+          admin.id,
+          row.id,
+        ]);
+        await audit(Astro, {
+          admin,
+          action: "update",
+          entity: "life_photo",
+          id: row.id,
+          summary: `"${data.caption_th}"`,
+        });
+        return Astro.redirect(`${BASE}?edit=${row.id}&msg=saved`);
+      }
+      const res = await run(
+        `INSERT INTO life_photos (${cols.join(", ")}, updated_by) VALUES (${cols.map(() => "?").join(", ")}, ?)`,
+        [...cols.map((c) => data[c]), admin.id],
+      );
+      await audit(Astro, {
+        admin,
+        action: "create",
+        entity: "life_photo",
+        id: res.insertId,
+        summary: `"${data.caption_th}"`,
+      });
+      return Astro.redirect(`${BASE}?edit=${res.insertId}&msg=created`);
+    }
+    draft = { ...(row ?? {}), ...data, id: row?.id ?? null };
+  }
+}
+
+// ---------- ข้อมูลสำหรับแสดง ----------
+const S = lifeSettings((await queryOne("SELECT * FROM life_settings WHERE id = 1")) ?? LIFE_DEFAULT);
+const rows = await query(
+  `SELECT l.*, m.path AS image, m.width AS mw, m.height AS mh
+     FROM life_photos l LEFT JOIN media m ON m.id = l.media_id
+    ORDER BY l.sort_order, l.id`,
+);
+// ลำดับบนหน้าเว็บ (เฉพาะภาพที่เปิดใช้) ไว้บอกว่าภาพไหนเกินจำนวนที่ตั้งไว้
+const liveOrder = rows.filter((r) => r.is_active).map((r) => r.id);
+const fromList = rows.find((r) => r.id === Number(editParam)) ?? null;
+const nextOrder = (rows.at(-1)?.sort_order ?? 0) + 10;
+const editing =
+  draft ?? (editParam === "new" ? { id: null, is_active: 1, size: "auto", sort_order: nextOrder } : fromList);
+if (draft && fromList) Object.assign(editing, { image: fromList.image, default_image: fromList.default_image });
+const thumb = (r) => r.image ?? r.image_url ?? (r.default_image ? withBase(r.default_image) : null);
+const sizeLabel = (v) => LIFE_SIZES.find((s) => s.id === sizeOf(v))?.label;
+const [ew, eh] = editing
+  ? lifeRatio(sizeOf(editing.size), editing.ratio_w ?? editing.mw, editing.ratio_h ?? editing.mh)
+  : [4, 3];
+const previewSrc = `${BASE}/preview?layout=${S.layout}&anim=${S.animation}&max=${S.max_photos}&cols=${S.columns}&cap=${S.show_caption}`;
+---
+
+<AdminLayout title="ชีวิตในรั้ว PNRU" active="/admin/life">
+  <PageTitle title="ชีวิตในรั้ว PNRU" sub='ภาพในส่วน "เรียนรู้นอกห้องเรียน" ต่อจากคณะ หน้าแรก'>
+    <a slot="actions" class="btn btn-gold" href={`${BASE}?edit=new#photo-form`}>
+      <AdminIcon name="plus" /> เพิ่มภาพ
+    </a>
+  </PageTitle>
+
+  {error && (
+    <p class="adm-alert" role="alert">
+      {error}
+    </p>
+  )}
+
+  <!-- รูปแบบการแสดง + ตัวอย่างสด -->
+  <section class="card life-set">
+    <div class="card-head">
+      <h2>รูปแบบการแสดง</h2>
+      <p>เลือกแล้วดูตัวอย่างด้านขวาได้ทันที หน้าเว็บจริงเปลี่ยนเมื่อกด "บันทึกรูปแบบ"</p>
+    </div>
+    <div class="life-set-grid">
+      <form method="post" class="hero-form" data-life-set>
+        <Csrf />
+        <fieldset class="field">
+          <legend class="lbl">การจัดวาง</legend>
+          <div class="life-opts">
+            {LIFE_LAYOUTS.map((l) => (
+              <label class="hero-opt life-opt">
+                <input type="radio" name="layout" value={l.id} checked={S.layout === l.id} />
+                <span class:list={["life-ico", l.id]} aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span>
+                  <b>{l.label}</b>
+                  <small>{l.hint}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset class="field">
+          <legend class="lbl">แอนิเมชัน</legend>
+          <div class="fac-picks">
+            {LIFE_ANIMS.map((a) => (
+              <label class="fac-pick" title={a.hint}>
+                <input type="radio" name="animation" value={a.id} checked={S.animation === a.id} />
+                <span>{a.label}</span>
+              </label>
+            ))}
+          </div>
+          <p class="hint" data-life-anim-hint>
+            {LIFE_ANIMS.find((a) => a.id === S.animation)?.hint}
+          </p>
+        </fieldset>
+        <div class="row2">
+          <label class="field">
+            <span>จำนวนภาพที่แสดง (สูงสุด {LIFE_MAX})</span>
+            <input class="inp" type="number" name="max_photos" value={S.max_photos} min="1" max={LIFE_MAX} />
+          </label>
+          <label class="field">
+            <span>จำนวนคอลัมน์บนจอคอม</span>
+            <input class="inp" type="number" name="columns" value={S.columns} min="2" max="6" />
+            <small>แท็บเล็ตไม่เกิน 3 · มือถือ 2 · ไม่ใช้กับแถวเลื่อนข้าง/แถบวิ่ง</small>
+          </label>
+        </div>
+        <label class="switch">
+          แสดงคำบรรยายใต้ภาพ
+          <input type="checkbox" name="show_caption" value="1" checked={Boolean(S.show_caption)} />
+        </label>
+        <div class="aform-actions">
+          <button class="btn btn-gold" name="do" value="settings">
+            บันทึกรูปแบบ
+          </button>
+        </div>
+      </form>
+
+      <div class="life-prev">
+        <div class="chips" role="group" aria-label="ขนาดจอตัวอย่าง">
+          <button type="button" class="chip on" data-w="1440">
+            คอม
+          </button>
+          <button type="button" class="chip" data-w="820">
+            แท็บเล็ต
+          </button>
+          <button type="button" class="chip" data-w="375">
+            มือถือ
+          </button>
+          <button type="button" class="chip" data-life-replay>
+            <AdminIcon name="eye" /> เล่นอีกครั้ง
+          </button>
+        </div>
+        <div class="life-prev-box" data-life-box>
+          <iframe src={previewSrc} title="ตัวอย่างส่วนชีวิตในรั้ว" data-life-frame loading="lazy"></iframe>
+        </div>
+        <small class="hero-hint">ตัวอย่างใช้ภาพที่บันทึกแล้ว · เลื่อนในกรอบเพื่อดูแอนิเมชันตอนเลื่อน</small>
+      </div>
+    </div>
+  </section>
+
+  <div class:list={["split", "wide", { solo: !editing }]}>
+    <section class="card">
+      <div class="card-head">
+        <h2>ภาพ ({rows.length})</h2>
+        <p>เรียงตามช่อง "ลำดับ" (เลขน้อยก่อน) หน้าเว็บแสดง {S.max_photos} ภาพแรกที่เปิดใช้ · กดคำบรรยายเพื่อแก้ไข</p>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl fac-tbl">
+          <thead>
+            <tr>
+              <th>ภาพ</th>
+              <th>ขนาด</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const at = liveOrder.indexOf(r.id);
+              return (
+                <tr class:list={{ sel: editing?.id === r.id }}>
+                  <td>
+                    <div class="title-cell">
+                      <span class="fac-thumb">{thumb(r) && <img src={thumb(r)} alt="" loading="lazy" />}</span>
+                      <span class="hero-tcell">
+                        <a href={`${BASE}?edit=${r.id}#photo-form`} title={r.caption_th}>
+                          {r.caption_th || "(ไม่มีคำบรรยาย)"}
+                        </a>
+                        <small>
+                          {r.image_url ? "ลิงก์รูปภาพ" : r.media_id ? "อัปโหลด" : "ภาพเดิม"} · ลำดับ {r.sort_order}
+                          {r.link_url ? " · มีลิงก์" : ""}
+                        </small>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="nowrap muted">{sizeLabel(r.size)}</td>
+                  <td>
+                    {!r.is_active ? (
+                      <span class="pill archived">ซ่อน</span>
+                    ) : at < S.max_photos ? (
+                      <span class="pill on">ภาพที่ {at + 1}</span>
+                    ) : (
+                      <span class="pill archived">ไม่แสดง (เกิน {S.max_photos})</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && (
+              <tr>
+                <td class="empty" colspan="3">
+                  ยังไม่มีภาพ (หน้าเว็บซ่อนพื้นที่ภาพไว้) · กด "เพิ่มภาพ" เพื่อเริ่ม
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside id="photo-form">
+      {editing ? (
+        <section class="card">
+          <div class="card-head">
+            <h2>{editing.id ? "แก้ไขภาพ" : "เพิ่มภาพ"}</h2>
+          </div>
+          <form method="post" enctype="multipart/form-data" class="hero-form">
+            <Csrf />
+            <input type="hidden" name="id" value={editing.id ?? ""} />
+
+            <CardImageFields
+              row={editing}
+              legend="ภาพ"
+              url
+              ratio
+              fits={false}
+              credit={false}
+              shapes={[{ label: "กรอบภาพบนหน้าเว็บ (คลิกเลือกจุดสำคัญ)", ratio: `${ew} / ${eh}` }]}
+            />
+
+            <label class="field">
+              <span>ขนาดกรอบภาพ</span>
+              <select class="inp" name="size" data-cimg-size>
+                {LIFE_SIZES.map((s) => (
+                  <option
+                    value={s.id}
+                    selected={sizeOf(editing.size) === s.id}
+                    data-ratio={s.ratio ? `${s.ratio[0]} / ${s.ratio[1]}` : undefined}
+                  >
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+              <small>
+                "ตามภาพจริง" ไม่ตัดสัดส่วน · แบบอื่นตัดขอบตามจุดสำคัญ · แบบ "ภาพใหญ่-เล็ก" ภาพเด่น กว้าง สูง กินหลายช่อง · แบบ
+                "ตารางเท่ากัน" ทุกภาพเป็น 4:3
+              </small>
+            </label>
+
+            <div class="row2">
+              <label class="field">
+                <span>คำบรรยาย (ไทย) *</span>
+                <input class="inp" name="caption_th" value={editing.caption_th ?? ""} maxlength="300" required />
+              </label>
+              <label class="field">
+                <span>คำบรรยาย (อังกฤษ)</span>
+                <input class="inp" name="caption_en" value={editing.caption_en ?? ""} maxlength="300" lang="en" />
+              </label>
+            </div>
+            <label class="field">
+              <span>ลิงก์เมื่อกดภาพ</span>
+              <input
+                class="inp"
+                type="url"
+                name="link_url"
+                value={editing.link_url ?? ""}
+                maxlength="1000"
+                placeholder="https:// (ว่าง = กดไม่ได้)"
+              />
+              <small>เช่น อัลบั้มกิจกรรม หรือโพสต์ Facebook ของงานนั้น</small>
+            </label>
+            <label class="field">
+              <span>ลำดับ (เลขน้อยขึ้นก่อน)</span>
+              <input
+                class="inp"
+                type="number"
+                name="sort_order"
+                value={editing.sort_order ?? 0}
+                min="-9999"
+                max="9999"
+              />
+            </label>
+            <label class="switch">
+              แสดงบนหน้าเว็บ
+              <input type="checkbox" name="is_active" value="1" checked={Boolean(Number(editing.is_active))} />
+            </label>
+
+            <div class="aform-actions">
+              <a class="btn" href={BASE}>
+                ยกเลิก
+              </a>
+              <button class="btn btn-gold" name="do" value="save">
+                บันทึก
+              </button>
+            </div>
+            {editing.id && (
+              <div class="aform-actions hero-actions">
+                <button class="btn btn-sm btn-danger" name="do" value="delete" data-confirm="ลบภาพนี้?" formnovalidate>
+                  <AdminIcon name="trash" /> ลบ
+                </button>
+              </div>
+            )}
+          </form>
+        </section>
+      ) : null}
+    </aside>
+  </div>
+</AdminLayout>
+
+<script>
+  import "../../../scripts/admin/card-image.js";
+  import "../../../scripts/admin/life-editor.js";
+</script>

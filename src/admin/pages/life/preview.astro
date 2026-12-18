@@ -1,0 +1,23 @@
+---
+// /admin/life/preview ดูตัวอย่างส่วน "ชีวิตในรั้ว" ของจริง (ใช้ Life.astro ตัวเดียวกับหน้าเว็บ)
+// รับค่าตั้งชั่วคราวทางลิงก์ (?layout= &anim= &max= &cols= &cap=) เพื่อดูก่อนกดบันทึก ภาพใช้ชุดที่บันทึกแล้ว
+// หน้า /admin/life เปิดหน้านี้ใน iframe · middleware ยอมให้ฝังได้เฉพาะเว็บเดียวกัน (SAMEORIGIN)
+import Layout from "../../../layouts/Layout.astro";
+import Life from "../../../components/home/sections/Life.astro";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { getLife } from "../../../lib/life.js";
+
+if (!can(Astro.locals.admin, "site")) return forbidden();
+const sp = Astro.url.searchParams;
+const override = {};
+if (sp.has("layout")) override.layout = sp.get("layout");
+if (sp.has("anim")) override.animation = sp.get("anim");
+if (sp.has("max")) override.max_photos = sp.get("max");
+if (sp.has("cols")) override.columns = sp.get("cols");
+if (sp.has("cap")) override.show_caption = sp.get("cap");
+const data = await getLife(override);
+---
+
+<Layout title="ตัวอย่างชีวิตในรั้ว">
+  <Life data={data} />
+</Layout>

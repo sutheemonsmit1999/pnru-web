@@ -1,7 +1,35 @@
-// แถบประกาศเด่น (บนสุดของทุกหน้า) และหน้าต้อนรับวันสำคัญ (หน้าแรก) ที่ตั้งในหลังบ้าน /admin/site
+// แถบประกาศเด่น (ส่วนหน้าหลัก เหนือกล่องค้นหา) และหน้าต้อนรับวันสำคัญ (หน้าแรก) ที่ตั้งในหลังบ้าน /admin/site
 // แสดงเฉพาะรายการที่เปิดใช้และอยู่ในช่วงวันที่ตั้งไว้ หมดเวลาแล้วหายเอง
 // โหมด GitHub Pages ไม่แสดง (เป็นไฟล์นิ่ง ไม่รู้เวลาปัจจุบันตอนเปิดหน้า)
 import { query, queryOne } from "./db.js";
+
+/**
+ * ลูกเล่นข้อความของแถบประกาศ เลือกทีละประกาศในหลังบ้าน (ผู้ใช้สั่ง 2026-12-18 ขออย่างน้อยแบบละ 5)
+ * ตัวเล่นอยู่ที่ src/scripts/notice-fx.js (ใช้ทั้งหน้าเว็บและพรีวิวหลังบ้าน) CSS อยู่ที่ src/styles/base/notice-fx.css
+ * ทุกแบบ: ข้อความยาวเกินแถบ เลื่อนให้อ่านเองภายในแถบ ไม่ล้นออกนอกพื้นที่
+ */
+export const NOTICE_MOTION = [
+  { id: "rise", label: "เลื่อนขึ้น", hint: "ข้อความเลื่อนขึ้นมาจากด้านล่าง" },
+  { id: "type", label: "พิมพ์ทีละตัว", hint: "ข้อความขึ้นทีละตัวเหมือนกำลังพิมพ์" },
+  { id: "marquee", label: "วิ่งตลอด", hint: "ข้อความวิ่งจากขวาไปซ้ายไม่หยุด" },
+  { id: "fade", label: "จางเข้า", hint: "ข้อความค่อยๆ ชัดขึ้น" },
+  { id: "pop", label: "ซูมเด้ง", hint: "ข้อความขยายเด้งเข้ามา" },
+  { id: "wave", label: "ตัวอักษรเป็นคลื่น", hint: "ตัวอักษรขยับขึ้นลงทีละตัวเป็นคลื่น" },
+  { id: "none", label: "นิ่ง", hint: "ไม่เคลื่อนไหว (ยาวเกินแถบยังเลื่อนให้อ่าน)" },
+];
+export const NOTICE_BLINK = [
+  { id: "none", label: "ไม่กระพริบ", hint: "ข้อความปกติ" },
+  { id: "pulse", label: "กระพริบช้า", hint: "ข้อความจางลงแล้วชัดขึ้นช้าๆ" },
+  { id: "shine", label: "แสงทองวิ่ง", hint: "แสงสีทองวิ่งผ่านตัวอักษร" },
+  { id: "glow", label: "เรืองแสง", hint: "ตัวอักษรเรืองแสงทองเป็นจังหวะ" },
+  { id: "color", label: "สลับสี", hint: "ข้อความสลับสีขาวกับทอง" },
+  { id: "tag", label: "ป้ายกระพริบ", hint: 'ป้าย "ประกาศ" กระพริบ กระดิ่งสั่น' },
+  { id: "dot", label: "จุดแดงสด", hint: "มีจุดแดงกระพริบหน้าข้อความ เหมือนข่าวด่วน" },
+];
+const pick = (list, v, def) => (list.some((x) => x.id === v) ? v : def);
+/** ค่าจากฐานข้อมูล/ฟอร์ม → id ที่ใช้ได้ */
+export const noticeMotion = (v) => pick(NOTICE_MOTION, v, "rise");
+export const noticeBlink = (v) => pick(NOTICE_BLINK, v, "none");
 
 /** อยู่ในช่วงเวลาที่ตั้งไว้ (ว่าง = ไม่จำกัด) */
 const LIVE =
@@ -9,13 +37,14 @@ const LIVE =
 
 /**
  * แถบประกาศที่กำลังแสดง เรียงตามลำดับที่ตั้ง
- * @returns {Promise<{ id: number, text: string, textEn: string | null, link: string | null, newsKey: string | null }[]>}
+ * @returns {Promise<{ id: number, text: string, textEn: string | null, link: string | null, newsKey: string | null,
+ *   motion: string, blink: string }[]>}
  */
 export async function getLiveNotices() {
   if (import.meta.env.STATIC_SITE) return [];
   try {
     const rows = await query(
-      `SELECT x.id, x.text, x.text_en, x.link, n.slug, n.id AS news_id
+      `SELECT x.id, x.text, x.text_en, x.link, x.motion, x.blink, n.slug, n.id AS news_id
          FROM home_notices x
          LEFT JOIN news n ON n.id = x.news_id AND n.status = 'published' AND n.deleted_at IS NULL
         WHERE ${LIVE}
@@ -28,6 +57,8 @@ export async function getLiveNotices() {
       textEn: r.text_en,
       link: r.link,
       newsKey: r.news_id ? String(r.slug ?? r.news_id) : null,
+      motion: noticeMotion(r.motion),
+      blink: noticeBlink(r.blink),
     }));
   } catch {
     return []; // ต่อฐานข้อมูลไม่ได้ ก็ไม่แสดงแถบ

@@ -2,7 +2,7 @@
 // ที่มา: https://course.pnru.ac.th/service/491/385 (ข้อมูลปรับปรุง 20 ก.พ. 2569)
 // key = ค่า obj ของคณะใน FACULTIES (site.js) · art = ชื่อภาพใน ProgramArt.astro · y = จำนวนปี
 
-const D = {
+export const DEGREES = {
   ed: { th: "ค.บ.", en: "B.Ed." },
   sc: { th: "วท.บ.", en: "B.Sc." },
   ba: { th: "ศศ.บ.", en: "B.A." },
@@ -22,7 +22,7 @@ const D = {
   atm: { th: "พทป.บ.", en: "B.ATM" },
 };
 
-const p = (th, en, d, art, y = 4) => ({ name: { th, en }, d: D[d], art, y });
+const p = (th, en, d, art, y = 4) => ({ name: { th, en }, d: DEGREES[d], art, y });
 
 export const PROGRAMS = {
   book: [

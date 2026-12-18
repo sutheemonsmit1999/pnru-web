@@ -1,17 +1,19 @@
-/* แถบประกาศเด่น: อยู่ในส่วนข่าวสารของหน้าแรก ก่อนหัวข้อ "ข่าวสารและกิจกรรม"
-   (มาจาก components/home/NoticeBar.astro) ทุกกฎขึ้นต้นด้วย .notice กันชนส่วนอื่น */
+/* แถบประกาศเด่น: อยู่ในส่วนหน้าหลัก (พื้นเขียวเข้ม) ใต้พาดหัว เหนือกล่องค้นหา (ผู้ใช้สั่งย้าย 2026-12-18)
+   มาจาก components/home/NoticeBar.astro ตัวเล่นลูกเล่นอยู่ที่ scripts/notice-fx.js
+   ไฟล์นี้ใช้ 2 ที่: หน้าเว็บ (global.css) และพรีวิวในหลังบ้าน (admin.css) ทุกกฎขึ้นต้นด้วย .notice
+   ข้อความไม่ล้นออกนอกแถบ: .nfx ตัดขอบ ข้อความยาวเลื่อนให้อ่านในกรอบ */
 
 .notice {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 3.5rem;
-  margin-bottom: 48px;
+  gap: 12px;
+  min-height: 3.25rem;
+  margin-bottom: 14px;
   padding: 6px 6px 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 38%, transparent);
   border-radius: 18px;
-  background: color-mix(in srgb, var(--color-gold) 16%, #fff);
-  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
-  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-g950) 62%, color-mix(in srgb, var(--color-gold) 10%, transparent));
+  color: #fff;
 }
 .notice[hidden] {
   display: none;
@@ -29,10 +31,12 @@
   color: var(--color-g950);
   font-size: 0.8125rem;
   font-weight: 600;
+  line-height: 1.4;
 }
 .notice .notice-tag svg {
   width: 16px;
   height: 16px;
+  transform-origin: 50% 10%;
 }
 
 /* ซ้อนทุกประกาศไว้ที่เดียวกัน แสดงทีละอัน (.on) */
@@ -52,43 +56,72 @@
   font-weight: 500;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(8px);
   transition:
     opacity 0.4s,
-    transform 0.4s var(--ease),
     visibility 0.4s;
 }
 .notice .notice-item.on {
   opacity: 1;
   visibility: visible;
-  transform: none;
 }
-/* ข้อความยาวเกินบรรทัด: ตัดด้วย … (ในหลังบ้านจึงแนะนำให้เขียนประกาศสั้นๆ) */
-.notice .notice-item > a,
-.notice .notice-item > span {
+
+/* กรอบตัดขอบ: ข้อความอยู่ในแถบเสมอ · ยาวเกิน (.over) ขอบขวาจางบอกว่ายังมีต่อ */
+.notice .nfx {
   display: block;
   overflow: hidden;
+  flex: 1;
   min-width: 0;
-  max-width: 100%;
-  line-height: 1.8;
+  padding: 6px 0;
+}
+.notice .nfx.over {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+.notice .nfx-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   white-space: nowrap;
-  text-overflow: ellipsis;
+  will-change: transform;
 }
-.notice .notice-item > a {
-  color: var(--color-g800);
+.notice .nfx-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  line-height: 1.8;
+}
+.notice a.nfx-body {
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-g800) 30%, transparent);
-  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--color-gold) 55%, transparent);
+  text-underline-offset: 5px;
 }
-.notice .notice-item > a:hover {
+.notice a.nfx-body:hover {
+  color: var(--color-gold);
   text-decoration-color: currentColor;
 }
-.notice .notice-item svg {
-  display: inline-block;
+.notice a.nfx-body:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.notice .nfx-body svg {
+  flex: none;
   width: 15px;
   height: 15px;
-  margin-left: 6px;
-  vertical-align: -2px;
+  color: var(--color-gold);
+}
+/* ข้อความเต็มสำหรับโปรแกรมอ่านหน้าจอ (ตอนแยกเป็นตัวอักษรทีละตัว) */
+.notice .nfx-sr {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.notice .ch {
+  display: inline-block;
+  white-space: pre;
 }
 
 /* ปุ่มปิด: 44x44px */
@@ -101,44 +134,240 @@
   border: 0;
   border-radius: 12px;
   background: none;
-  color: var(--color-ink3);
+  color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
 }
 .notice .notice-x:hover {
-  background: color-mix(in srgb, var(--color-gold) 25%, transparent);
-  color: var(--color-ink);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 .notice .notice-x svg {
   width: 16px;
   height: 16px;
 }
 
-/* มีแถบประกาศ: ลดที่ว่างด้านบนของส่วนข่าวสาร แถบจะได้ไม่ลอยห่างจากหัวข้อ */
-.news:has(.notice:not([hidden])) {
-  padding-top: 72px;
+/* ===== การเคลื่อนไหวตอนประกาศขึ้นมา (data-motion) ===== */
+.notice .notice-item.in[data-motion="rise"] .nfx-body {
+  animation: nfx-rise 0.6s var(--ease, ease-out) both;
+}
+.notice .notice-item.in[data-motion="fade"] .nfx-body {
+  animation: nfx-fade 1s ease-out both;
+}
+.notice .notice-item.in[data-motion="pop"] .nfx-body {
+  transform-origin: 0 50%;
+  animation: nfx-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+/* พิมพ์ทีละตัว: ตัวที่ยังไม่พิมพ์ไม่กินที่ (เคอร์เซอร์ทองตามตัวล่าสุด) ลูกศรท้ายลิงก์ขึ้นเมื่อพิมพ์เสร็จ */
+.notice .notice-item[data-motion="type"] .ch {
+  display: none;
+}
+.notice .notice-item[data-motion="type"] .ch.on {
+  display: inline-block;
+}
+.notice .notice-item.typing .nfx-body svg {
+  opacity: 0;
+}
+.notice .nfx-chars.typing::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  background: var(--color-gold);
+  vertical-align: -0.15em;
+  animation: nfx-caret 0.9s steps(1) infinite;
+}
+/* คลื่น: ตัวอักษรขยับขึ้นลงทีละตัว วนตลอด */
+.notice .notice-item[data-motion="wave"] .ch {
+  animation: nfx-wave 2.6s ease-in-out calc(var(--i) * 55ms) infinite;
+}
+/* วิ่งตลอด: เริ่มจากนอกขอบขวา (ตัวเล่นเลื่อนเข้ามา) */
+.notice .notice-item[data-motion="marquee"] .nfx-track {
+  transform: translateX(100vw);
+}
+
+@keyframes nfx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+@keyframes nfx-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes nfx-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes nfx-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes nfx-wave {
+  0%,
+  40%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateY(-4px);
+  }
+}
+
+/* ===== การกระพริบ/เน้น (data-blink) วนตลอด ช้ากว่า 3 ครั้งต่อวินาที (ปลอดภัยต่อผู้ที่ไวต่อแสงกระพริบ) ===== */
+.notice .notice-item[data-blink="pulse"] .nfx-body {
+  animation: nfx-pulse 2.4s ease-in-out infinite;
+}
+.notice .notice-item[data-blink="glow"] .nfx-body {
+  animation: nfx-glow 2.2s ease-in-out infinite;
+}
+.notice .notice-item[data-blink="color"] .nfx-body {
+  animation: nfx-color 2.4s ease-in-out infinite;
+}
+/* แสงทองวิ่งผ่านตัวอักษร */
+.notice .notice-item[data-blink="shine"] .nfx-text {
+  background: linear-gradient(100deg, #fff 42%, var(--color-gold) 50%, #fff 58%) 0 0 / 250% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: nfx-shine 2.8s linear infinite;
+}
+/* ป้าย "ประกาศ" กระพริบ + กระดิ่งสั่น */
+.notice[data-blink="tag"] .notice-tag {
+  animation: nfx-tag 1.4s ease-in-out infinite;
+}
+.notice[data-blink="tag"] .notice-tag svg {
+  animation: nfx-ring 1.4s ease-in-out infinite;
+}
+/* จุดแดงสดหน้าข้อความ แบบข่าวด่วน */
+.notice .nfx-dot {
+  display: none;
+  position: relative;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-live);
+}
+.notice .notice-item[data-blink="dot"] .nfx-dot {
+  display: block;
+}
+.notice .notice-item[data-blink="dot"] .nfx-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--color-live);
+  animation: nfx-ping 1.6s ease-out infinite;
+}
+
+@keyframes nfx-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+@keyframes nfx-glow {
+  50% {
+    text-shadow:
+      0 0 10px color-mix(in srgb, var(--color-gold) 85%, transparent),
+      0 0 22px color-mix(in srgb, var(--color-gold) 45%, transparent);
+  }
+}
+@keyframes nfx-color {
+  50% {
+    color: var(--color-gold);
+  }
+}
+@keyframes nfx-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@keyframes nfx-tag {
+  50% {
+    background: color-mix(in srgb, var(--color-gold) 55%, #fff);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-gold) 28%, transparent);
+  }
+}
+@keyframes nfx-ring {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  10%,
+  30% {
+    transform: rotate(14deg);
+  }
+  20%,
+  40% {
+    transform: rotate(-14deg);
+  }
+}
+@keyframes nfx-ping {
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* ชี้เมาส์/โฟกัส/พ้นจอ: ทุกอย่างหยุดนิ่ง (ตัวเล่นหยุดการเลื่อน ส่วน CSS หยุดตรงนี้) */
+.notice.paused *,
+.notice.paused .nfx-chars::after {
+  animation-play-state: paused !important;
 }
 
 @media (max-width: 700px) {
   .notice {
     gap: 8px;
-    margin-bottom: 32px;
+    min-height: 3rem;
+    margin-bottom: 10px;
     padding: 4px 2px 4px 6px;
+    border-radius: 16px;
   }
   /* มือถือ: ป้ายเหลือแค่ไอคอนกระดิ่ง ให้ที่กับข้อความ */
   .notice .notice-tag {
     padding: 8px;
-    font-size: 0;
+  }
+  .notice .notice-tag-text {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
   .notice .notice-item {
     font-size: 0.875rem;
   }
-  .news:has(.notice:not([hidden])) {
-    padding-top: 48px;
-  }
 }
 
+/* ลดการเคลื่อนไหว: นิ่งทั้งหมด ข้อความยาวตัดด้วย … */
 @media (prefers-reduced-motion: reduce) {
-  .notice .notice-item {
-    transition: none;
+  .notice *,
+  .notice .nfx-chars::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .notice .notice-item[data-motion="marquee"] .nfx-track {
+    transform: none;
+  }
+  .notice .nfx-track,
+  .notice .nfx-body {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .notice .nfx-dot {
+    display: none !important;
+  }
+  .notice .notice-item[data-blink="shine"] .nfx-text {
+    color: #fff;
   }
 }

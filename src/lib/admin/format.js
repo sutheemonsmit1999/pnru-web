@@ -102,3 +102,21 @@ export const FLASH = {
   avatar: "เปลี่ยนรูปโปรไฟล์แล้ว",
   "avatar-removed": "เอารูปโปรไฟล์ออกแล้ว ใช้อักษรย่อของชื่อแทน",
 };
+
+/** เวลาตอนนี้ (เวลาไทย) แบบ MySQL "2026-12-18 09:30:00" ไว้เทียบกับช่อง starts_at / ends_at */
+const nowTH = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 19).replace("T", " ");
+
+/** สถานะตามช่วงเวลาของรายการที่ตั้งวันเริ่ม-หมดได้: [คลาสของป้าย, ข้อความ] */
+export function liveState(r) {
+  const now = nowTH();
+  if (!Number(r.is_active)) return ["off", "ปิดอยู่"];
+  if (r.starts_at && String(r.starts_at) > now) return ["pending", `เริ่ม ${thDate(r.starts_at)}`];
+  if (r.ends_at && String(r.ends_at) < now) return ["archived", "หมดเวลาแล้ว"];
+  return ["on", "กำลังแสดง"];
+}
+
+/** ช่วงวันที่ เช่น "1 ธ.ค. 69 → 10 ธ.ค. 69" */
+export const rangeText = (r) =>
+  r.starts_at || r.ends_at
+    ? `${r.starts_at ? thDate(r.starts_at) : "ตอนนี้"} → ${r.ends_at ? thDate(r.ends_at) : "ไม่มีกำหนด"}`
+    : "ไม่มีกำหนด";

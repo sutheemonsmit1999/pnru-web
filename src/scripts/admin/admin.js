@@ -158,16 +158,61 @@ $$("[data-reveal]").forEach((btn) => {
   });
 });
 
-// 9) ดูรูปก่อนอัปโหลด: <input type="file" data-preview="id ของ img">
-$$("[data-preview]").forEach((input) => {
-  input.addEventListener("change", () => {
-    const img = document.getElementById(input.getAttribute("data-preview") ?? "");
-    const file = input instanceof HTMLInputElement ? input.files?.[0] : null;
-    if (img instanceof HTMLImageElement && file) {
-      img.src = URL.createObjectURL(file);
-      img.hidden = false;
+// 9) ไฟล์ที่เลือก (ยังไม่บันทึก): <input type="file" data-picked> + ถ้ามี data-preview="id ของ img" แสดงรูปให้ดูก่อน
+//    ใต้ช่องมีรายการไฟล์ที่เลือก ชื่อ ขนาด และปุ่ม × เอาไฟล์ที่เลือกผิดออกได้ทีละไฟล์
+//    (ผู้ใช้สั่ง 2026-12-18) เอาออกแล้วรูปตัวอย่างกลับเป็นรูปเดิมที่บันทึกไว้ (หรือซ่อนถ้ายังไม่มี)
+const fmtSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+$$("input[type=file][data-picked], input[type=file][data-preview]").forEach((input) => {
+  if (!(input instanceof HTMLInputElement)) return;
+  const img = document.getElementById(input.dataset.preview ?? "");
+  const startSrc = img instanceof HTMLImageElement ? (img.getAttribute("src") ?? "") : "";
+  let objectUrl = "";
+  const list = document.createElement("ul");
+  list.className = "picked";
+  list.hidden = true;
+  (input.closest("label") ?? input).after(list);
+
+  const render = () => {
+    const files = [...(input.files ?? [])];
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = "";
+    if (img instanceof HTMLImageElement) {
+      if (files[0]) objectUrl = URL.createObjectURL(files[0]);
+      img.src = objectUrl || startSrc;
+      img.hidden = !(objectUrl || startSrc);
     }
-  });
+    list.replaceChildren(
+      ...files.map((f, i) => {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        name.className = "picked-name";
+        name.textContent = f.name;
+        name.title = f.name;
+        const size = document.createElement("small");
+        size.textContent = fmtSize(f.size);
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "picked-del";
+        del.textContent = "×";
+        del.setAttribute("aria-label", `เอาไฟล์ ${f.name} ออก`);
+        del.title = "เอาไฟล์นี้ออก (ยังไม่ได้บันทึก)";
+        del.addEventListener("click", () => {
+          // เอาไฟล์ออกทีละไฟล์: สร้างรายการไฟล์ใหม่ที่ไม่มีไฟล์นี้
+          const dt = new DataTransfer();
+          files.forEach((x, j) => {
+            if (j !== i) dt.items.add(x);
+          });
+          input.files = dt.files;
+          render();
+          input.focus();
+        });
+        li.append(name, size, del);
+        return li;
+      }),
+    );
+    list.hidden = files.length === 0;
+  };
+  input.addEventListener("change", render);
 });
 
 // 10) ปุ่ม … (RowMenu.astro): เปิดได้ทีละอัน วางกล่องคำสั่งชิดขวาใต้ปุ่ม (position: fixed ไม่ถูกตารางตัด)

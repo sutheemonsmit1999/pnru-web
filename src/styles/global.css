@@ -6,13 +6,13 @@
 @import "./base/tokens.css";
 @import "./base/base.css";
 @import "./base/components.css";
+@import "./base/hero-fx.css"; /* ลูกเล่นเปลี่ยนภาพหน้าแรก (ใช้ร่วมกับหลังบ้าน) */
 
 /* 2) โครงหน้า: ส่วนหัว กล่องค้นหา แถบคุกกี้ */
 @import "./layout/layout.css";
 @import "./layout/header.css";
 @import "./layout/splash.css";
 @import "./layout/search.css";
-@import "./layout/cookie-bar.css";
 @import "./layout/page-transition.css";
 @import "./layout/smooth-scroll.css";
 @import "./layout/page-head.css";
@@ -24,6 +24,7 @@
 @import "./components/news-popup.css";
 @import "./components/search-dropdown.css";
 @import "./components/pager.css";
+@import "./components/img-wait.css";
 
 /* 4) หน้าแรก: 8 ฉาก เรียงตามลำดับบนหน้า */
 @import "./sections/hero.css";

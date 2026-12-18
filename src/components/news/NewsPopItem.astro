@@ -23,7 +23,11 @@ const iso = (d) => (d?.toISOString ? d.toISOString() : d);
 
 <template id={`npop-${n.id}`}>
   <div class="np-top cat-bg" data-cat={n.category_slug}>
-    {n.cover ? <img src={withBase(n.cover)} alt="" decoding="async" /> : <span class="np-mark">PNRU</span>}
+    {n.cover ? (
+      <img src={withBase(n.cover)} alt="" decoding="async" data-fit="whole" />
+    ) : (
+      <span class="np-mark">PNRU</span>
+    )}
     <span class="np-chip">{cat}</span>
   </div>
   <div class="np-body">

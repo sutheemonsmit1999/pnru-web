@@ -464,16 +464,24 @@
   flex-direction: column;
   gap: 14px;
 }
+/* กดได้เฉพาะตัวจุด: ป้ายชื่อฉากลอยออกทางซ้ายตอนชี้ ไม่กินพื้นที่
+   (เดิมป้ายที่ซ่อนอยู่กว้าง ~115px บังปุ่มของภาพหน้าหลักทางขวา กดไม่ติด) */
 .dots a {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
+  justify-content: center;
+  width: 22px;
+  min-height: 22px;
   font-size: 0.7812rem;
   font-weight: 600;
   color: var(--color-ink3);
 }
 .dots a span {
+  position: absolute;
+  right: calc(100% + 4px);
+  white-space: nowrap;
+  pointer-events: none;
   opacity: 0;
   transform: translateX(6px);
   transition: 0.25s var(--ease);

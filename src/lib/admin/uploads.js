@@ -17,6 +17,10 @@ function sniff(buf) {
     return { ext: "png", mime: "image/png", kind: "image" };
   if (buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP")
     return { ext: "webp", mime: "image/webp", kind: "image" };
+  // 2 ชนิดนี้รับเฉพาะที่ส่ง extra มา (เช่น ภาพหน้าแรก) ที่อื่นยังรับแค่ jpg/png/webp
+  if (buf.toString("ascii", 4, 8) === "ftyp" && /avi[fs]/.test(buf.toString("ascii", 8, 12)))
+    return { ext: "avif", mime: "image/avif", kind: "image", extra: true };
+  if (buf.toString("ascii", 0, 4) === "GIF8") return { ext: "gif", mime: "image/gif", kind: "image", extra: true };
   if (buf.toString("ascii", 0, 5) === "%PDF-") return { ext: "pdf", mime: "application/pdf", kind: "pdf" };
   return null;
 }
@@ -27,10 +31,11 @@ export const isFile = (f) => f && typeof f === "object" && typeof f.arrayBuffer 
 /**
  * บันทึกไฟล์ 1 ไฟล์
  * @param {File} file
- * @param {{ kind: "image"|"pdf", maxMB: number, adminId: number }} opts
+ * @param {{ kind: "image"|"pdf", maxMB: number, adminId: number, extra?: boolean }} opts
+ *   extra = รับ AVIF และ GIF เพิ่ม (ภาพหน้าแรก)
  * @returns {Promise<{ id:number, path:string, name:string, size:number, width?:number, height?:number } | { error:string }>}
  */
-export async function saveUpload(file, { kind, maxMB, adminId }) {
+export async function saveUpload(file, { kind, maxMB, adminId, extra = false }) {
   const name = String(file?.name ?? "ไฟล์").slice(0, 255);
   if (!isFile(file)) return { error: "ไม่ได้เลือกไฟล์" };
   if (file.size > maxMB * MB) return { error: `${name} ใหญ่เกิน ${maxMB} MB` };
@@ -40,8 +45,9 @@ export async function saveUpload(file, { kind, maxMB, adminId }) {
 
   const buf = Buffer.from(await file.arrayBuffer());
   const type = sniff(buf);
-  if (!type || type.kind !== kind) {
-    return { error: kind === "pdf" ? `${name} ไม่ใช่ไฟล์ PDF` : `${name} ไม่ใช่รูป JPG, PNG หรือ WebP` };
+  if (!type || type.kind !== kind || (type.extra && !extra)) {
+    if (kind === "pdf") return { error: `${name} ไม่ใช่ไฟล์ PDF` };
+    return { error: `${name} ไม่ใช่รูป ${extra ? "JPG, PNG, WebP, AVIF หรือ GIF" : "JPG, PNG หรือ WebP"}` };
   }
 
   const now = new Date();

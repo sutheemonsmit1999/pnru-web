@@ -127,10 +127,10 @@ const csv = `/admin/audit.csv${Astro.url.search}`;
         <AdminIcon name="search" />
         <span class="sr-only">ค้นหา</span>
         <input class="inp" type="search" name="q" value={f.q} placeholder="ค้นหาชื่อข่าว หรือผู้ใช้…" />
+        <button class="search-go" type="submit">
+          ค้นหา
+        </button>
       </label>
-      <button class="btn btn-sm" type="submit">
-        ค้นหา
-      </button>
     </form>
 
     {groups.map((g) => (

@@ -6,3 +6,7 @@
 @import "./admin/layout.css"; /* แถบเมนูซ้าย โปรไฟล์ แถบบนมือถือ */
 @import "./admin/ui.css"; /* ปุ่ม การ์ด ตาราง ฟอร์ม ป้ายสถานะ */
 @import "./admin/pages.css"; /* ส่วนเฉพาะของแต่ละหน้า */
+@import "./sections/notice-bar.css"; /* แถบประกาศเด่น (พรีวิวในหลังบ้าน ใช้ไฟล์เดียวกับหน้าเว็บ) */
+@import "./base/hero-fx.css"; /* ลูกเล่นเปลี่ยนภาพหน้าแรก (ใช้ร่วมกับหน้าเว็บ) */
+@import "./admin/hero.css"; /* ภาพหน้าแรก */
+@import "./admin/faculties.css"; /* คณะและสาขา */

@@ -107,98 +107,336 @@
   font-weight: 700;
 }
 
-/* รูปซ้อน 3D
-   - ทุกรูปแสดงเต็มภาพตามสัดส่วนจริง ไม่ตัดขอบ: กำหนดแค่ความกว้าง ความสูงตามรูปเอง
-   - กรอบสัดส่วน 4:3 คงที่ทุกขนาดจอ จอเล็กลงทั้งชุดย่อลงเท่ากัน ตำแหน่งรูปไม่ขยับ */
+/* ภาพหลัก (เปลี่ยนจากหลังบ้าน /admin/site/hero) มีได้หลายภาพ เปลี่ยนเป็นสไลด์
+   - กรอบสัดส่วน 3:2 คงที่ทุกขนาดจอ ภาพซ้อนกันอยู่ในกรอบเดียว ภาพที่แสดงอยู่มีคลาส .on
+   - สูงไม่เกินราว 58% ของจอ (87vh x 2/3) จอเตี้ยภาพก็ไม่ดันส่วนค้นหาตกจอ
+   - แอนิเมชัน: ภาพถ่ายเปิดม่านจากขวาแล้วซูมออกช้าๆ (Ken Burns) ภาพเก่ามืดลงข้างหลัง
+     ภาพไม่มีพื้นหลังลอยขึ้นจากด้านล่างแล้วลอยขึ้นลงเบาๆ
+   - เวลาแต่ละภาพ = เส้นทองขีดปัจจุบันใน .prog (6 วินาที) สคริปต์ใน Hero.astro ฟัง animationend แล้วเปลี่ยนภาพ */
 .hero .stage {
+  --hero-r: 22px;
+  --hero-time: 6s;
   position: relative;
   justify-self: end;
-  /* สูงไม่เกินราว 58% ของจอ (77vh x 3/4) */
-  width: min(91%, 77vh);
-  aspect-ratio: 4 / 3;
-  /* เว้นด้านขวาไว้: รูปเล็กกับป้ายยื่นออกนอกกรอบ (ยิ่งตอนเอียง)
-     จะได้ห่างขอบจอไม่น้อยกว่าตัวหนังสือฝั่งซ้าย */
-  margin-right: 9%;
-  perspective: 1400px;
-  /* จอสัมผัส: ลากนิ้วซ้ายขวาบนรูปเพื่อเอียงได้ ส่วนลากขึ้นลงยังเลื่อนหน้าตามปกติ */
+  width: min(100%, 87vh);
+}
+.hero .slides {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  /* ปัดนิ้วซ้ายขวาเปลี่ยนภาพ ลากขึ้นลงยังเลื่อนหน้าตามปกติ */
   touch-action: pan-y;
 }
-.hero .stack {
+.hero .shot {
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-  transition: transform 0.6s var(--ease);
+  margin: 0;
+  visibility: hidden;
 }
-.hero .card {
-  position: absolute;
+.hero .shot.on {
+  z-index: 2;
+  visibility: visible;
+}
+.hero .shot.leaving {
+  z-index: 1;
+  visibility: visible;
+}
+.hero .shot picture,
+.hero .shot > picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* ภาพถ่าย: เต็มกรอบ ตัดขอบโดยรักษาจุดสำคัญ (--focal) มุมมน มีเงา */
+.hero .shot.photo {
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--hero-r);
+  background: var(--color-g800);
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.65);
 }
-.hero .card img {
-  width: 100%;
+.hero .shot.photo > picture > img {
+  object-fit: cover;
+  object-position: var(--focal, 50% 50%);
+  transform-origin: var(--focal, 50% 50%);
 }
-.hero .c-main {
-  top: 12%;
-  left: 10%;
-  width: 84%;
-  transform: translateZ(40px);
+/* ภาพไม่มีพื้นหลัง: แสดงเต็มภาพไม่ตัด ชิดล่าง เงาเกาะตามรูปทรงของภาพ */
+.hero .shot.cutout > picture > img {
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 28px 30px rgba(0, 0, 0, 0.45));
 }
-.hero .c-main figcaption {
+
+/* --- ลูกเล่นตอนภาพเข้ามา: เลือกทีละภาพในหลังบ้าน (data-fx) keyframes อยู่ใน base/hero-fx.css ---
+   ใช้ fill-mode backwards: จบแล้วไม่ค้าง clip-path ไว้ เงาของภาพจึงกลับมาครบ */
+.hero .shot.on {
+  animation: 1.1s var(--ease) backwards;
+}
+.hero .shot.on[data-fx="curtain"] {
+  animation-name: hero-fx-curtain;
+}
+.hero .shot.on[data-fx="fade"] {
+  animation-name: hero-fx-fade;
+  animation-duration: 1.2s;
+}
+.hero .shot.on[data-fx="circle"] {
+  animation-name: hero-fx-circle;
+  animation-duration: 1.3s;
+}
+.hero .shot.on[data-fx="slide"] {
+  animation-name: hero-fx-slide;
+}
+.hero .shot.on[data-fx="flip"] {
+  animation-name: hero-fx-flip;
+  animation-duration: 1.2s;
+}
+.hero .shot.on[data-fx="blur"] {
+  animation-name: hero-fx-blur;
+  animation-duration: 1.3s;
+}
+.hero .shot.on[data-fx="rise"] {
+  animation-name: hero-fx-rise;
+  animation-duration: 1s;
+}
+
+/* ภาพเดิมตอนออก: จางหายท้ายสุด (เลื่อนเข้า = ภาพเดิมเลื่อนออกซ้าย) ภาพถ่ายมืดและย่อลงเล็กน้อย */
+.hero .shot.leaving {
+  animation: hero-out 1.1s ease-in both;
+}
+.hero .shot.leaving[data-out="slide"] {
+  animation: hero-fx-slide-out 1.1s var(--ease) both;
+}
+.hero .shot.photo.leaving > picture > img {
+  animation: hero-dim 1.1s var(--ease) both;
+}
+@keyframes hero-out {
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes hero-dim {
+  to {
+    transform: scale(0.96);
+    filter: brightness(0.45);
+  }
+}
+
+/* ระหว่างแสดง: ภาพถ่ายซูมออกช้าๆ (Ken Burns) ลำดับคู่/คี่เลื่อนคนละทิศ · ภาพไม่มีพื้นหลังลอยขึ้นลงเบาๆ */
+.hero .shot.photo.on > picture > img {
+  animation: hero-zoom calc(var(--hero-time) + 1.5s) cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+.hero .shot.photo.on.alt > picture > img {
+  animation-name: hero-zoom-alt;
+}
+.hero .shot.cutout.on > picture {
+  animation: hero-float 5s ease-in-out 1s infinite alternate;
+}
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.1) translateX(1.5%);
+  }
+}
+@keyframes hero-zoom-alt {
+  from {
+    transform: scale(1.1) translateX(-1.5%);
+  }
+}
+@keyframes hero-float {
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+/* กดหยุด: ภาพนิ่งสนิท (ซูม/ลอยค้างไว้ตรงนั้น) ภาพที่กดเปลี่ยนตอนหยุดอยู่ (.still) ไม่ซูมไม่ลอย */
+.hero .stage.stopped .shot > picture,
+.hero .stage.stopped .shot > picture > img {
+  animation-play-state: paused;
+}
+.hero .shot.still > picture,
+.hero .shot.still > picture > img {
+  animation: none;
+}
+
+.hero .shot figcaption {
   position: absolute;
-  left: 24px;
-  top: 18px;
+  left: 20px;
+  bottom: 18px;
   z-index: 2;
-  /* ไม่ให้ยาวไปมุมขวาบนที่รูปเล็กทับอยู่: ยาวเกินให้ขึ้นบรรทัดใหม่ */
-  max-width: calc(70% - 24px);
-  padding: 4px 12px;
+  max-width: calc(100% - 40px);
+  padding: 5px 14px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--color-g950) 50%, transparent);
+  background: color-mix(in srgb, var(--color-g950) 55%, transparent);
   backdrop-filter: blur(6px);
   font-size: 0.8438rem;
+  line-height: 1.5;
   color: var(--color-on-dark);
 }
-.hero .c-a {
-  width: 34%;
-  left: -4%;
-  bottom: 0;
-  border: 5px solid #fff;
-  transform: translateZ(110px) rotate(-4deg);
+/* ป้ายเลื่อนขึ้นตามมาหลังภาพเปิด */
+.hero .stage.many .shot.on figcaption {
+  animation: hero-cap 0.7s var(--ease) 0.5s both;
 }
-.hero .c-b {
-  width: 30%;
-  right: -2%;
-  top: -2%;
-  border: 5px solid #fff;
-  transform: translateZ(80px) rotate(5deg);
+@keyframes hero-cap {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
-.hero .badge {
-  position: absolute;
-  right: 4%;
-  bottom: 4%;
+
+/* เส้นเวลาใต้ภาพ: เส้นทองเล็ก 1 ขีดต่อ 1 ภาพ ขีดปัจจุบันวิ่งเต็มแล้วเปลี่ยนภาพ */
+.hero .prog {
   display: flex;
-  gap: 14px;
-  align-items: center;
-  padding: 16px 20px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.96);
-  color: var(--color-ink);
-  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.6);
-  transform: translateZ(150px);
+  gap: 6px;
+  width: min(42%, 220px);
+  margin: 14px auto 0;
 }
-.hero .badge .n {
-  font-family: var(--font-serif);
-  font-size: 40px;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--color-g700);
+.hero .prog span {
+  flex: 1;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-on-dark) 18%, transparent);
 }
-.hero .badge small {
+.hero .prog i {
   display: block;
-  max-width: 15ch;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-gold);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.hero .prog .done i {
+  transform: none;
+  background: color-mix(in srgb, var(--color-gold) 55%, transparent);
+}
+.hero .prog .now i {
+  animation: hero-prog var(--hero-time) linear both;
+}
+.hero .stage.paused .prog .now i {
+  animation-play-state: paused;
+}
+@keyframes hero-prog {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ปุ่มสไลด์: ซ่อนไว้ แตะภาพแล้วขึ้น (คลาส .show) หรือโฟกัสด้วยคีย์บอร์ด
+   - ลูกศรก่อนหน้า/ถัดไป วงกลมกระจกฝ้า กลางขอบซ้าย/ขวาของภาพ
+   - ปุ่มหยุด/เล่น + เลขภาพ มุมขวาล่าง (ป้ายข้อความอยู่มุมซ้ายล่าง ไม่ทับกัน) */
+.hero .stage.many .slides {
+  cursor: pointer;
+}
+.hero .ctrls {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+/* ซ่อนแบบโปร่งใส (ไม่ใช้ visibility: hidden) ให้ยังกด Tab มาโฟกัสได้ โฟกัสแล้วปุ่มขึ้นเอง */
+.hero .ctrls .nav,
+.hero .ctrls .bar {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.35s var(--ease),
+    transform 0.35s var(--ease);
+}
+.hero .stage.show .ctrls .nav,
+.hero .stage.show .ctrls .bar,
+.hero .stage:has(.ctrls :focus-visible) .ctrls .nav,
+.hero .stage:has(.ctrls :focus-visible) .ctrls .bar {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.hero .ctrls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-g950) 45%, transparent);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+.hero .ctrls button:hover {
+  background: color-mix(in srgb, var(--color-g950) 70%, transparent);
+  color: var(--color-gold2);
+}
+.hero .ctrls button:active {
+  transform: scale(0.92);
+}
+.hero .ctrls button:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.hero .ctrls .ico {
+  width: 20px;
+  height: 20px;
+}
+.hero .ctrls .nav {
+  top: 50%;
+  margin-top: -22px;
+}
+.hero .ctrls .prev {
+  left: 14px;
+  transform: translateX(-8px);
+}
+.hero .ctrls .next {
+  right: 14px;
+  transform: translateX(8px);
+}
+.hero .ctrls .prev .ico {
+  transform: rotate(180deg);
+}
+.hero .ctrls .bar {
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 12px 0 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--color-g950) 45%, transparent);
+  backdrop-filter: blur(10px);
+  transform: translateY(8px);
+}
+.hero .ctrls .bar .play {
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+}
+.hero .ctrls .i-play,
+.hero .stage.stopped .ctrls .i-pause {
+  display: none;
+}
+.hero .stage.stopped .ctrls .i-play {
+  display: block;
+}
+.hero .ctrls .count {
+  color: rgba(255, 255, 255, 0.75);
   font-size: 0.8125rem;
-  line-height: 1.4;
-  color: var(--color-ink2);
+  font-variant-numeric: tabular-nums;
+}
+.hero .ctrls .count b {
+  color: #fff;
+}
+/* ปุ่มขึ้นอยู่: ป้ายข้อความเว้นที่ให้ปุ่มมุมขวาล่าง */
+.hero .stage.show .shot figcaption {
+  max-width: calc(100% - 150px);
 }
 
 /* ฉันคือ + ค้นหา
@@ -384,95 +622,75 @@
     padding-top: 100px;
     padding-bottom: 56px;
   }
-  /* รูปเล็ก ป้าย 134 ปี และคำบรรยายรูป ย่อลง จะได้ไม่ทับกัน */
-  .hero .c-a {
-    width: 30%;
+  .hero .stage {
+    width: min(100%, 80vh);
   }
-  .hero .c-main figcaption {
+  .hero .shot figcaption {
     left: 14px;
-    top: 12px;
-    max-width: calc(70% - 14px);
-    font-size: 0.75rem;
-  }
-  .hero .badge {
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: 14px;
-  }
-  .hero .badge .n {
-    font-size: 30px;
-  }
-  .hero .badge small {
+    bottom: 12px;
+    max-width: calc(100% - 28px);
     font-size: 0.75rem;
   }
 }
-/* มือถือ (ต่ำกว่า 768px): คอลัมน์เดียว รูปอยู่ใต้หัวข้อ
-   ชุดรูปกว้างไม่เต็มจอ เว้นซ้ายขวาเท่ากัน รูปเอียงแล้วก็ยังห่างขอบจอ
-   และใช้มุมมอง 3D ที่ไกลขึ้น */
+/* มือถือ (ต่ำกว่า 768px): คอลัมน์เดียว ภาพอยู่ใต้หัวข้อ เต็มความกว้างของเนื้อหา */
 @media (max-width: 767px) {
   .hero .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); /* minmax กันข้อความยาวดันคอลัมน์จนภาพล้นจอ */
   }
   .hero .stage {
     justify-self: center;
-    width: min(84%, 560px);
-    margin: 0;
-    perspective: 2400px;
-  }
-  .hero .c-main {
-    left: 6%;
-    width: 88%;
-  }
-  .hero .c-b {
-    top: 0;
-    right: 0;
-  }
-  .hero .c-a {
-    left: 0;
-    bottom: 0;
-  }
-  .hero .badge {
-    right: 0;
-    bottom: 3%;
+    width: min(100%, 560px);
   }
 }
 @media (max-width: 700px) {
+  .hero .ctrls .prev {
+    left: 8px;
+  }
+  .hero .ctrls .next {
+    right: 8px;
+  }
+  .hero .ctrls .bar {
+    right: 8px;
+    bottom: 8px;
+  }
+  .hero .stage.show .shot figcaption {
+    max-width: calc(100% - 128px);
+  }
   .hero .grid {
     padding: 96px 20px 44px;
   }
   .hero .finder {
     padding: 0 16px 20px;
   }
-  .hero .c-a,
-  .hero .c-b {
-    border-width: 4px;
+  .hero .stage {
+    --hero-r: 16px;
   }
-  .hero .c-main figcaption {
-    left: 12px;
-    top: 10px;
-    max-width: calc(70% - 12px);
+  .hero .shot figcaption {
+    left: 10px;
+    bottom: 10px;
+    max-width: calc(100% - 20px);
+    padding: 4px 12px;
   }
 }
-/* มือถือจอเล็ก: รูปเล็กกับป้าย 134 ปี ย่อลงอีก จะได้ไม่ทับกัน */
-@media (max-width: 420px) {
-  .hero .c-a {
-    width: 27%;
-  }
-  .hero .badge {
-    gap: 8px;
-    padding: 8px 12px;
-  }
-  .hero .badge .n {
-    font-size: 24px;
-  }
-  .hero .badge small {
-    max-width: 13ch;
-    font-size: 0.6875rem;
+/* มือถือแนวนอน: จอเตี้ย ภาพต้องไม่สูงเกินครึ่งจอ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hero .stage {
+    width: min(100%, 112vh);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero .ln > span {
     transform: none;
+  }
+  /* ลดการเคลื่อนไหว: เปลี่ยนภาพทันที ไม่ซูม ไม่ลอย (สไลด์ไม่เปลี่ยนเอง สคริปต์หยุดไว้) */
+  .hero .shot,
+  .hero .shot > picture,
+  .hero .shot > picture > img,
+  .hero .shot figcaption {
+    animation: none !important;
+  }
+  .hero .shot.leaving {
+    visibility: hidden;
   }
   .hero #stars {
     display: none;
@@ -496,9 +714,17 @@
     font-size: 0.7812rem;
   }
 }
-/* เลือกตัวอักษรใหญ่ (ปุ่ม ก ก ก): ให้ป้ายตัดขึ้นบรรทัดใหม่ได้ ไม่ล้นจอ */
+/* เลือกตัวอักษรใหญ่ (ปุ่ม ก ก ก) หรือภาษาอังกฤษบนมือถือ (ข้อความยาวกว่าไทย):
+   ให้ป้ายตัดขึ้นบรรทัดใหม่ได้ ไม่ล้นจอ */
 @media (max-width: 1100px) {
   html[data-text] .hero .since {
+    flex-wrap: wrap;
+    white-space: normal;
+    border-radius: 22px;
+  }
+}
+@media (max-width: 420px) {
+  html[lang="en"] .hero .since {
     flex-wrap: wrap;
     white-space: normal;
     border-radius: 22px;

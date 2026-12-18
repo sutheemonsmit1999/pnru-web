@@ -3,7 +3,7 @@
 // 2) ยังไม่เข้าระบบ → ส่งไปหน้าเข้าสู่ระบบ
 // 3) POST ต้องมาจากเว็บเดียวกัน (Origin ตรงกัน) กันเว็บอื่นแอบส่งฟอร์ม
 // 4) ต้องเปลี่ยนรหัสผ่านก่อน → บังคับไปหน้าบัญชีของฉัน
-// 5) ทุกหน้าหลังบ้าน: ไม่เก็บ cache ห้ามฝังใน iframe ของเว็บอื่น
+// 5) ทุกหน้าหลังบ้าน: ไม่เก็บ cache ห้ามฝังใน iframe (ยกเว้นหน้าดูตัวอย่างภาพหน้าแรก ฝังได้ในเว็บเดียวกัน)
 import { defineMiddleware } from "astro:middleware";
 import { readSession } from "./lib/admin/session.js";
 
@@ -37,7 +37,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
   const res = await next();
   res.headers.set("Cache-Control", "no-store");
-  res.headers.set("X-Frame-Options", "DENY");
+  // หน้าดูตัวอย่าง (ภาพหน้าแรก, ชีวิตในรั้ว) เปิดใน iframe ของหน้าหลังบ้าน (เว็บเดียวกันเท่านั้น)
+  const embeddable = ["/admin/site/hero-preview", "/admin/life/preview"].includes(path);
+  res.headers.set("X-Frame-Options", embeddable ? "SAMEORIGIN" : "DENY");
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("Referrer-Policy", "same-origin");
   return res;

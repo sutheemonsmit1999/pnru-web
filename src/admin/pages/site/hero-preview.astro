@@ -1,0 +1,21 @@
+---
+// /admin/site/hero-preview ดูตัวอย่างภาพหน้าแรกในฉาก "หน้าหลัก" ของจริง (ใช้ Hero.astro ตัวเดียวกับหน้าเว็บ)
+// - ?id=…  ภาพเดียว แสดงได้แม้ภาพยังปิดอยู่หรือยังไม่ถึงวัน
+// - ไม่มี id  สไลด์ทั้งชุดที่หน้าเว็บกำลังแสดงอยู่
+// หน้า /admin/site/hero เปิดหน้านี้ใน iframe แล้วสลับขนาดจอ
+// middleware ยอมให้หน้านี้ฝังใน iframe ได้เฉพาะเว็บเดียวกัน (SAMEORIGIN) หน้าหลังบ้านอื่นห้ามฝังทั้งหมด
+import Layout from "../../../layouts/Layout.astro";
+import Hero from "../../../components/home/sections/Hero.astro";
+import { can, forbidden } from "../../../lib/admin/perms.js";
+import { getHeroById, getLiveHeroes } from "../../../lib/hero.js";
+
+if (!can(Astro.locals.admin, "site")) return forbidden();
+const id = Number(Astro.url.searchParams.get("id")) || 0;
+const one = id ? await getHeroById(id, "th") : null;
+if (id && !one) return new Response("ไม่พบภาพนี้", { status: 404 });
+const images = one ? [one] : await getLiveHeroes("th");
+---
+
+<Layout title="ตัวอย่างภาพหน้าแรก">
+  <Hero images={images} />
+</Layout>

@@ -494,6 +494,28 @@ html.fac-lock {
 .fac .prog:hover .bg img {
   transform: scale(1.06);
 }
+/* ภาพที่ admin ใส่ (CardPhoto.astro) แบบ "เห็นทั้งภาพ" (contain): ไม่ตัด ไม่บิดสัดส่วน
+   ที่ว่างรอบภาพเติมด้วยภาพเดียวกันแบบเบลอ จึงไม่เป็นแถบสีเปล่า */
+.fac .ph .cp-img,
+.fac .bg .cp-img {
+  position: relative;
+}
+.fac .ph img.cp-img.contain,
+.fac .bg img.cp-img.contain {
+  object-fit: contain;
+}
+.fac .ph .cp-blur,
+.fac .bg .cp-blur,
+.fac .fc:hover .ph .cp-blur,
+.fac .prog:hover .bg .cp-blur {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  filter: blur(18px) saturate(1.1);
+  opacity: 0.85;
+  transform: scale(1.2);
+}
+
 /* ภาพเส้นประจำสาขาบนพื้นขาว: เงาเบาลง พื้นจาง (.s) และจุดขาว (.w) ใช้สีคณะแทน ไม่งั้นจะหายไปกับพื้นขาว */
 .fac .fdlg svg.part {
   filter: drop-shadow(0 8px 14px rgba(15, 26, 20, 0.14));
@@ -809,6 +831,7 @@ button.prog {
   color: color-mix(in srgb, var(--c1) 85%, transparent);
 }
 .fac .pd-info {
+  min-width: 0; /* ไม่ให้ข้อความยาว (อังกฤษ ตัวใหญ่) ดันคอลัมน์ล้นกล่อง */
   padding-top: 4px;
 }
 .fac .pd-info > * {
@@ -839,7 +862,8 @@ button.prog {
 }
 .fac .facts {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* 3 ช่องเรียงกัน ที่ไม่พอ (ตัวอักษรใหญ่ จอแคบ) ช่องสุดท้ายลงบรรทัดใหม่เอง */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
   gap: 10px;
   margin: 20px 0 24px;
   padding: 0;

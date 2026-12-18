@@ -3,7 +3,6 @@
 import Icon from "../../ui/Icon.astro";
 import Link from "../../ui/Link.astro";
 import NewsPopItem from "../../news/NewsPopItem.astro";
-import NoticeBar from "../NoticeBar.astro";
 import { getHomeNews } from "../../../lib/news.js";
 import { getHomeAlbums } from "../../../lib/albums.js";
 import { newsHref, withBase } from "../../../lib/links.js";
@@ -44,8 +43,6 @@ const albumPop = (a) => a.pop;
 
 <section class="news" id="news" data-source={source}>
   <div class="wrap">
-    <!-- แถบประกาศเด่น (ตั้งในหลังบ้าน) ไม่มีประกาศ = ไม่แสดงอะไร -->
-    <NoticeBar />
     <div class="head">
       <div>
         <p class="eyebrow rv">{t(ui.kicker)}</p>

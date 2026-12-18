@@ -1,0 +1,22 @@
+---
+// แท็บของหน้า "หน้าแรกและประกาศ" ใช้ร่วมกัน: /admin/site (ประกาศ, หน้าต้อนรับ) · /admin/site/hero (ภาพหน้าแรก)
+// current = "hero" | "notice" | "splash" · เรียง ภาพหน้าแรก → แถบประกาศเด่น → หน้าต้อนรับ (ผู้ใช้สั่ง 2026-12-18)
+const { current } = Astro.props;
+const TABS = [
+  { id: "hero", href: "/admin/site/hero", label: "ภาพหน้าแรก" },
+  { id: "notice", href: "/admin/site?tab=notice", label: "แถบประกาศเด่น" },
+  { id: "splash", href: "/admin/site?tab=splash", label: "หน้าต้อนรับวันสำคัญ" },
+];
+---
+
+<nav class="chips subtabs" aria-label="ส่วนที่จัดการ">
+  {TABS.map((t) => (
+    <a
+      class:list={["chip", { on: current === t.id }]}
+      href={t.href}
+      aria-current={current === t.id ? "page" : undefined}
+    >
+      {t.label}
+    </a>
+  ))}
+</nav>

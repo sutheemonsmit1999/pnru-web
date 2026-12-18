@@ -1,15 +1,32 @@
 ---
-// ฉาก 1 · หน้าหลัก: พาดหัว + รูปซ้อน 3D + "ฉันคือ" + ค้นหา
+// ฉาก 1 · หน้าหลัก: พาดหัว + ภาพหลัก (สไลด์ได้หลายภาพ) + แถบประกาศเด่น + "ฉันคือ" + ค้นหา
+// ภาพเปลี่ยนได้จากหลังบ้าน /admin/site/hero (src/lib/hero.js) แต่ละภาพมี 2 แบบ
+// - photo  ภาพถ่ายเต็มกรอบ 3:2 ตัดขอบโดยรักษาจุดสำคัญ (focal) ไว้ทุกขนาดจอ
+// - cutout ภาพไม่มีพื้นหลัง แสดงเต็มภาพไม่ตัด ลอยบนพื้นหลังเว็บ
+// มีหลายภาพ: เปลี่ยนเองทุก 6 วินาที (เส้นทองเล็กใต้ภาพบอกเวลา 1 ขีดต่อ 1 ภาพ) ปัดนิ้วเปลี่ยนภาพได้
+// ปุ่มก่อนหน้า/ถัดไป/หยุด ซ่อนไว้ แตะภาพ 1 ครั้งถึงขึ้น (ผู้ใช้สั่ง 2026-12-18) กดเล่นต่อแล้วปุ่มซ่อนเอง
+// ลูกเล่นตอนภาพเข้ามา เลือกทีละภาพในหลังบ้าน (data-fx, รายชื่อ HERO_FX ใน src/lib/hero.js, CSS ใน base/hero-fx.css)
+// ระหว่างแสดง: ภาพถ่ายซูมออกช้าๆ · ภาพไม่มีพื้นหลังลอยขึ้นลงเบาๆ · กดหยุดแล้วนิ่งสนิท
+// Astro.props.images: หน้าดูตัวอย่างในหลังบ้านส่งภาพที่ยังไม่เผยแพร่มาเอง
 import Icon from "../../ui/Icon.astro";
 import Link from "../../ui/Link.astro";
 import AgeText from "../../ui/AgeText.astro";
+import NoticeBar from "../NoticeBar.astro";
 import { OPEN_ROUND, PERSONAS } from "../../../data/site.js";
 import { getLang, useText } from "../../../i18n/index.js";
 import { UI } from "../../../i18n/ui.js";
-import { withBase } from "../../../lib/links.js";
+import { getLiveHeroes } from "../../../lib/hero.js";
 
-const t = useText(getLang(Astro));
+const lang = getLang(Astro);
+const t = useText(lang);
 const ui = UI.hero;
+/** @type {import("../../../lib/hero.js").HeroImage[]} */
+const images = Astro.props.images ?? (await getLiveHeroes(lang));
+const many = images.length > 1;
+const slideLabel = (i) =>
+  t(ui.slide)
+    .replace("{n}", String(i + 1))
+    .replace("{total}", String(images.length));
 // กลุ่ม "ฉันคือ" และลิงก์ด่วน แก้ที่ PERSONAS ใน src/data/site.js
 ---
 
@@ -41,29 +58,84 @@ const ui = UI.hero;
         </a>
       </div>
     </div>
-    <div class="stage" id="stage" aria-hidden="true">
-      <div class="stack" id="stack">
-        <figure class="card c-main">
-          <img src={withBase("/img/site/campus.jpg")} width="600" height="400" alt="" />
-          <figcaption>{t(ui.caption)}</figcaption>
-        </figure>
-        <figure class="card c-b">
-          <img src={withBase("/img/site/hero/ambassador.jpg")} width="450" height="300" alt="" />
-        </figure>
-        <figure class="card c-a">
-          <img src={withBase("/img/site/hero/workshop.jpg")} width="450" height="300" alt="" />
-        </figure>
-        <div class="badge">
-          <span class="n">
-            <AgeText text="{age}" />
-          </span>
-          <small>{t(ui.badge)}</small>
+    {/* ไม่มีภาพที่ใช้ได้: เว้นที่ภาพว่างไว้ ไม่แสดงอะไร (ผู้ใช้สั่ง 2026-12-18) */}
+    {images.length > 0 && (
+      <div
+        class:list={["stage", { many }]}
+        id="stage"
+        role={many ? "region" : undefined}
+        aria-roledescription={many ? "carousel" : undefined}
+        aria-label={many ? t(ui.slides) : undefined}
+      >
+        <div class="slides" aria-live={many ? "off" : undefined}>
+          {images.map((img, i) => (
+            <figure
+              class:list={["shot", img.mode, { on: i === 0 }]}
+              style={`--focal: ${img.focal}`}
+              data-fx={img.fx}
+              role={many ? "group" : undefined}
+              aria-roledescription={many ? "slide" : undefined}
+              aria-label={many ? slideLabel(i) : undefined}
+              aria-hidden={many && i > 0 ? "true" : undefined}
+              inert={many && i > 0}
+            >
+              <picture>
+                {img.srcMobile && <source media="(max-width: 767px)" srcset={img.srcMobile} />}
+                <img
+                  src={img.src}
+                  width={img.width}
+                  height={img.height}
+                  alt={img.alt}
+                  fetchpriority={i === 0 ? "high" : undefined}
+                  loading={i === 0 ? undefined : "lazy"}
+                  decoding="async"
+                />
+              </picture>
+              {img.caption && <figcaption>{img.caption}</figcaption>}
+            </figure>
+          ))}
+          {many && (
+            <div class="ctrls">
+              <button type="button" class="nav prev" aria-label={t(ui.prev)}>
+                <Icon name="chev" />
+              </button>
+              <button type="button" class="nav next" aria-label={t(ui.next)}>
+                <Icon name="chev" />
+              </button>
+              <div class="bar">
+                <button
+                  type="button"
+                  class="play"
+                  aria-label={t(ui.pause)}
+                  data-pause={t(ui.pause)}
+                  data-play={t(ui.play)}
+                >
+                  <Icon name="pause" class="i-pause" />
+                  <Icon name="play" class="i-play" />
+                </button>
+                <span class="count" aria-hidden="true">
+                  <b>1</b>/{images.length}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
+        {many && (
+          <div class="prog" aria-hidden="true">
+            {images.map((_, i) => (
+              <span class:list={{ now: i === 0 }}>
+                <i />
+              </span>
+            ))}
+          </div>
+        )}
       </div>
-    </div>
+    )}
   </div>
 
   <div class="finder">
+    <!-- แถบประกาศเด่น (ตั้งในหลังบ้าน) ไม่มีประกาศ = ไม่แสดงอะไร -->
+    <NoticeBar />
     <div class="finder-box">
       <div class="who" role="tablist" aria-label={t(ui.who)}>
         {PERSONAS.map((p, i) => (
@@ -156,72 +228,120 @@ const ui = UI.hero;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   requestAnimationFrame(() => document.body.classList.add("loaded"));
 
-  // รูปซ้อนเอียงแบบ 3D ได้ทุกขนาดจอ (คอม แท็บเล็ต มือถือ)
-  // - มีเมาส์: เอียงตามเมาส์
-  // - จอสัมผัส: เอียงตามนิ้วที่ลากบนรูป
-  // - ตอนไม่ได้ชี้หรือแตะรูป: เอียงเบาๆ ตามการเลื่อนหน้า
+  // สไลด์ภาพหลัก (มีมากกว่า 1 ภาพ)
+  // - เล่นเองตลอด หยุดเฉพาะตอนผู้ใช้กดปุ่มหยุด (หรือเลื่อนพ้นจอ / สลับแท็บ ซึ่งมองไม่เห็นอยู่แล้ว)
+  // - เวลาแต่ละภาพผูกกับเส้นทองขีดปัจจุบัน: วิ่งจบ (animationend) = ไปภาพถัดไป
+  // - ปุ่มซ่อนไว้: แตะ/คลิกภาพ 1 ครั้งปุ่มขึ้น แตะอีกครั้งซ่อน · กำลังเล่นอยู่แล้วไม่ได้กดอะไร 4 วินาที ปุ่มซ่อนเอง
+  //   กดหยุด ปุ่มค้างไว้ให้กดเล่นต่อ · กดเล่นต่อ ปุ่มซ่อน · ใช้คีย์บอร์ด (Tab) ปุ่มขึ้นเองเมื่อโฟกัส
+  // - ผู้ใช้ตั้ง "ลดการเคลื่อนไหว" ไว้: ไม่เปลี่ยนเอง (เริ่มแบบหยุด) กดปุ่มเปลี่ยนภาพเองได้
   const stage = document.getElementById("stage");
-  const stack = document.getElementById("stack");
-  if (!reduce) {
-    const home = document.getElementById("home");
-    // จำกัดมุมเอียง: อยู่ไกลรูปแค่ไหนก็เอียงไม่เกิน 7 องศา
-    const limit = (v) => Math.max(-0.5, Math.min(0.5, v));
-    const tilt = (x, y) => {
-      stack.style.transform = `rotateY(${limit(x) * 14}deg) rotateX(${-limit(y) * 10}deg)`;
-    };
-    const tiltAt = (e) => {
-      const r = stage.getBoundingClientRect();
-      tilt((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
+  if (stage?.classList.contains("many")) {
+    const slides = stage.querySelector(".slides");
+    const shots = [...stage.querySelectorAll(".shot")];
+    const segs = [...stage.querySelectorAll(".prog span")];
+    const playBtn = stage.querySelector(".play");
+    const count = stage.querySelector(".count b");
+    let cur = 0;
+    let paused = reduce;
+    let hideTimer = 0;
+    const holds = new Set(); // พักชั่วคราวเพราะมองไม่เห็น: offscreen, hidden
+
+    const sync = () => {
+      stage.classList.toggle("paused", paused || holds.size > 0);
+      stage.classList.toggle("stopped", paused);
+      playBtn.setAttribute("aria-label", paused ? playBtn.dataset.play : playBtn.dataset.pause);
+      // เล่นเองอยู่: ไม่อ่านทุกครั้งที่เปลี่ยน (รบกวนโปรแกรมอ่านหน้าจอ) · หยุดอยู่: อ่านภาพที่กดเปลี่ยน
+      slides.setAttribute("aria-live", paused ? "polite" : "off");
     };
 
-    let following = false; // true = กำลังเอียงตามเมาส์หรือนิ้ว
-    const tiltByScroll = () => {
-      if (following) return;
-      const r = stage.getBoundingClientRect();
-      const p = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
-      tilt(p * 0.6, p);
+    // แสดง/ซ่อนปุ่ม
+    const showCtrls = (on) => {
+      clearTimeout(hideTimer);
+      stage.classList.toggle("show", on);
+      if (on && !paused) hideTimer = setTimeout(() => stage.classList.remove("show"), 4000);
     };
 
-    home.addEventListener("pointermove", (e) => {
-      if (e.pointerType === "touch") return;
-      following = true;
-      tiltAt(e);
+    // เส้นเวลา: ขีดก่อนหน้าเต็ม ขีดปัจจุบันวิ่ง (สร้าง <i> ใหม่ให้เริ่มจาก 0) ขีดถัดไปว่าง
+    const drawProg = () => {
+      segs.forEach((s, i) => {
+        s.classList.toggle("done", i < cur);
+        s.classList.toggle("now", i === cur);
+      });
+      segs[cur].replaceChildren(document.createElement("i"));
+    };
+
+    const go = (n) => {
+      const next = (n + shots.length) % shots.length;
+      if (next === cur) return;
+      const old = shots[cur];
+      old.classList.remove("on");
+      old.classList.add("leaving");
+      old.setAttribute("aria-hidden", "true");
+      old.inert = true;
+      const now = shots[next];
+      old.dataset.out = now.dataset.fx ?? ""; // ภาพเดิมออกตามแบบของภาพใหม่ (เช่น เลื่อนเข้า = ภาพเดิมเลื่อนออก)
+      setTimeout(() => old.classList.remove("leaving"), 1100);
+      now.classList.remove("leaving");
+      // กดเปลี่ยนตอนหยุดอยู่: ภาพใหม่นิ่ง ไม่ซูมไม่ลอย (หยุดคือหยุดจริง)
+      now.classList.toggle("still", paused);
+      now.classList.add("on");
+      // ภาพลำดับคู่/คี่ ซูมคนละทิศ ไม่ซ้ำกันทุกภาพ
+      now.classList.toggle("alt", next % 2 === 1);
+      now.removeAttribute("aria-hidden");
+      now.inert = false;
+      cur = next;
+      count.textContent = String(cur + 1);
+      drawProg();
+    };
+
+    stage.querySelector(".prog").addEventListener("animationend", () => go(cur + 1));
+    stage.querySelector(".next").addEventListener("click", () => {
+      go(cur + 1);
+      showCtrls(true);
     });
-    home.addEventListener("pointerleave", (e) => {
-      if (e.pointerType === "touch") return;
-      following = false;
-      tiltByScroll();
+    stage.querySelector(".prev").addEventListener("click", () => {
+      go(cur - 1);
+      showCtrls(true);
+    });
+    playBtn.addEventListener("click", () => {
+      paused = !paused;
+      sync();
+      if (paused) showCtrls(true);
+      else {
+        drawProg(); // เล่นต่อ: เริ่มนับภาพนี้ใหม่
+        showCtrls(false);
+      }
     });
 
-    const touchTilt = (e) => {
-      if (e.pointerType !== "touch") return;
-      following = true;
-      tiltAt(e);
+    const hold = (why, on) => {
+      if (on) holds.add(why);
+      else holds.delete(why);
+      sync();
     };
-    const touchEnd = (e) => {
-      if (e.pointerType !== "touch") return;
-      following = false;
-      tiltByScroll();
-    };
-    stage.addEventListener("pointerdown", touchTilt);
-    stage.addEventListener("pointermove", touchTilt);
-    stage.addEventListener("pointerup", touchEnd);
-    stage.addEventListener("pointercancel", touchEnd);
+    document.addEventListener("visibilitychange", () => hold("hidden", document.hidden));
+    new IntersectionObserver(([e]) => hold("offscreen", !e.isIntersecting)).observe(stage);
 
-    let ticking = false;
-    addEventListener(
-      "scroll",
-      () => {
-        if (ticking) return;
-        ticking = true;
-        requestAnimationFrame(() => {
-          ticking = false;
-          tiltByScroll();
-        });
-      },
-      { passive: true },
-    );
-    tiltByScroll();
+    // แตะภาพ = แสดง/ซ่อนปุ่ม · ปัดซ้าย/ขวา = เปลี่ยนภาพ (ลากขึ้นลงยังเลื่อนหน้าได้ตามปกติ)
+    let sx = 0,
+      sy = 0;
+    slides.addEventListener("pointerdown", (e) => {
+      sx = e.clientX;
+      sy = e.clientY;
+    });
+    slides.addEventListener("pointerup", (e) => {
+      if (e.target instanceof Element && e.target.closest("button")) return;
+      const dx = e.clientX - sx;
+      const dy = e.clientY - sy;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(cur + (dx < 0 ? 1 : -1));
+      else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) showCtrls(!stage.classList.contains("show"));
+    });
+    // คีย์บอร์ด: ลูกศรซ้าย/ขวาตอนโฟกัสอยู่ที่ปุ่มของสไลด์
+    stage.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") go(cur + 1);
+      else if (e.key === "ArrowLeft") go(cur - 1);
+    });
+
+    sync();
   }
 
   // จุดดาวสีทอง (หยุดวาดเมื่อเลื่อนพ้นจอ)

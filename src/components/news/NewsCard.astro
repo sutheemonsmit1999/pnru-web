@@ -33,6 +33,7 @@ const cat = lang === "en" ? (UI.news.categories[n.category_slug] ?? n.category_n
           fetchpriority={big ? "high" : undefined}
           decoding="async"
           data-fade
+          data-fit="whole"
         />
       ) : (
         <span class="ph-mark" aria-hidden="true">

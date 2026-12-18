@@ -24,6 +24,8 @@
   --color-g200: #cddbd2;
   --color-danger: #b23b2e;
   --color-danger-50: #fbecea;
+  /* จุดแดง "ข่าวด่วน" ในแถบประกาศ: แดงสดพอเห็นบนพื้นเขียวเข้ม */
+  --color-live: #ff4d4f;
   --color-chart-teal: #2a9d8f;
   --color-chart-blue: #3d7ea6;
   --color-chart-gray: #b9c3bd;

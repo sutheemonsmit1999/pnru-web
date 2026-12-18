@@ -1,4 +1,4 @@
-// อ่านความกว้าง/สูงของรูปจากหัวไฟล์ (JPEG, PNG, GIF, WebP) โดยไม่ต้องลงโปรแกรมเพิ่ม
+// อ่านความกว้าง/สูงของรูปจากหัวไฟล์ (JPEG, PNG, GIF, WebP, AVIF) โดยไม่ต้องลงโปรแกรมเพิ่ม
 // อ่านแค่ 128 KB แรกของไฟล์ ไม่โหลดทั้งรูป
 import { open } from "node:fs/promises";
 
@@ -30,6 +30,12 @@ function parse(b) {
       return { width: (v & 0x3fff) + 1, height: ((v >> 14) & 0x3fff) + 1 };
     }
     if (kind === "VP8X") return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 };
+  }
+  // AVIF: ขนาดอยู่ในกล่อง ispe (ช่วงต้นไฟล์) = "ispe" + version/flags 4 ไบต์ + กว้าง 4 + สูง 4
+  if (b.toString("ascii", 4, 8) === "ftyp" && /avi[fs]/.test(b.toString("ascii", 8, 12))) {
+    const i = b.indexOf("ispe");
+    if (i > 0 && i + 16 <= b.length) return { width: b.readUInt32BE(i + 8), height: b.readUInt32BE(i + 12) };
+    return null;
   }
   // JPEG: ไล่หา marker SOF (C0–CF ยกเว้น C4, C8, CC) ซึ่งเก็บขนาดรูป
   if (b[0] === 0xff && b[1] === 0xd8) {

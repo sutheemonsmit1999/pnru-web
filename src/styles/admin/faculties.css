@@ -1,0 +1,293 @@
+/* คณะและสาขา (/admin/faculties) · ช่องภาพในการ์ด CardImageFields.astro */
+
+/* ---------- รูปย่อในตาราง ---------- */
+.adm .fac-thumb {
+  position: relative;
+  flex: none;
+  width: 72px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-mist2);
+}
+.adm .fac-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  background: none;
+}
+
+/* ---------- พรีวิวภาพในการ์ด (หลายกรอบตามที่ไปแสดงจริง) ---------- */
+.adm .cimg {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.adm .cimg-frames {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.adm .cimg-frame {
+  margin: 0;
+  min-width: 0;
+}
+.adm .cimg-frame figcaption {
+  margin-top: 4px;
+  color: var(--color-ink3);
+  font-size: 0.75rem;
+}
+.adm .cimg-box {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--color-mist2);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.adm .cimg-box img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.adm .cimg-pic {
+  object-fit: cover;
+  object-position: var(--focal, 50% 50%);
+}
+.adm .cimg-blur {
+  display: none;
+  object-fit: cover;
+  filter: blur(18px) saturate(1.1);
+  opacity: 0.85;
+  transform: scale(1.2);
+}
+/* เห็นทั้งภาพ: ไม่ตัด ขอบเติมด้วยภาพเบลอ (เหมือนหน้าเว็บ) */
+.adm .cimg-frames[data-fit="contain"] .cimg-pic {
+  object-fit: contain;
+}
+.adm .cimg-frames[data-fit="contain"] .cimg-blur:not([hidden]) {
+  display: block;
+}
+.adm .cimg-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-ink3);
+  font-size: 0.8125rem;
+}
+/* กรอบแรกคลิกเลือกจุดสำคัญได้ (เฉพาะแบบเต็มกรอบ) จุดปกติซ่อน ขึ้นตอนชี้เมาส์/โฟกัส/หลังเลือก */
+.adm .cimg-frames[data-fit="cover"] [data-cimg-box="focal"] {
+  cursor: crosshair;
+}
+.adm .cimg-box .focal {
+  position: absolute;
+  left: var(--fx, 50%);
+  top: var(--fy, 50%);
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--color-g950),
+    0 2px 8px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.adm .cimg-frames[data-fit="cover"] .cimg-box:hover .focal,
+.adm .cimg-frames[data-fit="cover"] .cimg-box:focus-visible .focal,
+.adm .cimg-frames[data-fit="cover"] .cimg-box.picking .focal {
+  opacity: 1;
+}
+.adm .cimg-box:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.adm .cimg-fits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.adm .cimg .hint {
+  margin: 6px 0 0;
+}
+
+/* ---------- ตัวเลือกภาพ 3D และชุดสี ---------- */
+.adm .fac-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm .fac-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--color-line);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.adm .fac-pick span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm .fac-pick:has(input:checked) {
+  border-color: var(--color-g600);
+  background: var(--color-g50);
+}
+.adm .fac-pick input {
+  accent-color: var(--color-g700);
+}
+.adm .fac-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--sw);
+}
+.adm .fac-url {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.adm .fac-url small {
+  color: var(--color-ink3);
+  font-size: 0.75rem;
+}
+
+/* จอแคบ: กรอบพรีวิวและตัวเลือกเรียงบรรทัดละอัน */
+@media (max-width: 520px) {
+  .adm .cimg-frames,
+  .adm .cimg-fits {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .adm .fac-pick {
+    min-height: 44px;
+  }
+}
+
+/* ---------- ชีวิตในรั้ว (/admin/life) ---------- */
+.adm .life-set {
+  margin-bottom: 20px;
+}
+.adm .life-set-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 20px;
+  align-items: start;
+}
+.adm .life-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+}
+.adm .life-opt {
+  align-items: center;
+}
+/* ภาพย่อแสดงหน้าตาการจัดวาง (5 ช่อง) */
+.adm .life-ico {
+  flex: none;
+  display: grid;
+  gap: 2px;
+  width: 44px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--color-g50);
+  overflow: hidden;
+}
+.adm .life-ico i {
+  border-radius: 2px;
+  background: var(--color-g600);
+  opacity: 0.55;
+}
+.adm .life-ico.masonry {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+}
+.adm .life-ico.masonry i:nth-child(1) {
+  grid-row: span 3;
+}
+.adm .life-ico.masonry i:nth-child(2) {
+  grid-row: 2 / span 2;
+}
+.adm .life-ico.masonry i:nth-child(3) {
+  grid-row: span 2;
+}
+.adm .life-ico.masonry i:nth-child(4) {
+  grid-column: 2;
+  grid-row: 4;
+}
+.adm .life-ico.masonry i:nth-child(5) {
+  grid-column: 3;
+  grid-row: 3 / span 2;
+}
+.adm .life-ico.grid {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+.adm .life-ico.bento {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+.adm .life-ico.bento i:nth-child(1) {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.adm .life-ico.bento i:nth-child(n + 4) {
+  display: none;
+}
+.adm .life-ico.carousel,
+.adm .life-ico.marquee {
+  display: flex;
+  align-items: center;
+}
+.adm .life-ico.carousel i,
+.adm .life-ico.marquee i {
+  flex: none;
+  width: 12px;
+  height: 70%;
+}
+.adm .life-ico.marquee i:nth-child(odd) {
+  height: 50%;
+}
+.adm .life-prev .chips {
+  margin-bottom: 8px;
+}
+.adm .life-prev-box {
+  position: relative;
+  height: min(70vh, 560px);
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--color-mist2);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.adm .life-prev-box iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+  background: #fff;
+}
+
+@media (max-width: 1279px) {
+  .adm .life-set-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

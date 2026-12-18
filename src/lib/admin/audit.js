@@ -30,6 +30,11 @@ export const ENTITY_LABEL = {
   home_slide: "ภาพหลัก",
   home_notice: "แถบประกาศ",
   splash: "หน้าต้อนรับ",
+  hero_image: "ภาพหน้าแรก",
+  faculty: "คณะ",
+  program: "สาขา",
+  life: "ชีวิตในรั้ว",
+  life_photo: "ภาพชีวิตในรั้ว",
   admin: "บัญชี",
   media: "ไฟล์",
 };

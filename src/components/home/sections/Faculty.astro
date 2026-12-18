@@ -2,37 +2,35 @@
 // ฉาก 4 · คณะและสาขา: การ์ดคณะ 6 ใบ กดแล้วเปิดหน้าต่าง (popup) แสดงสาขาทั้งหมดของคณะนั้น
 // popup ใช้ <dialog>: ปิดได้ด้วยปุ่ม X, ปุ่ม Esc หรือคลิกพื้นหลังมืด
 // ใน popup: การ์ดคณะใบใหญ่ = ลิงก์ไปเว็บคณะ · กดการ์ดสาขา = เปิดรายละเอียดสาขา (กดกลับเพื่อดูทุกสาขา)
+// ข้อมูลคณะ สาขา และภาพในการ์ด แก้ได้ในหลังบ้าน /admin/faculties (src/lib/faculties.js)
+// ปุ่มสมัครเรียนและปุ่มไปเว็บคณะอยู่ในไฟล์นี้เสมอ ไม่ได้แก้ในหลังบ้าน
 import Icon from "../../ui/Icon.astro";
 import Link from "../../ui/Link.astro";
 import FacultyObject from "../FacultyObject.astro";
 import ProgramArt from "../ProgramArt.astro";
-import { FACULTIES } from "../../../data/site.js";
-import { PROGRAMS } from "../../../data/programs.js";
-import { PROGRAM_DETAILS, DEGREE_FULL } from "../../../data/program-details.js";
-import { PROGRAM_PHOTOS } from "../../../data/program-photos.js";
+import CardPhoto from "../CardPhoto.astro";
+import { DEGREE_FULL } from "../../../data/program-details.js";
 import { ADMISSION_URL } from "../../../data/site.js";
+import { getFaculties } from "../../../lib/faculties.js";
 import { getLang, useText } from "../../../i18n/index.js";
 import { UI } from "../../../i18n/ui.js";
-import { withBase } from "../../../lib/links.js";
 
 const lang = getLang(Astro);
 const t = useText(lang);
 const ui = UI.faculty;
 const other = (f) => (lang === "en" ? f.name.th : f.name.en);
 const pad = (n) => String(n).padStart(2, "0");
-const total = Object.values(PROGRAMS).reduce((s, l) => s + l.length, 0);
+const FACULTIES = await getFaculties();
+const total = FACULTIES.reduce((s, f) => s + f.programs.length, 0);
 // ชื่อปริญญาเต็ม เช่น "วิทยาศาสตรบัณฑิต สาขาวิชาคณิตศาสตร์" / "Bachelor of Science in Mathematics"
 const fullDegree = (p) => {
   const d = DEGREE_FULL[p.d.th];
+  if (!d) return t(p.name);
   // หลักสูตรที่ชื่อปริญญาเป็นชื่อสาขาอยู่แล้ว (บัญชีบัณฑิต, การแพทย์แผนไทยประยุกต์บัณฑิต) ไม่ต้องต่อท้ายสาขา
   if (["บช.บ.", "พทป.บ."].includes(p.d.th)) return t(d);
   return lang === "en" ? `${d.en} in ${p.name.en}` : `${d.th} สาขาวิชา${p.name.th}`;
 };
 const colors = (f) => `--c1:${f.c[0]};--c2:${f.c[1]};--c3:${f.c[2]}`;
-// ภาพจริงของแต่ละคณะ: public/img/site/faculty/<obj>.jpg (ภาพจากเว็บคณะและอัลบั้มกิจกรรมของมหาวิทยาลัย)
-const photo = (f) => withBase(`/img/site/faculty/${f.obj}.jpg`);
-// ภาพพื้นหลังการ์ดสาขา: public/img/site/programs/<art>.jpg (ภาพใช้ได้ฟรี CC0 / สาธารณสมบัติ / CC BY ดูเครดิตใน program-photos.js)
-const progPhoto = (art) => withBase(`/img/site/programs/${art}.jpg`);
 ---
 
 <section class="fac" id="faculty">
@@ -52,12 +50,10 @@ const progPhoto = (art) => withBase(`/img/site/programs/${art}.jpg`);
 
     <div class="cards">
       {FACULTIES.map((f, i) => {
-        const n = PROGRAMS[f.obj].length;
+        const n = f.programs.length;
         return (
           <button type="button" class="fc" data-open={`fac-dlg-${i}`} aria-haspopup="dialog" style={colors(f)}>
-            <span class="ph">
-              <img src={photo(f)} alt="" loading="lazy" decoding="async" />
-            </span>
+            <span class="ph">{f.img && <CardPhoto img={f.img} />}</span>
             <span class="body">
               <span class="badge" aria-hidden="true">
                 <FacultyObject name={f.obj} />
@@ -79,7 +75,7 @@ const progPhoto = (art) => withBase(`/img/site/programs/${art}.jpg`);
   </div>
 
   {FACULTIES.map((f, i) => {
-    const list = PROGRAMS[f.obj];
+    const list = f.programs;
     return (
       <dialog class="fdlg" id={`fac-dlg-${i}`} aria-labelledby={`fac-dlg-h-${i}`} style={colors(f)}>
         <button type="button" class="x" data-close aria-label={t(ui.close)}>
@@ -91,7 +87,7 @@ const progPhoto = (art) => withBase(`/img/site/programs/${art}.jpg`);
           <div class="panel">
             <Link class="fcard fhero" href={f.u}>
               <span class="ph" aria-hidden="true">
-                <img src={photo(f)} alt="" loading="lazy" decoding="async" />
+                {f.img && <CardPhoto img={f.img} />}
               </span>
               <span class="obj">
                 <FacultyObject name={f.obj} />
@@ -118,9 +114,9 @@ const progPhoto = (art) => withBase(`/img/site/programs/${art}.jpg`);
                 aria-haspopup="true"
                 style={`--gx:${(j * 37) % 100}%;--i:${j}`}
               >
-                {PROGRAM_PHOTOS[p.art] && (
+                {p.img && (
                   <span class="bg" aria-hidden="true">
-                    <img src={progPhoto(p.art)} alt="" loading="lazy" decoding="async" />
+                    <CardPhoto img={p.img} />
                   </span>
                 )}
                 <span class="art">
@@ -145,15 +141,15 @@ const progPhoto = (art) => withBase(`/img/site/programs/${art}.jpg`);
               </div>
             )}
           </div>
-          {f.photo && (
+          {f.credit && (
             // เครดิตภาพคณะ (เฉพาะภาพจากแหล่งภาพใช้ฟรี) ซ่อนตอนดูรายละเอียดสาขา
             <p class="pd-credit fac-credit">
-              {t(ui.photo)}: <Link href={f.photo.page}>{f.photo.by}</Link> · {f.photo.license} · {f.photo.site}
+              {t(ui.photo)}: {f.credit.url ? <Link href={f.credit.url}>{f.credit.by}</Link> : f.credit.by}
+              {[f.credit.license, f.credit.site].filter(Boolean).map((x) => ` · ${x}`)}
             </p>
           )}
 
           {list.map((p, j) => {
-            const info = PROGRAM_DETAILS[p.art];
             return (
               <article class="pdetail" id={`fac-pd-${i}-${j}`} aria-labelledby={`fac-pd-h-${i}-${j}`} hidden>
                 <button type="button" class="back" data-back>
@@ -161,9 +157,9 @@ const progPhoto = (art) => withBase(`/img/site/programs/${art}.jpg`);
                 </button>
                 <div class="pd-grid">
                   <div class="pd-art" style={`--gx:${(j * 37) % 100}%`}>
-                    {PROGRAM_PHOTOS[p.art] && (
+                    {p.img && (
                       <span class="bg" aria-hidden="true">
-                        <img src={progPhoto(p.art)} alt="" loading="lazy" decoding="async" />
+                        <CardPhoto img={p.img} />
                       </span>
                     )}
                     <span class="art">
@@ -190,13 +186,17 @@ const progPhoto = (art) => withBase(`/img/site/programs/${art}.jpg`);
                         {t(ui.bachelor)}
                       </li>
                     </ul>
-                    {info && (
+                    {p.about?.th && (
                       <>
                         <h4>{t(ui.study)}</h4>
-                        <p class="about">{t(info.about)}</p>
+                        <p class="about">{t(p.about)}</p>
+                      </>
+                    )}
+                    {p.jobs && p.jobs.th.length > 0 && (
+                      <>
                         <h4>{t(ui.jobs)}</h4>
                         <ul class="jobs">
-                          {info.jobs[lang === "en" ? "en" : "th"].map((jb) => (
+                          {p.jobs[lang === "en" ? "en" : "th"].map((jb) => (
                             <li>{jb}</li>
                           ))}
                         </ul>
@@ -211,10 +211,10 @@ const progPhoto = (art) => withBase(`/img/site/programs/${art}.jpg`);
                       </Link>
                     </div>
                     <p class="pd-note">{t(ui.pdNote)}</p>
-                    {PROGRAM_PHOTOS[p.art] && (
+                    {p.credit && (
                       <p class="pd-credit">
-                        {t(ui.photo)}: <Link href={PROGRAM_PHOTOS[p.art].page}>{PROGRAM_PHOTOS[p.art].by}</Link> ·{" "}
-                        {PROGRAM_PHOTOS[p.art].license} · {PROGRAM_PHOTOS[p.art].site}
+                        {t(ui.photo)}: {p.credit.url ? <Link href={p.credit.url}>{p.credit.by}</Link> : p.credit.by}
+                        {[p.credit.license, p.credit.site].filter(Boolean).map((x) => ` · ${x}`)}
                       </p>
                     )}
                   </div>

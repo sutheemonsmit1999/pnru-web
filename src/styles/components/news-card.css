@@ -146,8 +146,7 @@
   grid-template-columns: 1.25fr 1fr;
 }
 .ncard.big .ph {
-  aspect-ratio: auto;
-  min-height: 320px;
+  aspect-ratio: 16 / 10;
 }
 .ncard.big .tx {
   justify-content: center;

@@ -1,6 +1,6 @@
-/* ชีวิตในรั้ว PNRU (ต่อจากฉากคณะ)
-   (มาจาก components/sections/Life.astro) */
-/* ทุกกฎขึ้นต้นด้วย .life เพื่อไม่ให้ชนกับส่วนอื่น */
+/* ชีวิตในรั้ว PNRU (ต่อจากฉากคณะ) · components/home/sections/Life.astro
+   รูปแบบการจัดวางและแอนิเมชัน admin เลือกที่ /admin/life (data-layout / data-anim บน .life)
+   ทุกกฎขึ้นต้นด้วย .life เพื่อไม่ให้ชนกับส่วนอื่น */
 
 .life {
   --gap: clamp(12px, 2vw, 28px);
@@ -15,57 +15,19 @@
 .life .head .lead {
   max-width: 62ch;
 }
-
-/* คอลาจภาพแนวตั้ง (masonry)
-   ก่อนสคริปต์ทำงาน: ใช้ CSS columns เรียงภาพลงทีละคอลัมน์
-   หลังสคริปต์ทำงาน (.js): สคริปต์แบ่งภาพลง .col เอง เพื่อให้แต่ละคอลัมน์ขยับ parallax ได้ */
-.life .grid {
-  columns: 2;
-  column-gap: var(--gap);
+.life .stage {
+  position: relative;
   margin-top: clamp(28px, 5vw, 56px);
-  /* เว้นที่บน-ล่างให้คอลัมน์ขยับขึ้นลงไม่ชนหัวข้อและปุ่มลิงก์ */
-  padding-block: 48px;
-}
-.life .grid.js {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--gap);
-  columns: auto;
-}
-.life .col {
-  display: flex;
-  flex: 1 1 0;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--gap);
-  /* GSAP ขยับขึ้นลงทุกเฟรม (parallax): แยกเป็นชั้นของตัวเอง เบราว์เซอร์จะได้ไม่ต้องวาดใหม่ */
-  will-change: transform;
-}
-/* คอลัมน์คู่เริ่มต่ำลง ให้ดูเป็นคอลาจ ไม่เรียงเป็นแถวตรง (สคริปต์นับระยะนี้ตอนแบ่งภาพด้วย) */
-.life .col:nth-child(even) {
-  padding-top: clamp(40px, 8vw, 110px);
-}
-@media (min-width: 640px) {
-  .life .grid {
-    columns: 3;
-  }
-}
-@media (min-width: 1024px) {
-  .life .grid {
-    columns: 4;
-  }
 }
 
+/* ---------- ภาพ 1 ใบ (ใช้ทุกรูปแบบ) ---------- */
 .life .shot {
   position: relative;
   display: block;
-  break-inside: avoid;
-  margin-bottom: var(--gap);
+  min-width: 0;
+  color: inherit;
 }
-.life .grid.js .shot {
-  margin-bottom: 0;
-}
-/* กรอบรูป: สัดส่วนตาม w/h ใน site.js รูปข้างในสูงกว่ากรอบเล็กน้อย จะได้เลื่อนในกรอบได้ (parallax) โดยไม่เห็นขอบ */
+/* กรอบรูป: สัดส่วนตามขนาดที่ตั้งในหลังบ้าน (--ar) */
 .life .frame {
   display: block;
   overflow: hidden;
@@ -76,12 +38,16 @@
 .life .frame img {
   display: block;
   width: 100%;
-  height: 116%;
+  height: 100%;
   max-width: none;
-  margin-top: -8%;
   object-fit: cover;
   transition: filter 0.3s;
-  will-change: transform; /* เลื่อนในกรอบทุกเฟรม (parallax) */
+}
+/* ลอยตามการเลื่อน: รูปสูงกว่ากรอบเล็กน้อย เลื่อนในกรอบได้โดยไม่เห็นขอบ */
+.life[data-anim="parallax"] .frame img {
+  height: 116%;
+  margin-top: -8%;
+  will-change: transform;
 }
 /* ชั้นขยายรูปตอนชี้เมาส์: แยกจากตัวรูป เพราะ GSAP คุม transform ของรูปอยู่ (parallax) */
 .life .zoom {
@@ -89,11 +55,11 @@
   height: 100%;
   transition: transform 0.6s var(--ease);
 }
-.life .shot:hover .zoom,
-.life .shot:focus-visible .zoom {
+.life a.shot:hover .zoom,
+.life a.shot:focus-visible .zoom {
   transform: scale(1.07);
 }
-.life .shot:hover img {
+.life a.shot:hover img {
   filter: saturate(1.1) brightness(1.03);
 }
 /* คำบรรยายใต้ภาพ: ตัวเล็ก สีจาง ไม่แย่งภาพ */
@@ -105,7 +71,7 @@
   color: var(--color-ink3);
   transition: color 0.2s;
 }
-.life .shot:hover .cap {
+.life a.shot:hover .cap {
   color: var(--color-g700);
 }
 .life .shot:focus-visible {
@@ -113,12 +79,227 @@
   outline-offset: 4px;
 }
 
-/* ปุ่มลิงก์ใต้คอลาจ */
+/* ---------- 1) คอลาจสลับ (masonry) ----------
+   ก่อนสคริปต์ทำงาน: CSS columns · หลังสคริปต์ (.js): แบ่งลง .col เอง เพื่อให้แต่ละคอลัมน์ขยับ parallax ได้ */
+.life[data-layout="masonry"] .grid {
+  columns: 2;
+  column-gap: var(--gap);
+  /* เว้นที่บน-ล่างให้คอลัมน์ขยับขึ้นลงไม่ชนหัวข้อและปุ่มลิงก์ */
+  padding-block: 48px;
+}
+.life[data-layout="masonry"] .shot {
+  break-inside: avoid;
+  margin-bottom: var(--gap);
+}
+.life[data-layout="masonry"] .grid.js {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap);
+  columns: auto;
+}
+.life[data-layout="masonry"] .grid.js .shot {
+  margin-bottom: 0;
+}
+.life .col {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.life[data-anim="parallax"] .col {
+  will-change: transform; /* GSAP ขยับทุกเฟรม แยกเป็นชั้นของตัวเอง */
+}
+/* คอลัมน์คู่เริ่มต่ำลง ให้ดูเป็นคอลาจ ไม่เรียงเป็นแถวตรง (สคริปต์นับระยะนี้ตอนแบ่งภาพด้วย) */
+.life .col:nth-child(even) {
+  padding-top: clamp(40px, 8vw, 110px);
+}
+
+/* ---------- 2) ตารางเท่ากัน (grid) ---------- */
+.life[data-layout="grid"] .grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--gap);
+}
+.life[data-layout="grid"] .frame {
+  aspect-ratio: 4 / 3;
+}
+
+/* ---------- 3) ภาพใหญ่-เล็ก (bento) ----------
+   ช่องสูงเท่ากันทุกแถว ภาพเด่น 2x2 · แนวตั้ง/แนวตั้งสูง สูง 2 ช่อง · แนวนอนกว้าง กว้าง 2 ช่อง · dense เติมช่องว่างเอง
+   คำบรรยายวางทับขอบล่างของภาพ ให้ทุกช่องเต็มพอดี */
+.life[data-layout="bento"] .grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: clamp(120px, 16vw, 230px);
+  grid-auto-flow: dense;
+  gap: var(--gap);
+}
+.life[data-layout="bento"] .shot[data-size="big"] {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.life[data-layout="bento"] .shot:is([data-size="portrait"], [data-size="tall"]),
+.life[data-layout="bento"] .shot[data-size="auto"][data-orient="portrait"] {
+  grid-row: span 2;
+}
+.life[data-layout="bento"] .shot[data-size="wide"] {
+  grid-column: span 2;
+}
+.life[data-layout="bento"] .frame {
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 10px;
+}
+.life[data-layout="bento"] .cap {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 28px 12px 10px;
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent);
+  color: #fff;
+  pointer-events: none;
+}
+.life[data-layout="bento"] a.shot:hover .cap {
+  color: #fff;
+}
+
+/* ---------- 4) แถวเลื่อนข้าง (carousel) และ 5) แถบวิ่ง (marquee) ----------
+   ภาพสูงเท่ากัน กว้างตามสัดส่วนของแต่ละภาพ */
+.life:is([data-layout="carousel"], [data-layout="marquee"]) .shot {
+  flex: none;
+  width: calc(var(--row-h) * var(--ar));
+  max-width: 82vw;
+}
+.life[data-layout="carousel"] {
+  --row-h: clamp(220px, 30vw, 380px);
+}
+.life[data-layout="carousel"] .grid {
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
+  padding-bottom: 14px;
+  cursor: grab;
+  /* แถบเลื่อนเส้นทองบาง แบบเดียวกับแถวภาพอื่นในเว็บ */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-gold) transparent;
+}
+.life[data-layout="carousel"] .grid.dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+.life[data-layout="carousel"] .grid:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 6px;
+}
+.life[data-layout="carousel"] .shot {
+  scroll-snap-align: start;
+}
+.life .car-nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.life .car-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-g800);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    opacity 0.2s;
+}
+.life .car-btn.prev .ico {
+  transform: rotate(180deg);
+}
+.life .car-btn:hover:not(:disabled) {
+  background: var(--color-g50);
+}
+.life .car-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.life .car-btn:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.life[data-layout="marquee"] {
+  --row-h: clamp(180px, 24vw, 320px);
+}
+.life[data-layout="marquee"] .stage {
+  max-width: none;
+  padding-inline: 0;
+  overflow: hidden;
+  /* ขอบซ้ายขวาจางหาย ภาพไม่ถูกตัดทื่อๆ */
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+.life[data-layout="marquee"] .grid {
+  display: flex;
+  gap: var(--gap);
+  width: max-content;
+  padding-right: var(--gap); /* ช่องว่างระหว่างชุดแรกกับชุดซ้ำ ให้วนต่อกันพอดี */
+  animation: life-marquee calc(var(--n) * 5s) linear infinite;
+}
+.life[data-layout="marquee"] .stage:hover .grid,
+.life[data-layout="marquee"] .stage:focus-within .grid,
+.life[data-layout="marquee"].held .grid,
+.life[data-layout="marquee"].off .grid {
+  animation-play-state: paused;
+}
+@keyframes life-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- แอนิเมชันทีละภาพตอนเข้าจอ (สคริปต์ใส่ .anim-on แล้วใส่ .in ให้ภาพที่เลื่อนถึง) ---------- */
+.life.anim-on .shot {
+  transition:
+    opacity 0.7s var(--ease),
+    transform 0.8s var(--ease),
+    clip-path 0.9s var(--ease);
+  transition-delay: var(--d, 0ms);
+}
+.life.anim-on[data-anim="rise"] .shot:not(.in) {
+  opacity: 0;
+  transform: translateY(48px);
+}
+.life.anim-on[data-anim="zoom"] .shot:not(.in) {
+  opacity: 0;
+  transform: scale(0.82);
+}
+.life.anim-on[data-anim="reveal"] .shot {
+  clip-path: inset(0 0 0 0);
+}
+.life.anim-on[data-anim="reveal"] .shot:not(.in) {
+  clip-path: inset(100% 0 0 0);
+}
+.life.anim-on[data-anim="flip"] .shot {
+  transform-origin: left center;
+}
+.life.anim-on[data-anim="flip"] .shot:not(.in) {
+  opacity: 0;
+  transform: perspective(900px) rotateY(-40deg);
+}
+
+/* ---------- ปุ่มลิงก์ใต้ภาพ ---------- */
 .life .links {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  padding-top: 8px;
+  padding-top: 32px;
   padding-bottom: 100px;
 }
 .life .links .chip {
@@ -129,6 +310,31 @@
   height: 16px;
 }
 
+/* แท็บเล็ต: คอลัมน์ไม่เกิน 3 */
+@media (max-width: 1023px) {
+  .life:is([data-layout="grid"], [data-layout="bento"]) .grid {
+    grid-template-columns: repeat(min(var(--cols), 3), minmax(0, 1fr));
+  }
+}
+@media (min-width: 640px) {
+  .life[data-layout="masonry"] .grid {
+    columns: 3;
+  }
+}
+@media (min-width: 1024px) {
+  .life[data-layout="masonry"] .grid {
+    columns: var(--cols);
+  }
+}
+/* มือถือ: 2 คอลัมน์ ภาพเด่น/ภาพกว้างในเบนโตกว้างเต็มแถว */
+@media (max-width: 639px) {
+  .life:is([data-layout="grid"], [data-layout="bento"]) .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .life[data-layout="bento"] .grid {
+    grid-auto-rows: 130px;
+  }
+}
 @media (max-width: 767px) {
   .life .cap {
     font-size: 0.75rem;
@@ -141,9 +347,21 @@
     justify-content: center;
   }
 }
+/* ลดการเคลื่อนไหว: ไม่มีแอนิเมชัน แถบวิ่งกลายเป็นแถวเลื่อนด้วยมือ */
 @media (prefers-reduced-motion: reduce) {
   .life .frame img,
-  .life .zoom {
+  .life .zoom,
+  .life.anim-on .shot {
     transition: none;
+  }
+  .life[data-layout="marquee"] .stage {
+    overflow-x: auto;
+    mask-image: none;
+  }
+  .life[data-layout="marquee"] .grid {
+    animation: none;
+  }
+  .life[data-layout="marquee"] .shot[aria-hidden="true"] {
+    display: none;
   }
 }

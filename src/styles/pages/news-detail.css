@@ -51,7 +51,21 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   align-items: start;
-  gap: 56px;
+  gap: 0 56px;
+}
+/* แถวบน: ปุ่มกลับ (+ หมายเหตุภาษาอังกฤษ) อยู่เหนือคอลัมน์เนื้อข่าว
+   กล่องข้อมูลประกาศอยู่แถวที่ 2 ขอบบนตรงกับรูปปก/สรุปข่าว */
+.ndetail .top {
+  grid-column: 1;
+  max-width: 760px;
+}
+.ndetail .body {
+  grid-column: 1;
+  grid-row: 2;
+}
+.ndetail .side {
+  grid-column: 2;
+  grid-row: 2;
 }
 .ndetail .body {
   min-width: 0;
@@ -63,16 +77,19 @@
   color: var(--color-ink3);
 }
 .ndetail .cover {
+  position: relative;
   overflow: hidden;
   margin-bottom: 28px;
   border-radius: 20px;
   background: var(--color-g100);
 }
+/* รูปปกตามสัดส่วนจริง ไม่ตัดขอบ (โปสเตอร์มีตัวหนังสือ) สูงไม่เกิน 80% ของจอ
+   ถ้าเกินย่อทั้งรูปแล้วเติมข้างด้วยรูปเบลอ (.fit-whole ใน components/img-wait.css) */
 .ndetail .cover img {
   width: 100%;
   height: auto;
-  max-height: 520px;
-  object-fit: cover;
+  max-height: min(80vh, 820px);
+  object-fit: contain;
 }
 .ndetail h2 {
   font-family: var(--font-sans);
@@ -343,7 +360,12 @@
 @media (max-width: 767px) {
   .ndetail > .wrap {
     grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
+    gap: 0;
+  }
+  .ndetail .side {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 36px;
   }
   .ndetail .body {
     max-width: none;
@@ -417,7 +439,6 @@
 @media print {
   .hdr,
   .dots,
-  .cookie,
   .skip,
   .ndetail .share,
   .ndetail .back,

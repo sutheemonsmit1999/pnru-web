@@ -49,7 +49,13 @@ export const UI = {
     cta: { th: "ดูหลักสูตรและสมัครเรียน", en: "Explore programs and apply" },
     about: { th: "รู้จักเรา", en: "About us" },
     caption: { th: "อาคารเรียน มหาวิทยาลัยราชภัฏพระนคร บางเขน", en: "Campus building, Bang Khen, Bangkok" },
-    badge: { th: "ปี แห่งการสร้างครูและคนให้แผ่นดิน", en: "years of shaping teachers for the nation" },
+    // สไลด์ภาพหน้าหลัก (มีมากกว่า 1 ภาพ)
+    slides: { th: "ภาพมหาวิทยาลัย", en: "University photos" },
+    slide: { th: "ภาพที่ {n} จาก {total}", en: "Photo {n} of {total}" },
+    prev: { th: "ภาพก่อนหน้า", en: "Previous photo" },
+    next: { th: "ภาพถัดไป", en: "Next photo" },
+    pause: { th: "หยุดเปลี่ยนภาพ", en: "Pause slideshow" },
+    play: { th: "เล่นต่อ", en: "Play slideshow" },
     who: { th: "ฉันคือ", en: "I am" },
     searchLabel: { th: "ค้นหา", en: "Search" },
     searchHint: { th: "ค้นหาหลักสูตร ระบบ ข่าว หรือหน่วยงาน…", en: "Search programs, systems, news or offices…" },
@@ -133,6 +139,8 @@ export const UI = {
     activities: { th: "กิจกรรมนักศึกษา", en: "Student activities" },
     loan: { th: "ทุน กยศ.", en: "Student loans" },
     facebook: { th: "ดูบรรยากาศบน Facebook", en: "See campus life on Facebook" },
+    prev: { th: "ภาพก่อนหน้า", en: "Previous photos" },
+    next: { th: "ภาพถัดไป", en: "Next photos" },
   },
   admission: {
     eyebrow: { th: "สมัครเรียน", en: "Admissions" },
@@ -400,16 +408,5 @@ export const UI = {
   splash: {
     enter: { th: "เข้าสู่เว็บไซต์", en: "Enter website" },
     more: { th: "อ่านเพิ่มเติม", en: "Read more" },
-  },
-
-  cookie: {
-    label: { th: "การใช้คุกกี้", en: "Cookie notice" },
-    text: {
-      th: "เว็บไซต์นี้ใช้คุกกี้ที่จำเป็นเพื่อให้ใช้งานได้ และใช้คุกกี้วิเคราะห์เมื่อคุณอนุญาต",
-      en: "This website uses essential cookies to work, and analytics cookies only with your permission.",
-    },
-    policy: { th: "อ่านนโยบาย", en: "Read the policy" },
-    necessary: { th: "เฉพาะที่จำเป็น", en: "Essential only" },
-    all: { th: "ยอมรับทั้งหมด", en: "Accept all" },
   },
 };

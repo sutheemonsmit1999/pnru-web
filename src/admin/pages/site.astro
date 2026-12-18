@@ -1,6 +1,7 @@
 ---
-// หน้าแรกและประกาศ /admin/site มี 2 แท็บ
-// 1) แถบประกาศเด่น (home_notices): แถบก่อนส่วนข่าวสารในหน้าแรก ตั้งวันเริ่ม-หมดได้ หมดเวลาแล้วซ่อนเอง
+// หน้าแรกและประกาศ /admin/site มี 2 แท็บในไฟล์นี้ (แท็บแรก "ภาพหน้าแรก" อยู่ที่ site/hero.astro เปิด /admin/site เฉยๆ พาไปแท็บนั้น)
+// 1) แถบประกาศเด่น (home_notices): แถบในส่วนหน้าหลัก เหนือกล่องค้นหา ตั้งวันเริ่ม-หมดได้ หมดเวลาแล้วซ่อนเอง
+//    มีแค่ข้อความหรือลิงก์ เลือกลูกเล่นข้อความได้ (เคลื่อนไหว + กระพริบ) พรีวิวเล่นให้ดูทันที (ผู้ใช้สั่ง 2026-12-18)
 // 2) หน้าต้อนรับวันสำคัญ (splashes): หน้าต่างที่ข้ามได้ ไม่วนรีไดเรกต์แบบเว็บเดิม
 // หน้าเว็บอ่านจากฐานข้อมูลผ่าน src/lib/home-extras.js แก้แล้วเห็นผลทันที
 // เมนูบนสุด ลิงก์ด่วน "ฉันคือ" และลิงก์ท้ายเว็บ แก้ในโค้ดที่ src/data/site.js (ผู้ใช้ตกลง 2026-12-14)
@@ -8,6 +9,7 @@ import AdminLayout from "../../components/admin/AdminLayout.astro";
 import PageTitle from "../../components/admin/PageTitle.astro";
 import AdminIcon from "../../components/admin/AdminIcon.astro";
 import Csrf from "../../components/admin/Csrf.astro";
+import SiteTabs from "../../components/admin/SiteTabs.astro";
 import { query, queryOne, run } from "../../lib/db.js";
 import { can, forbidden } from "../../lib/admin/perms.js";
 import { audit } from "../../lib/admin/audit.js";
@@ -22,12 +24,15 @@ import {
   toInputDateTime,
 } from "../../lib/admin/forms.js";
 import { isFile, saveUpload } from "../../lib/admin/uploads.js";
-import { thDate } from "../../lib/admin/format.js";
+import { liveState, rangeText } from "../../lib/admin/format.js";
+import { NOTICE_BLINK, NOTICE_MOTION, noticeBlink, noticeMotion } from "../../lib/home-extras.js";
 
 const admin = Astro.locals.admin;
 if (!can(admin, "site")) return forbidden();
 
 const sp = Astro.url.searchParams;
+// กดเมนู "หน้าแรกและประกาศ" (ไม่ระบุแท็บ) → เปิดแท็บแรก "ภาพหน้าแรก"
+if (Astro.request.method === "GET" && !sp.get("tab")) return Astro.redirect("/admin/site/hero");
 const tab = sp.get("tab") === "splash" ? "splash" : "notice";
 const editParam = sp.get("edit") ?? "";
 let error = "";
@@ -61,7 +66,13 @@ if (Astro.request.method === "POST") {
       };
       const data =
         tab === "notice"
-          ? { text: str(fd, "text", 500), text_en: strOrNull(fd, "text_en", 500), ...common }
+          ? {
+              text: str(fd, "text", 500),
+              text_en: strOrNull(fd, "text_en", 500),
+              motion: noticeMotion(str(fd, "motion", 20)),
+              blink: noticeBlink(str(fd, "blink", 20)),
+              ...common,
+            }
           : {
               title: str(fd, "title", 500),
               message: strOrNull(fd, "message", 3000),
@@ -123,39 +134,23 @@ if (tab === "notice") {
 }
 const rowsOf = tab === "notice" ? notices : splashes;
 const editing =
-  editParam === "new" ? { id: null, is_active: 1 } : (rowsOf.find((r) => r.id === Number(editParam)) ?? null);
+  editParam === "new"
+    ? { id: null, is_active: 1, motion: "rise", blink: "none" }
+    : (rowsOf.find((r) => r.id === Number(editParam)) ?? null);
 
-/** สถานะตามช่วงเวลา: กำลังแสดง / รอแสดง / หมดเวลา / ปิดอยู่ */
-const now = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 19).replace("T", " ");
-function liveState(r) {
-  if (!Number(r.is_active)) return ["off", "ปิดอยู่"];
-  if (r.starts_at && String(r.starts_at) > now) return ["pending", `เริ่ม ${thDate(r.starts_at)}`];
-  if (r.ends_at && String(r.ends_at) < now) return ["archived", "หมดเวลาแล้ว"];
-  return ["on", "กำลังแสดง"];
-}
-const range = (r) =>
-  r.starts_at || r.ends_at
-    ? `${r.starts_at ? thDate(r.starts_at) : "ตอนนี้"} → ${r.ends_at ? thDate(r.ends_at) : "ไม่มีกำหนด"}`
-    : "ไม่มีกำหนด";
+const range = rangeText;
 const base = `/admin/site?tab=${tab}`;
 ---
 
 <AdminLayout title="หน้าแรกและประกาศ" active="/admin/site">
-  <PageTitle title="หน้าแรกและประกาศ" sub="แถบประกาศเด่น · หน้าต้อนรับวันสำคัญ">
+  <PageTitle title="หน้าแรกและประกาศ" sub="ภาพหน้าแรก · แถบประกาศเด่น · หน้าต้อนรับวันสำคัญ">
     <a slot="actions" class="btn btn-gold" href={`${base}&edit=new`}>
       <AdminIcon name="plus" />
       {tab === "notice" ? "เพิ่มประกาศ" : "เพิ่มหน้าต้อนรับ"}
     </a>
   </PageTitle>
 
-  <nav class="chips subtabs" aria-label="ส่วนที่จัดการ">
-    <a class:list={["chip", { on: tab === "notice" }]} href="/admin/site?tab=notice">
-      แถบประกาศเด่น
-    </a>
-    <a class:list={["chip", { on: tab === "splash" }]} href="/admin/site?tab=splash">
-      หน้าต้อนรับวันสำคัญ
-    </a>
-  </nav>
+  <SiteTabs current={tab} />
 
   {error && (
     <p class="adm-alert" role="alert">
@@ -169,7 +164,7 @@ const base = `/admin/site?tab=${tab}`;
         <h2>{tab === "notice" ? "แถบประกาศเด่น" : "หน้าต้อนรับวันสำคัญ"}</h2>
         <p>
           {tab === "notice"
-            ? "แถบก่อนส่วนข่าวสารในหน้าแรก · หมดเวลาแล้วซ่อนเอง ไม่ต้องจำไปปิด"
+            ? "แถบในส่วนหน้าหลัก เหนือกล่องค้นหา · มีหลายประกาศสลับกันแสดง · หมดเวลาแล้วซ่อนเอง ไม่ต้องจำไปปิด"
             : 'ขึ้นเป็นหน้าต่างครั้งเดียวต่อวัน มีปุ่ม "เข้าสู่เว็บไซต์" เสมอ ไม่วนหน้า'}
         </p>
       </div>
@@ -191,9 +186,17 @@ const base = `/admin/site?tab=${tab}`;
                     <div class="title-cell">
                       {tab === "splash" &&
                         (r.image ? <img src={r.image} alt="" loading="lazy" /> : <span class="noimg" />)}
-                      <a href={`${base}&edit=${r.id}`} title={r.text ?? r.title}>
-                        {r.text ?? r.title}
-                      </a>
+                      <div class="hero-tcell">
+                        <a href={`${base}&edit=${r.id}`} title={r.text ?? r.title}>
+                          {r.text ?? r.title}
+                        </a>
+                        {tab === "notice" && (
+                          <small>
+                            {NOTICE_MOTION.find((m) => m.id === noticeMotion(r.motion))?.label} ·{" "}
+                            {NOTICE_BLINK.find((b) => b.id === noticeBlink(r.blink))?.label}
+                          </small>
+                        )}
+                      </div>
                     </div>
                   </td>
                   <td class="nowrap muted">{range(r)}</td>
@@ -242,9 +245,74 @@ const base = `/admin/site?tab=${tab}`;
                   <input class="inp" name="text_en" value={editing.text_en ?? ""} maxlength="500" lang="en" />
                 </label>
                 <label class="field">
-                  <span>ลิงก์</span>
+                  <span>ลิงก์ (ไม่บังคับ ใส่แล้วกดข้อความได้)</span>
                   <input class="inp" name="link" value={editing.link ?? ""} placeholder="https://…" maxlength="1000" />
                 </label>
+
+                {/* พรีวิวแถบจริง (พื้นเขียวเข้มแบบหน้าเว็บ) เล่นลูกเล่นที่เลือกทันที: src/scripts/admin/notice-editor.js */}
+                <div class="field">
+                  <span class="lbl">ตัวอย่าง (ข้อความยาวเกินแถบจะเลื่อนให้อ่านเอง · เลื่อนหน้าลงไปเลือกลูกเล่น ตัวอย่างค้างอยู่บนจอ)</span>
+                  <div class="notice-pv" data-notice-pv>
+                    <div class="notice" data-blink={noticeBlink(editing.blink)}>
+                      <span class="notice-tag">
+                        <AdminIcon name="bell" />
+                        <span class="notice-tag-text">ประกาศ</span>
+                      </span>
+                      <div class="notice-list">
+                        <p
+                          class="notice-item on"
+                          data-motion={noticeMotion(editing.motion)}
+                          data-blink={noticeBlink(editing.blink)}
+                        >
+                          <span class="nfx">
+                            <span class="nfx-track">
+                              <span class="nfx-dot" aria-hidden="true" />
+                              <span class="nfx-body">
+                                <span class="nfx-text">{editing.text || "พิมพ์ข้อความประกาศด้านบน"}</span>
+                              </span>
+                            </span>
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <fieldset class="field hero-fxs compact">
+                  <legend class="lbl">การเคลื่อนไหว</legend>
+                  <div class="hero-fx-list">
+                    {NOTICE_MOTION.map((m) => (
+                      <label class="hero-fx" title={m.hint}>
+                        <input
+                          type="radio"
+                          name="motion"
+                          value={m.id}
+                          checked={noticeMotion(editing.motion) === m.id}
+                        />
+                        <span>
+                          <b>{m.label}</b>
+                          <small>{m.hint}</small>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <p class="hint" data-fx-hint="motion" aria-live="polite" />
+                </fieldset>
+                <fieldset class="field hero-fxs compact">
+                  <legend class="lbl">การกระพริบ / เน้น</legend>
+                  <div class="hero-fx-list">
+                    {NOTICE_BLINK.map((b) => (
+                      <label class="hero-fx" title={b.hint}>
+                        <input type="radio" name="blink" value={b.id} checked={noticeBlink(editing.blink) === b.id} />
+                        <span>
+                          <b>{b.label}</b>
+                          <small>{b.hint}</small>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <p class="hint" data-fx-hint="blink" aria-live="polite" />
+                </fieldset>
               </>
             )}
             {tab === "splash" && (
@@ -322,3 +390,7 @@ const base = `/admin/site?tab=${tab}`;
     </aside>
   </div>
 </AdminLayout>
+
+<script>
+  import "../../scripts/admin/notice-editor.js";
+</script>

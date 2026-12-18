@@ -15,6 +15,7 @@ const PERMS = {
   categories: EDITORS,
   pages: EDITORS,
   site: EDITORS, // เมนูเว็บไซต์ หน้าแรกและประกาศเด่น
+  faculties: EDITORS, // คณะและสาขา (การ์ดในฉากคณะ หน้าแรก)
   stats: ALL,
   audit: EDITORS,
   admins: ["admin"],
@@ -34,6 +35,7 @@ export const PERM_TABLE = [
   ["จัดการอัลบั้ม", "albums"],
   ["จัดการหมวดข่าว", "categories"],
   ["หน้าเนื้อหา เมนู และหน้าแรก", "pages"],
+  ["คณะและสาขา", "faculties"],
   ["ดูสถิติ", "stats"],
   ["ดูบันทึกการแก้ไข", "audit"],
   ["เพิ่ม / ปิดบัญชีผู้ดูแล", "admins"],
@@ -47,6 +49,8 @@ export const MENU = [
   { href: "/admin/albums", label: "ภาพกิจกรรม", icon: "image", perm: "albums" },
   { href: "/admin/pages", label: "หน้าเนื้อหา", icon: "page", perm: "pages" },
   { href: "/admin/site", label: "หน้าแรกและประกาศ", icon: "home", perm: "site" },
+  { href: "/admin/faculties", label: "คณะและสาขา", icon: "school", perm: "faculties" },
+  { href: "/admin/life", label: "ชีวิตในรั้ว", icon: "camera", perm: "site" },
   { href: "/admin/stats", label: "สถิติผู้เข้าชม", icon: "chart", perm: "stats" },
   { href: "/admin/users", label: "ผู้ดูแลระบบ", icon: "users", perm: "admins" },
   { href: "/admin/audit", label: "บันทึกการแก้ไข", icon: "history", perm: "audit" },
