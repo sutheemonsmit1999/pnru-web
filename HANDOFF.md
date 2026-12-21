@@ -14,7 +14,7 @@
 | ผู้ใช้ Windows        | `suthe`                                                                                                                                                                    | `suthe`                                                                                                                               |
 | ชื่อ git (user.name) | `Sutheemon-dev`                                                                                                                                                            | `sutheemonsmit1999`                                                                                                                   |
 | Node.js / npm      | v26.13.0 / 11.3.0                                                                                                                                                          | v26.14.0 / 11.21.3                                                                                                                    |
-| MySQL              | MySQL Server 8.4 service `MySQL84` เปิดเองตอนเปิดเครื่อง (ตรวจ 2026-12-21)                                                                                                     | MySQL Server 8.4.9 + Workbench ติดตั้งแล้ว (2026-12-11) service ชื่อ `MySQL84` เปิดเองตอนเปิดเครื่อง                                            |
+| MySQL              | MySQL Server 8.4 service `MySQL84` เปิดเองตอนเปิดเครื่อง (ตรวจ 2026-12-21)                                                                                                     | **MySQL Server 9.7.4 LTS** (อัปจาก 8.4.9 เมื่อ 2026-12-21 ตรงกับ server) service `MySQL97` เปิดเองตอนเปิดเครื่อง · Workbench 26.10            |
 | `.env`             | มีแล้ว ฐาน `pnru_new` ผู้ใช้ `pnru_app` migration ถึง 015 · มีแค่ข่าวตัวอย่าง 24 ข่าว (ไม่ได้ย้ายจาก `pnru_old`) · **ยังไม่มีบัญชีผู้ดูแล** · `UPLOADS_DIR` ยังไม่ตรงกับ `.env.example` (2026-12-21) | ครบแล้ว ใช้ฐานข้อมูล `pnru_new` ผู้ใช้ `pnru_app` ข้อมูลย้ายจากเว็บเดิมแล้ว migration ถึง 015 · `UPLOADS_DIR` = `C:\pnru-data\uploads` (2026-12-18) |
 | `gh` (GitHub CLI)  | ไม่มี                                                                                                                                                                        | มี (v2.106.1) ใช้ดูผล Actions ได้                                                                                                         |
 | dev server         | `pnru-web\.claude\launch.json` (อยู่ใน repo แล้ว) เปิด pnru-web ที่พอร์ต 4321                                                                                                     | `pnru-web\.claude\launch.json` (อยู่ใน repo แล้ว) เปิด pnru-web ที่พอร์ต 4321                                                                |
@@ -70,7 +70,8 @@
 - [ ] เข้าระบบด้วย Google @pnru.ac.th (รอฝ่ายไอทีสร้าง OAuth Client) · ย่อรูปตอนอัปโหลด (ยังไม่ติดตั้ง sharp) · ตรวจลิงก์เสีย · สถิติแยกอุปกรณ์
 - [ ] ยังต้องตัดสินใจ: ย้ายผู้ใช้เดิมคนไหน/บทบาทอะไร, ย้ายข่าวเก่าทั้งหมดหรือไม่
 - [ ] แจ้งผู้ดูแลเซิร์ฟเวอร์เว็บเดิมเรื่องช่องโหว่ (ผู้ใช้ทำเอง รายละเอียดอยู่ที่เครื่องที่ทำงานเท่านั้น)
-- [ ] ขึ้นเซิร์ฟเวอร์จริงของมหาวิทยาลัย (PM2 + Nginx) · เลือกว่าหลังบ้านใช้ `/admin` จำกัดเข้าจากเครือข่ายมหาวิทยาลัย หรือย้ายเป็น subdomain
+- [x] ขึ้น server ทดสอบของมหาวิทยาลัยแล้ว (2026-12-21) เข้าได้จากเครือข่ายภายใน รายละเอียดในบันทึก 2026-12-21 เครื่องที่ทำงาน
+- [ ] server: domain ทดสอบ + HTTPS ผ่าน IIS · บัญชีรันเว็บสิทธิ์น้อยแทน SYSTEM · ตัด log · เลือกว่าหลังบ้านใช้ `/admin` จำกัดเข้าจากเครือข่ายมหาวิทยาลัย หรือย้ายเป็น subdomain
 - [ ] ลิงก์ TikTok ทางการ (`src/data/site.js` บรรทัด TODO)
 
 เว็บทดสอบ: https://sutheemonsmit1999.github.io/pnru-web/ (build ขึ้นเองทุกครั้งที่ push เข้า `main` ไม่มีหลังบ้านและรูปอัลบั้ม เพราะเป็นไฟล์นิ่ง)
@@ -78,6 +79,22 @@
 ---
 
 ## บันทึกการทำงาน (ใหม่อยู่บน)
+
+### 2026-12-21 · เครื่องที่ทำงาน
+
+- `git pull` ได้ `d465bc0` · ส่งออกฐาน `pnru_new` ใหม่ที่ `C:\pnru-data\pnru_new.sql` (10:03 · 22 MB · 24 ตาราง · มีคำสั่งสร้างฐาน) ใช้ `mysqldump --databases pnru_new --single-transaction --routines --triggers --default-character-set=utf8mb4 --result-file=...` (**ห้ามใช้ `>` ใน PowerShell 5.1** ได้ไฟล์ UTF-16 ภาษาไทยพัง)
+- **server ทดสอบ (VM Windows Server 2022) ขึ้นเว็บแล้ว** (ที่อยู่เครื่องไม่จดใน repo · ตั้งโดย Claude บน server):
+  - โปรแกรม: Node, Git, MySQL 9.7.4 (service `MySQL97` รับแค่ `127.0.0.1`) + Workbench 26.10 · ไม่มี winget · โฟลเดอร์โปรเจกต์ `C:\Web-pnru-new` · ข้อมูล `C:\pnru-data\` (uploads 40,764 ไฟล์ 20.1 GB คัดลอกด้วย robocopy FAILED 0)
+  - **โค้ดที่ Claude บน server แก้** (ส่งมาเป็น patch แล้ว commit จากเครื่องที่ทำงาน ไม่ push จาก server): `SITE_HOSTS` ใน `.env` + `security.allowedDomains` ใน `astro.config.mjs` (ไม่ตั้ง = หลังบ้านขึ้น 403 "Cross-site POST form submissions are forbidden" เมื่อเข้าจากที่อยู่อื่นที่ไม่ใช่ localhost · แก้แล้วต้อง build ใหม่ · **ตอนได้ domain ต้องเพิ่มชื่อ domain ใน `SITE_HOSTS`**) · `package.json` `overrides` ให้ svgo ใช้ css-select 7 / css-what 8 (npm audit 0) **ทุกเครื่องต้อง `npm install`** · `.env.example` เปลี่ยนเป็นค่าสมมติทั้งหมด (`example_user`, `example_db`) ชื่อจริงที่ใช้คือ `pnru_app` / `pnru_new` / `C:/pnru-data/uploads`
+  - ฐานข้อมูล: นำเข้า `pnru_new.sql` แล้ว · ผู้ใช้ `pnru_app` สร้างใหม่ รหัสคนละตัวกับเครื่องที่ทำงาน · รหัส root ของ server ตั้งใหม่ · `.env` ของ server ตั้งแล้ว (`HOST=0.0.0.0`, `PORT=4321`, `SESSION_SECRET` สุ่มใหม่)
+  - **เว็บรันเองตอนเปิดเครื่อง**: Task Scheduler "PNRU Web" (บัญชี SYSTEM) เรียก `C:\pnru-data\run-web.cmd` ซึ่งวนรัน `node --env-file=.env ./dist/server/entry.mjs` และเปิดใหม่เองใน 1 นาทีถ้าล่ม · log ที่ `C:\pnru-data\logs\web.log` · ทดสอบรีบูตแล้ว เว็บขึ้นเองโดยไม่ต้อง login
+  - **อัปเดตโค้ดบน server**: `git pull` → `npm ci` (ถ้า `package.json` เปลี่ยน) → `npm run db:migrate` → `npm run build` → หยุด process node ที่รัน `dist/server/entry.mjs` (วงรอบเปิดตัวใหม่เอง) · **ห้ามใช้ปุ่ม End ใน Task Scheduler เพื่อรีสตาร์ต** (node ค้าง port ชน) · ห้ามรัน `build:pages` บน server
+  - Windows Firewall: เปิด TCP 4321 ให้เครือข่ายภายใน `10.0.0.0/8` (เข้าได้จาก LAN และ Wi-Fi) · ไม่มีกฎเปิด 3306/33060 · ปิดกฎขาเข้าที่ server ไม่ใช้ 28 กฎ (Disable ไม่ได้ลบ)
+  - IIS ติดตั้งแล้ว + URL Rewrite 2 + ARR 3.0 (ยังไม่ตั้งส่งต่อ proxy ปิดอยู่) · กฎ firewall 80/443/QUIC ที่ IIS สร้างเอง ปิดไว้ก่อน
+  - ยังค้าง: domain ทดสอบ (`test.pnru.ac.th` รอฝ่ายเครือข่าย) + HTTPS + ตั้ง IIS ส่งต่อไป `localhost:4321` (ARR ต้องส่ง Host เดิม) + เพิ่ม domain ใน `SITE_HOSTS` แล้ว build ใหม่ · **ห้าม login หลังบ้านผ่าน Wi-Fi จนกว่าจะมี HTTPS** · ก่อนเปิดให้คนนอก: เปลี่ยนบัญชีที่รันเว็บจาก SYSTEM เป็นบัญชีสิทธิ์น้อย · ตัดไฟล์ `web.log` · ขอฝ่ายเครือข่ายจำกัด Remote Desktop (ตอนนี้เปิดให้ทุกที่) และจอง IP เครื่องที่ทำงาน · ถามฝ่ายระบบว่าใช้ WinRM (5985) ไหม
+- **อัป MySQL เครื่องนี้ 8.4.9 → 9.7.4 LTS** ให้ตรงกับ server (9.7 คือ LTS ตัวถัดจาก 8.4 อัปตรงได้): ใช้ข้อมูลเดิม ฐาน ผู้ใช้ รหัสผ่าน `.env` เหมือนเดิม · ข้อมูลและ `my.ini` ย้ายไป `C:\ProgramData\MySQL\MySQL Server 9.7\` · service ใหม่ `MySQL97` (ลบ `MySQL84` และถอนตัว 8.4 แล้ว) · ทดสอบแล้ว: `pnru_app` เข้าได้ ข่าว 2,497 อัลบั้ม 669 media 22,976 migration 15 ครบ หน้า `/news` และ `/admin/login` ปกติ
+- สำเนาข้อมูล 8.4 ก่อนอัป (5.4 GB) ย้ายไปถังขยะแล้ว (เครื่องที่ทำงาน) · คำสั่ง `mysql`/`mysqldump` ตอนนี้อยู่ที่ `C:\Program Files\MySQL\MySQL Server 9.7\bin\`
+- **เครื่องที่บ้านยังเป็น 8.4** ผู้ใช้ให้พักไว้ก่อน (ไฟล์จาก 8.4 นำเข้า 9.7 ได้ แต่จาก 9.7 กลับไป 8.4 อาจไม่ได้)
 
 ### 2026-12-21 · เครื่องที่บ้าน
 

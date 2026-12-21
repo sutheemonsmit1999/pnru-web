@@ -4,12 +4,28 @@ import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import node from "@astrojs/node";
 import { readdirSync } from "node:fs";
+import { loadEnv } from "vite";
 
 // 2 โหมด:
 // - ปกติ (npm run build): เว็บเต็มรูปแบบ รันด้วย Node.js + ฐานข้อมูล MySQL
 // - GitHub Pages (npm run build:pages): สร้างเป็นไฟล์นิ่งทั้งหมดไว้ใต้ /pnru-web/
 //   ข่าวเป็นข้อมูล ณ ตอน build, ยอดผู้เข้าชมซ่อนไว้ (ไม่มีเซิร์ฟเวอร์ให้นับ)
 const STATIC = process.env.STATIC_SITE === "1";
+
+/**
+ * ที่อยู่ที่คนใช้เปิดเว็บนี้ นอกจาก localhost (ตั้งใน .env ช่อง SITE_HOSTS คั่นด้วยจุลภาค เช่น 10.15.12.250:4321)
+ * ถ้าไม่ตั้ง Astro จะถือว่าทุกคำขอมาที่ localhost และปฏิเสธฟอร์ม (เช่นเข้าสู่ระบบหลังบ้าน)
+ * ที่ส่งมาจากที่อยู่อื่นด้วย 403 "Cross-site POST form submissions are forbidden"
+ * อ่านตอน build: แก้ SITE_HOSTS แล้วต้อง npm run build ใหม่
+ */
+const SITE_HOSTS = (loadEnv("production", process.cwd(), "SITE_HOSTS").SITE_HOSTS ?? "")
+  .split(",")
+  .map((h) => h.trim())
+  .filter(Boolean)
+  .map((h) => {
+    const [hostname, port] = h.split(":");
+    return port ? { hostname, port } : { hostname };
+  });
 
 /** โหมด GitHub Pages: บังคับให้ทุกหน้า render ล่วงหน้าเป็นไฟล์ (แทน prerender = false ในแต่ละหน้า) */
 const prerenderAll = {
@@ -83,5 +99,6 @@ export default defineConfig({
           mode: "standalone",
         }),
         integrations: [adminRoutes],
+        security: { allowedDomains: SITE_HOSTS },
       }),
 });
