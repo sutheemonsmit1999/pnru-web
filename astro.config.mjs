@@ -13,7 +13,7 @@ import { loadEnv } from "vite";
 const STATIC = process.env.STATIC_SITE === "1";
 
 /**
- * ที่อยู่ที่คนใช้เปิดเว็บนี้ นอกจาก localhost (ตั้งใน .env ช่อง SITE_HOSTS คั่นด้วยจุลภาค เช่น 10.15.12.250:4321)
+ * ที่อยู่ที่คนใช้เปิดเว็บนี้ นอกจาก localhost (ตั้งใน .env ช่อง SITE_HOSTS คั่นด้วยจุลภาค เช่น 192.0.2.10:4321,test.example.ac.th)
  * ถ้าไม่ตั้ง Astro จะถือว่าทุกคำขอมาที่ localhost และปฏิเสธฟอร์ม (เช่นเข้าสู่ระบบหลังบ้าน)
  * ที่ส่งมาจากที่อยู่อื่นด้วย 403 "Cross-site POST form submissions are forbidden"
  * อ่านตอน build: แก้ SITE_HOSTS แล้วต้อง npm run build ใหม่
