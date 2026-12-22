@@ -19,6 +19,11 @@
   width: 100%;
   height: 100%;
   opacity: 0.9;
+  /* สีของจุดดาวและเส้นเชื่อม (สคริปต์ใน Hero.astro อ่านค่าพวกนี้ไปวาด) */
+  --stars-line: var(--color-gold2);
+  --stars-dot: var(--color-gold3);
+  --stars-line-alpha: 0.22;
+  --stars-dot-alpha: 0.85;
 }
 .hero .grid {
   position: relative;

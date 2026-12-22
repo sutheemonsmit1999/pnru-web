@@ -71,14 +71,50 @@
 - [ ] ยังต้องตัดสินใจ: ย้ายผู้ใช้เดิมคนไหน/บทบาทอะไร, ย้ายข่าวเก่าทั้งหมดหรือไม่
 - [ ] แจ้งผู้ดูแลเซิร์ฟเวอร์เว็บเดิมเรื่องช่องโหว่ (ผู้ใช้ทำเอง รายละเอียดอยู่ที่เครื่องที่ทำงานเท่านั้น)
 - [x] ขึ้น server ทดสอบของมหาวิทยาลัยแล้ว (2026-12-21) เข้าได้จากเครือข่ายภายใน รายละเอียดในบันทึก 2026-12-21 เครื่องที่ทำงาน
-- [ ] server: domain ทดสอบ + HTTPS ผ่าน IIS · บัญชีรันเว็บสิทธิ์น้อยแทน SYSTEM · ตัด log · เลือกว่าหลังบ้านใช้ `/admin` จำกัดเข้าจากเครือข่ายมหาวิทยาลัย หรือย้ายเป็น subdomain
+- [x] server: domain ทดสอบ + HTTPS ผ่าน IIS (2026-12-22) · `/admin` จำกัดเฉพาะ `10.x` ที่ IIS แล้ว
+- [ ] server: บัญชีรันเว็บสิทธิ์น้อยแทน SYSTEM · ตัด log · สำรองข้อมูล · ใบรับรองหมด 22 ก.พ. 2027 · ที่เหลือดูรายการค้างในบันทึก 2026-12-22
 - [ ] ลิงก์ TikTok ทางการ (`src/data/site.js` บรรทัด TODO)
 
-เว็บทดสอบ: https://sutheemonsmit1999.github.io/pnru-web/ (build ขึ้นเองทุกครั้งที่ push เข้า `main` ไม่มีหลังบ้านและรูปอัลบั้ม เพราะเป็นไฟล์นิ่ง)
+เว็บทดสอบ: server ทดสอบของมหาวิทยาลัย (ดูบันทึก 2026-12-22) · **เว็บ GitHub Pages ปิดแล้ว 2026-12-22** (workflow `pages.yml` ปิดไว้ + unpublish แล้ว push เข้า `main` ไม่ build เว็บอีก)
 
 ---
 
 ## บันทึกการทำงาน (ใหม่อยู่บน)
+
+### 2026-12-22 · server ทดสอบ (Windows Server 2022)
+
+- **เข้าเว็บด้วย domain ทดสอบผ่าน HTTPS ได้แล้ว** (domain และ IP ไม่จดใน repo) เฉพาะเครือข่ายภายใน
+- **IIS** เป็นประตูหน้า ส่งต่อไป `http://localhost:4321` ด้วย URL Rewrite 7.2 + ARR 3.0
+  - site "PNRU Test" port 80/443 · Default Web Site หยุดไว้
+  - กฎอยู่ใน `C:\inetpub\pnru-test\web.config` (ไม่อยู่ใน git): `/admin` เข้าได้เฉพาะ `10.x` กับตัว server · http ส่งต่อไป https ทุกหน้า (302) · รับคำขอได้ถึง 200 MB
+  - ARR ระดับ server: proxy เปิด · `preserveHostHeader=true` · ส่ง `X-Forwarded-Proto` และ IP จริงของผู้ใช้ · timeout 5 นาที
+- **ใบรับรอง** ใบ wildcard ของมหาวิทยาลัย (DigiCert) ติดตั้งใน Windows: Local Machine → Personal · **หมดอายุ 22 ก.พ. 2027**
+  - ต่ออายุ: ขอ `bundle.crt` + `server.key` ชุดใหม่ → รวมเป็น `.pfx` ด้วย openssl ของ Git → ติดตั้งเข้า Personal → เปลี่ยนใบที่ binding 443 → ลบไฟล์ key
+  - ห้ามเอา `.key` / `.pfx` ขึ้น git หรือให้ AI เปิดอ่าน
+- **Firewall**: เปิด 80/443 เฉพาะ `10.0.0.0/8` · ปิด 4321 จากเครือข่าย (กฎ "PNRU web test" Disable) · ปิด QUIC · MySQL รับแค่ `127.0.0.1`
+- **`.env`**: `SITE_HOSTS` มีทั้ง IP และ domain ทดสอบ · แก้แล้วต้อง build ใหม่
+- **รุ่นโปรแกรม**: Node 26.15.1 · npm 11.21.3 · MySQL 9.7.4 · Git 2.56.1
+- **อัปเดตโค้ด (ใช้แทนขั้นตอนของ 2026-12-21)** ต้องหยุดเว็บก่อน `npm ci` ไม่งั้นขึ้น `EPERM` เพราะไฟล์ bcrypt ถูกใช้อยู่:
+  1. `git pull`
+  2. `Stop-ScheduledTask -TaskName "PNRU Web"` แล้วหยุด process node ที่รัน `dist/server/entry.mjs` (ต้องทำทั้งสองอย่าง)
+  3. `npm ci` (ถ้า `package.json` เปลี่ยน) → `npm run db:migrate` → `npm run build`
+  4. `Start-ScheduledTask -TaskName "PNRU Web"`
+- **แผน**: เครื่องนี้ใช้ทดสอบ เครื่องใช้จริงจะเป็น Linux (Nginx แทน IIS, systemd/PM2 แทน Task Scheduler)
+- **ปิดเว็บ GitHub Pages แล้ว** (ผู้ใช้สั่ง · ทำจากเครื่องที่ทำงาน): workflow "Deploy to GitHub Pages" = `disabled_manually` · ลบ Pages ด้วย `gh api -X DELETE repos/<owner>/pnru-web/pages` ลิงก์เดิมขึ้น 404 · repo ยังเป็น Public · เปิดกลับ: Actions → เปิด workflow + Settings → Pages → Source = GitHub Actions
+
+- **ทดลองธีม "เขียวพาสเทล + ครีม"** (ผู้ใช้สั่ง · เครื่องที่ทำงาน): ฉากหน้าหลักและส่วนติดต่อเรา/ท้ายเว็บ เขียวฝั่งตัวหนังสือ ไล่เป็นครีมฝั่งภาพ · ฉากกลางหน้ายังเขียวเข้ม · สีอยู่ใน `src/styles/themes/hero-pastel.css` ไฟล์เดียว + สีใหม่ `--color-pastel-*` `--color-gold-deep` ใน tokens · เอา `data-dark` ออกจาก Hero.astro และ Contact.astro · แถบเมนูหน้าแรกเลื่อนแล้วเป็นพื้นทึบเมื่อไม่ได้อยู่บนส่วนสีเข้ม (Header.astro) · ลายจุดดาวอ่านสีจาก CSS (`--stars-*` ใน hero.css) · **ถอดธีม**: ลบ `@import "./themes/hero-pastel.css"` ใน global.css + ใส่ `data-dark` คืนที่ Hero.astro และ Contact.astro
+- **Figma** (ไฟล์ PNRU-Redesign หน้า v2 · แบบ Free จำกัด 3 หน้า จึงใช้ Section): "โทนสีพื้นหลังหน้าแรก: โทนเขียว" (ชุด 1, 8–13) และ "แม่แบบหน้าแรก: เขียวฝั่งตัวหนังสือ" (component + instance A–L มีลายจุดดาว) · ชุดสีที่ไม่ใช่เขียวลบแล้ว
+
+ค้าง:
+
+- [ ] เลือกเฉดเขียวสุดท้าย (ตอนนี้ใช้ชุด A) และตัดสินใจว่าฉากกลางหน้าเปลี่ยนตามไหม · ยังไม่ได้เช็กหน้า `/en/` และแถบประกาศเด่นบนพื้นพาสเทล
+- [ ] ยังไม่ได้ตั้งสำรองข้อมูล (เลื่อนไว้ก่อน) ต้องตั้งก่อนให้คนอื่นกรอกข้อมูลจริง
+- [ ] ขอใบรับรองชุดใหม่ก่อน 22 ก.พ. 2027
+- [ ] ถามช่วง IP ของบุคลากร/VPN/Wi-Fi นักศึกษา เพื่อจำกัด `/admin` ให้แคบกว่า `10.0.0.0/8` (IP ที่รู้แล้วจดใน `docs/private/network.md` ของเครื่องที่ทำงาน ไม่ขึ้น git)
+- [ ] ลบใบชั่วคราว self-signed ที่ไม่ได้ใช้แล้ว
+- [ ] ปิดการต่อแชร์แบบ guest (`EnableInsecureGuestLogons` ยังเป็น True)
+- [ ] ลบข้อมูลทดสอบ: หน้าต้อนรับ "Splash" และข่าว "[ข่าวตัวอย่าง]"
+- [ ] เปลี่ยน 302 เป็น 301 เมื่อใช้จริง
 
 ### 2026-12-21 · เครื่องที่ทำงาน
 

@@ -17,6 +17,12 @@ pnpm-debug.log*
 .env
 .env.production
 
+# กุญแจและใบรับรอง HTTPS (ลับเท่ากับ .env) ห้ามขึ้น git
+*.key
+*.pfx
+*.p12
+*.pem
+
 # macOS-specific files
 .DS_Store
 

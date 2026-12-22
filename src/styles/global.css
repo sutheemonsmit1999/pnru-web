@@ -38,6 +38,9 @@
 @import "./sections/faq.css";
 @import "./sections/contact.css";
 
+/* ทดลอง 2026-12-22: ฉากหน้าหลักโทนเขียวพาสเทล + ครีม (ลบบรรทัดนี้ = กลับเป็นเขียวเข้ม ดูวิธีถอดในไฟล์) */
+@import "./themes/hero-pastel.css";
+
 /* 5) หน้าอื่นนอกจากหน้าแรก */
 @import "./pages/news-list.css";
 @import "./pages/news-detail.css";

@@ -107,6 +107,12 @@
   --color-cream-100: #fff7e3;
   --color-cream-line: #e8dcc0;
 
+  /* ทดลอง 2026-12-22: ฉากหน้าหลักโทน "เขียวพาสเทล + ครีม" (ใช้ใน themes/hero-pastel.css) */
+  --color-pastel-cream: #fbf8ee; /* พื้นด้านบน */
+  --color-pastel-mint: #e3f1e2; /* พื้นด้านล่าง */
+  --color-pastel-glow: #cfe9c8; /* แสงเรืองด้านหลังภาพ */
+  --color-gold-deep: #a36f0c; /* ทองเข้ม ให้ตัวหนังสือทองอ่านออกบนพื้นอ่อน */
+
   /* เส้นขอบเข้มขึ้น (FAQ) */
   --color-line-mid: #cfdcd4;
   --color-line-dark: #b9cbbf;

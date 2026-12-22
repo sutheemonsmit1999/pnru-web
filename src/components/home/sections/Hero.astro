@@ -30,7 +30,7 @@ const slideLabel = (i) =>
 // กลุ่ม "ฉันคือ" และลิงก์ด่วน แก้ที่ PERSONAS ใน src/data/site.js
 ---
 
-<section class="hero" id="home" data-dark>
+<section class="hero" id="home">
   <canvas id="stars" aria-hidden="true"></canvas>
   <div class="grid">
     <div>
@@ -349,6 +349,12 @@ const slideLabel = (i) =>
     const c = document.getElementById("stars");
     const ctx = c.getContext("2d");
     const D = devicePixelRatio || 1;
+    // สีเส้น สีจุด และความเข้มเส้น อ่านจาก CSS (sections/hero.css · ธีมพื้นสว่างทับได้ใน themes/)
+    const css = getComputedStyle(c);
+    const lineColor = css.getPropertyValue("--stars-line").trim() || "#f4c766";
+    const dotColor = css.getPropertyValue("--stars-dot").trim() || "#f7dc9a";
+    const lineAlpha = parseFloat(css.getPropertyValue("--stars-line-alpha")) || 0.22;
+    const dotAlpha = parseFloat(css.getPropertyValue("--stars-dot-alpha")) || 0.85;
     let W = 0,
       H = 0,
       mx = -999,
@@ -392,23 +398,26 @@ const slideLabel = (i) =>
         }
       }
       ctx.lineWidth = D * 0.7;
+      ctx.strokeStyle = lineColor;
       for (let i = 0; i < P.length; i++)
         for (let j = i + 1; j < P.length; j++) {
           const d = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y);
           if (d < LINK) {
-            ctx.strokeStyle = `rgba(244,199,102,${(1 - d / LINK) * 0.22})`;
+            ctx.globalAlpha = (1 - d / LINK) * lineAlpha; // ยิ่งใกล้ เส้นยิ่งชัด
             ctx.beginPath();
             ctx.moveTo(P[i].x, P[i].y);
             ctx.lineTo(P[j].x, P[j].y);
             ctx.stroke();
           }
         }
-      ctx.fillStyle = "rgba(247,220,154,.85)";
+      ctx.globalAlpha = dotAlpha;
+      ctx.fillStyle = dotColor;
       for (const p of P) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, 7);
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
     };
     loop();
   }

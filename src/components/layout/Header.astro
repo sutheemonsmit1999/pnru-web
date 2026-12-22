@@ -399,7 +399,9 @@ const currentCh = path.startsWith("/news") ? "news" : null;
       const r = el.getBoundingClientRect();
       return r.top <= 80 && r.bottom > 80;
     });
-    return (!isHome || scrollY > innerHeight * 0.85) && !onDark;
+    // หน้าแรกตอนอยู่บนสุด (ยังไม่เลื่อน) ใช้แถบใสเสมอ · เลื่อนแล้วดูว่าอยู่บนส่วนสีเข้มไหม
+    // (ฉากหน้าหลักโทนสว่างไม่มี data-dark จึงได้พื้นทึบสีอ่อนแทนพื้นเขียวโปร่งแสง)
+    return (!isHome || scrollY > 40) && !onDark;
   }
 
   let ticking = false;

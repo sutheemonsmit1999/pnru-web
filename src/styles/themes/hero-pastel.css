@@ -1,0 +1,189 @@
+/* ทดลอง 2026-12-22: ฉากหน้าหลัก (Hero) และส่วนติดต่อเรา/ท้ายเว็บ โทน "เขียวพาสเทล + ครีม" (ชุด 11 ใน Figma)
+   ไฟล์นี้ทับสีของ sections/hero.css, notice-bar.css และ contact.css ฉากอื่นยังเป็นเขียวเข้มเหมือนเดิม
+   ถอดออก (กลับเป็นเขียวเข้ม): ลบบรรทัด @import ไฟล์นี้ใน global.css
+   และใส่ data-dark คืนที่ <section class="hero"> ใน components/home/sections/Hero.astro */
+
+/* พื้นหลัง: เขียวพาสเทลอยู่ฝั่งตัวหนังสือ (ซ้าย) ไล่ไปเป็นครีมฝั่งภาพ (ขวา)
+   มีแสงเขียวเรืองด้านหลังหัวข้อ · จอแคบ (หัวข้ออยู่บน ภาพอยู่ล่าง) ไล่จากบนลงล่างแทน */
+.hero {
+  color: var(--color-g900);
+  background:
+    radial-gradient(900px 640px at 22% 38%, var(--color-pastel-glow) 0%, transparent 62%),
+    linear-gradient(90deg, var(--color-pastel-mint) 0%, var(--color-pastel-mint) 30%, var(--color-pastel-cream) 75%);
+}
+@media (max-width: 767px) {
+  .hero {
+    background:
+      radial-gradient(640px 520px at 30% 22%, var(--color-pastel-glow) 0%, transparent 62%),
+      linear-gradient(180deg, var(--color-pastel-mint) 0%, var(--color-pastel-mint) 30%, var(--color-pastel-cream) 75%);
+  }
+}
+/* จุดดาวและเส้นเชื่อม (ลูกเล่นเดิม ขยับตามเมาส์) ใช้ทองเข้มขึ้น ทองอ่อนเดิมจะกลืนกับพื้นครีม */
+.hero #stars {
+  opacity: 1;
+  --stars-line: var(--color-gold-deep);
+  --stars-dot: var(--color-gold);
+  --stars-line-alpha: 0.6;
+  --stars-dot-alpha: 1;
+}
+/* "ก้าวสู่อนาคต": ทองเข้มขึ้น ทองอ่อนเดิมจะจางจนอ่านไม่ออกบนพื้นครีม */
+.hero .gold {
+  background: linear-gradient(100deg, var(--color-gold-deep), var(--color-gold-ink) 65%, var(--color-gold-deep));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.hero .lead {
+  color: var(--color-ink2);
+}
+.hero .since {
+  border-color: color-mix(in srgb, var(--color-gold) 55%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-gold) 18%, #fff),
+    color-mix(in srgb, var(--color-gold) 4%, #fff)
+  );
+  color: var(--color-gold-ink);
+}
+.hero .btn-ghost {
+  border-color: color-mix(in srgb, var(--color-g900) 35%, transparent);
+  color: var(--color-g900);
+}
+.hero .btn-ghost:hover {
+  background: color-mix(in srgb, var(--color-g900) 6%, transparent);
+}
+
+/* กรอบภาพหลักตอนเปลี่ยนภาพ: เดิมพื้นกรอบเขียวเข้ม และภาพเก่ามืดลง (brightness 0.45) จึงเห็นสีเขียวทึบโผล่
+   บนพื้นสว่างใช้พื้นกรอบสีพาสเทล ภาพเก่าจางเป็นสีสว่างแทนการมืดลง และเงาสีเขียวอ่อน */
+.hero .shot.photo {
+  background: var(--color-pastel-glow);
+  box-shadow: 0 40px 80px -36px color-mix(in srgb, var(--color-g900) 40%, transparent);
+}
+.hero .shot.photo.leaving > picture > img {
+  animation-name: hero-dim-light;
+}
+@keyframes hero-dim-light {
+  to {
+    transform: scale(0.96);
+    filter: brightness(1.15) saturate(0.7);
+    opacity: 0.6;
+  }
+}
+.hero .shot.cutout > picture > img {
+  filter: drop-shadow(0 28px 30px color-mix(in srgb, var(--color-g900) 30%, transparent));
+}
+
+/* แถบเส้นนับเวลาใต้ภาพ */
+.hero .prog span {
+  background: color-mix(in srgb, var(--color-g900) 15%, transparent);
+}
+
+/* กล่อง "ฉันคือ" + ค้นหา: การ์ดขาวโปร่ง เงาเขียวอ่อน */
+.hero .finder-box {
+  border-color: color-mix(in srgb, var(--color-g900) 10%, transparent);
+  background: color-mix(in srgb, #fff 78%, transparent);
+  box-shadow: 0 24px 50px -32px color-mix(in srgb, var(--color-g900) 45%, transparent);
+}
+.hero .who {
+  background: color-mix(in srgb, var(--color-g900) 7%, transparent);
+}
+.hero .who button {
+  color: var(--color-ink2);
+}
+.hero .who button[aria-selected="true"] {
+  background: var(--color-g800);
+  color: #fff;
+}
+.hero .search {
+  border: 1px solid var(--color-line);
+}
+.hero .quick a {
+  border-color: color-mix(in srgb, var(--color-g900) 14%, transparent);
+  background: color-mix(in srgb, #fff 70%, transparent);
+  color: var(--color-g900);
+}
+.hero .quick a:hover {
+  border-color: color-mix(in srgb, var(--color-g700) 45%, transparent);
+  background: #fff;
+}
+.hero .quick a .ico {
+  color: var(--color-gold-deep);
+}
+.hero .ticker {
+  color: var(--color-ink2);
+}
+.hero .live {
+  color: var(--color-gold-deep);
+}
+.hero .live i {
+  background: var(--color-gold);
+}
+.hero .ticker a:hover {
+  color: var(--color-g900);
+}
+
+/* แถบประกาศเด่น (อยู่ในฉากหน้าหลัก) */
+.hero .notice {
+  border-color: color-mix(in srgb, var(--color-gold) 45%, transparent);
+  background: color-mix(in srgb, #fff 72%, color-mix(in srgb, var(--color-gold) 8%, transparent));
+  color: var(--color-g900);
+}
+
+/* แถบเมนูตอนอยู่บนสุดของหน้าแรก (ทับฉากหน้าหลักสีสว่าง): ตัวหนังสือเขียวเข้มแทนสีขาว */
+.hdr[data-home="true"]:not(.solid, .tint) {
+  color: var(--color-g900);
+}
+
+/* ---------- ส่วนติดต่อเรา + ท้ายเว็บ: โทนเดียวกับฉากหน้าหลัก (เปิดและปิดหน้าด้วยธีมเดียวกัน) ----------
+   ถอดออก: ใส่ data-dark คืนที่ <footer class="contact"> ใน components/home/sections/Contact.astro ด้วย */
+.contact {
+  color: var(--color-g900);
+  background:
+    radial-gradient(900px 640px at 22% 18%, var(--color-pastel-glow) 0%, transparent 62%),
+    linear-gradient(90deg, var(--color-pastel-mint) 0%, var(--color-pastel-mint) 30%, var(--color-pastel-cream) 75%);
+}
+@media (max-width: 767px) {
+  .contact {
+    background:
+      radial-gradient(640px 520px at 30% 10%, var(--color-pastel-glow) 0%, transparent 62%),
+      linear-gradient(180deg, var(--color-pastel-mint) 0%, var(--color-pastel-cream) 55%);
+  }
+}
+.contact .eyebrow,
+.contact h5 {
+  color: var(--color-gold-deep);
+}
+.contact .lead {
+  color: var(--color-ink2);
+}
+.contact .top,
+.contact .legal {
+  border-color: color-mix(in srgb, var(--color-g900) 12%, transparent);
+}
+.contact .box {
+  border-color: color-mix(in srgb, var(--color-g900) 10%, transparent);
+  background: color-mix(in srgb, #fff 72%, transparent);
+  box-shadow: 0 18px 40px -30px color-mix(in srgb, var(--color-g900) 45%, transparent);
+}
+.contact .box:hover {
+  border-color: color-mix(in srgb, var(--color-g700) 45%, transparent);
+}
+.contact .box small {
+  color: var(--color-ink3);
+}
+.contact .box b {
+  color: var(--color-g900);
+}
+.contact .sitemap a {
+  color: var(--color-ink2);
+}
+.contact .sitemap a:hover,
+.contact .legal a:hover {
+  color: var(--color-g700);
+}
+.contact .visits,
+.contact .legal {
+  color: var(--color-ink3);
+}
+.contact .vstat b {
+  color: var(--color-g900);
+}
